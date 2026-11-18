@@ -325,6 +325,41 @@
       `;
     }
 
+    const southGroupHtml = `
+      <optgroup label="South County (SB / Goleta / Carp)">
+        <option value="93101">93101 — SB Downtown / East / West</option>
+        <option value="93103">93103 — SB Eastside / Riviera</option>
+        <option value="93105">93105 — SB Midtown / San Roque</option>
+        <option value="93108">93108 — Montecito</option>
+        <option value="93109">93109 — SB Mesa / SBCC</option>
+        <option value="93110">93110 — SB Outer State / Hope</option>
+        <option value="93111">93111 — Goleta East</option>
+        <option value="93117">93117 — Goleta / Isla Vista / UCSB</option>
+        <option value="93013">93013 — Carpinteria</option>
+      </optgroup>
+    `;
+
+    const northGroupHtml = `
+      <optgroup label="North County &amp; Santa Ynez Valley">
+        <option value="93454">93454 — Santa Maria (South / East)</option>
+        <option value="93455">93455 — Orcutt / SM South</option>
+        <option value="93458">93458 — Santa Maria (North / West)</option>
+        <option value="93434">93434 — Guadalupe</option>
+        <option value="93436">93436 — Lompoc</option>
+        <option value="93427">93427 — Buellton</option>
+        <option value="93463">93463 — Solvang</option>
+        <option value="93460">93460 — Santa Ynez</option>
+      </optgroup>
+    `;
+
+    const isSantaMariaShop =
+      (document.title || "").toLowerCase().includes("santa maria") ||
+      (document.body && (document.body.innerText || "").slice(0, 300).toLowerCase().includes("santa maria"));
+
+    const orderedZipGroupsHtml = isSantaMariaShop
+      ? `${northGroupHtml}${southGroupHtml}`
+      : `${southGroupHtml}${northGroupHtml}`;
+
     container.innerHTML = `
       <div class="bici-qt-header">
         <div class="bici-qt-brand">
@@ -339,27 +374,7 @@
             <label for="bici-qt-zip">Anonymous customer ZIP:</label>
             <select id="bici-qt-zip" class="bici-qt-zip-select">
               <option value="">— Select ZIP —</option>
-              <optgroup label="South County (SB / Goleta / Carp)">
-                <option value="93101">93101 — SB Downtown / East / West</option>
-                <option value="93103">93103 — SB Eastside / Riviera</option>
-                <option value="93105">93105 — SB Midtown / San Roque</option>
-                <option value="93108">93108 — Montecito</option>
-                <option value="93109">93109 — SB Mesa / SBCC</option>
-                <option value="93110">93110 — SB Outer State / Hope</option>
-                <option value="93111">93111 — Goleta East</option>
-                <option value="93117">93117 — Goleta / Isla Vista / UCSB</option>
-                <option value="93013">93013 — Carpinteria</option>
-              </optgroup>
-              <optgroup label="North County &amp; Santa Ynez Valley">
-                <option value="93454">93454 — Santa Maria (South / East)</option>
-                <option value="93455">93455 — Orcutt / SM South</option>
-                <option value="93458">93458 — Santa Maria (North / West)</option>
-                <option value="93434">93434 — Guadalupe</option>
-                <option value="93436">93436 — Lompoc</option>
-                <option value="93427">93427 — Buellton</option>
-                <option value="93463">93463 — Solvang</option>
-                <option value="93460">93460 — Santa Ynez</option>
-              </optgroup>
+              ${orderedZipGroupsHtml}
               <optgroup label="Outside SB County">
                 <option value="00000">00000 — Out of Area / Visitor</option>
               </optgroup>
