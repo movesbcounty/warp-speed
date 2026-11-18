@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Bici Centro — Quick-Tile Register (Lightspeed R-Series)",
+  "version": "1.0.0",
+  "description": "Transforms the Lightspeed Retail (R-Series) Register into MOVE Santa Barbara County's 6-Tile Visual Register with 100% funder-agnostic service, retail, stand-time, safety distribution, and bench/fleet logging.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://us.merchantos.com/register.php*",
+        "https://*.merchantos.com/register.php*"
+      ],
+      "css": ["styles.css"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
