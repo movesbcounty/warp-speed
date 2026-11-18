@@ -24,13 +24,12 @@
       ]
     },
     diy: {
-      title: "2. DIY Stand Time & Memberships (0% Tax)",
+      title: "2. DIY Stand Time, Memberships & Donations (0% Tax)",
       items: [
-        { name: "DIY Stand Time — 1 Hour (Non-Inv)", price: "$10.00", tax: "0% Tax", code: "210000008167", sku: "DIY-STAND-1HR" },
-        { name: "DIY Stand Time — 30 Min (Non-Inv)", price: "$5.00", tax: "0% Tax", code: "210000008168", sku: "DIY-STAND-30M" },
-        { name: "Bici Centro Membership", price: "Prompt", tax: "0% Tax", code: "210000000213", sku: "Membership" },
-        { name: "Cash / Register Donation", price: "$5.00+", tax: "0% Tax", code: "210000000212", sku: "Donation" },
-        { name: "Legacy Stand Time (Labor)", price: "$10.00", tax: "0% Tax", code: "210000000735", sku: "Stand Time" }
+        { name: "DIY Stand Time — 1 Hour", price: "$10.00", tax: "0% Tax", code: "210000008167", sku: "DIY-STAND-1HR" },
+        { name: "DIY Stand Time — 30 Min", price: "$5.00", tax: "0% Tax", code: "210000008168", sku: "DIY-STAND-30M" },
+        { name: "MOVE Membership", price: "Prompt", tax: "0% Tax", code: "210000000213", sku: "Membership" },
+        { name: "Cash / Register Donation", price: "Prompt", tax: "0% Tax", code: "210000000212", sku: "Donation" }
       ]
     },
     bikes: {
