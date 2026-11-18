@@ -29,7 +29,7 @@
         { name: "DIY Stand Time — 1 Hour", price: "$10.00", tax: "0% Tax", code: "210000008167", sku: "DIY-STAND-1HR" },
         { name: "DIY Stand Time — 30 Min", price: "$5.00", tax: "0% Tax", code: "210000008168", sku: "DIY-STAND-30M" },
         { name: "MOVE Membership", price: "Prompt", tax: "0% Tax", code: "210000000213", sku: "Membership" },
-        { name: "Cash / Register Donation", price: "Prompt", tax: "0% Tax", code: "210000000212", sku: "Donation" }
+        { name: "Cash / Register Donation", price: "$5.00+", tax: "0% Tax", code: "210000000212", sku: "Donation" }
       ]
     },
     bikes: {
