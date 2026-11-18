@@ -79,23 +79,23 @@
   };
 
   let activeMenu = null;
-  let hideLegacyButtons = true;
   let isCollapsed = false;
 
-  // Tag native Lightspeed "Misc." (#miscButton) and "Labor" (#laborButton) toolbar buttons and sync visibility
+  // Always hide native "Misc." (#miscButton), "Labor" (#laborButton), and "Stand Time" in Quick-Tile view;
+  // always show them in Standard (collapsed) view.
   function syncLegacyButtonsVisibility() {
+    const shouldHide = !isCollapsed;
     const miscBtn = document.getElementById("miscButton");
     const laborBtn = document.getElementById("laborButton");
-    const shouldHide = hideLegacyButtons && !isCollapsed;
+    const standTimeBtns = Array.from(
+      document.querySelectorAll('button[data-automation="customAddItemButton"], button')
+    ).filter((el) => (el.textContent || "").trim().toLowerCase() === "stand time");
 
-    if (miscBtn) {
-      miscBtn.classList.add("bici-legacy-hidden-btn");
-      miscBtn.style.display = shouldHide ? "none" : "";
-    }
-    if (laborBtn) {
-      laborBtn.classList.add("bici-legacy-hidden-btn");
-      laborBtn.style.display = shouldHide ? "none" : "";
-    }
+    [miscBtn, laborBtn, ...standTimeBtns].forEach((btn) => {
+      if (!btn) return;
+      btn.classList.add("bici-legacy-hidden-btn");
+      btn.style.display = shouldHide ? "none" : "";
+    });
     document.body.classList.toggle("bici-hide-legacy-buttons", shouldHide);
   }
 
@@ -379,9 +379,6 @@
               </optgroup>
             </select>
           </div>
-          <button type="button" class="bici-qt-btn-small" id="bici-qt-toggle-legacy" style="${isCollapsed ? "display:none;" : ""}">
-            ${hideLegacyButtons ? "Show Legacy Misc/Labor" : "Hide Legacy Misc/Labor"}
-          </button>
           <button type="button" class="bici-qt-btn-collapse" id="bici-qt-toggle-collapse">
             ${isCollapsed ? "Expand Quick-Tile View ▼" : "Collapse / Standard View ▲"}
           </button>
@@ -400,15 +397,6 @@
         if (selectedZip) {
           attachZipCustomerToSale(selectedZip);
         }
-      });
-    }
-
-    const toggleLegacyBtn = container.querySelector("#bici-qt-toggle-legacy");
-    if (toggleLegacyBtn) {
-      toggleLegacyBtn.addEventListener("click", () => {
-        hideLegacyButtons = !hideLegacyButtons;
-        syncLegacyButtonsVisibility();
-        renderPanel(container);
       });
     }
 

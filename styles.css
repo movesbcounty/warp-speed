@@ -2,6 +2,7 @@
 
 body.bici-hide-legacy-buttons #miscButton,
 body.bici-hide-legacy-buttons #laborButton,
+body.bici-hide-legacy-buttons button[data-automation="customAddItemButton"],
 body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   display: none !important;
 }
