@@ -13,23 +13,20 @@
   // created and verified on Nov 17, 2026 (210000008162 through 210000008183 + top existing retail SKUs).
   const SUBMENUS = {
     labor: {
-      title: "1. Service & Repair Labor (0% Tax — CA CDTFA Reg. 1546)",
+      title: "1. Service & Repair Labor (0% Tax — 10-Min Blocks: $60/hr Acoustic · $90/hr E-Bike)",
       items: [
-        { name: "Acoustic Bike Labor — 15 Min ($60/hr)", price: "$15.00", tax: "0% Tax", code: "210000008162", sku: "SVC-ACOUSTIC-15M" },
-        { name: "Acoustic Bike Labor — 10 Min Min.", price: "$10.00", tax: "0% Tax", code: "210000008163", sku: "SVC-ACOUSTIC-10M" },
-        { name: "Acoustic Bike — Flat Fix Labor", price: "$15.00", tax: "0% Tax", code: "210000008164", sku: "SVC-FLAT-FIX" },
-        { name: "E-Bike / Cargo Bike Labor — 15 Min ($90/hr)", price: "$22.50", tax: "0% Tax", code: "210000008165", sku: "SVC-EBIKE-15M" },
-        { name: "E-Bike / Cargo Bike Labor — 10 Min Min.", price: "$15.00", tax: "0% Tax", code: "210000008166", sku: "SVC-EBIKE-10M" },
-        { name: "Custom Repair Labor (Enter $ Amount)", price: "Prompt", tax: "0% Tax", code: "210000007657", sku: "repair" }
+        { name: "Acoustic Bike Labor — 10 Min Block ($60/hr)", price: "$10.00", tax: "0% Tax", code: "210000008163", sku: "SVC-ACOUSTIC-10M", timed: true },
+        { name: "E-Bike / Cargo Bike Labor — 10 Min Block ($90/hr)", price: "$15.00", tax: "0% Tax", code: "210000008166", sku: "SVC-EBIKE-10M", timed: true },
+        { name: "Acoustic Bike — Flat Fix Labor", price: "$15.00", tax: "0% Tax", code: "210000008164", sku: "SVC-FLAT-FIX", timed: false },
+        { name: "Custom Repair Labor (Enter $ Amount)", price: "Prompt", tax: "0% Tax", code: "210000007657", sku: "repair", timed: false }
       ]
     },
     diy: {
-      title: "2. DIY Stand Time, Memberships & Donations (0% Tax)",
+      title: "2. DIY Stand Time (30-Min Blocks @ $10/hr), Memberships & Donations (0% Tax)",
       items: [
-        { name: "DIY Stand Time — 1 Hour", price: "$10.00", tax: "0% Tax", code: "210000008167", sku: "DIY-STAND-1HR" },
-        { name: "DIY Stand Time — 30 Min", price: "$5.00", tax: "0% Tax", code: "210000008168", sku: "DIY-STAND-30M" },
-        { name: "MOVE Membership", price: "Prompt", tax: "0% Tax", code: "210000000213", sku: "Membership" },
-        { name: "Cash / Register Donation", price: "$5.00+", tax: "0% Tax", code: "210000000212", sku: "Donation" }
+        { name: "DIY Stand Time — 30 Min Block ($10/hr)", price: "$5.00", tax: "0% Tax", code: "210000008168", sku: "DIY-STAND-30M", timed: true },
+        { name: "MOVE Membership", price: "Prompt", tax: "0% Tax", code: "210000000213", sku: "Membership", timed: false },
+        { name: "Cash / Register Donation", price: "$5.00+", tax: "0% Tax", code: "210000000212", sku: "Donation", timed: false }
       ]
     },
     bikes: {
@@ -72,19 +69,21 @@
       ]
     },
     bench: {
-      title: "7. Internal Bench & Fleet Work Log ($0.00 — 15-Min Blocks, 0% Tax)",
+      title: "7. Internal Bench & Fleet Work Log ($0.00 — 10-Min Blocks, 0% Tax)",
       items: [
-        { name: "Floor Bike Refurbishment (15m Block)", price: "$0.00", tax: "0% Tax", code: "210000008179", sku: "BENCH-FLOOR-REFURB-15M" },
-        { name: "Fleet Maint — Education South County (15m)", price: "$0.00", tax: "0% Tax", code: "210000008180", sku: "FLEET-EDU-SOUTH-15M" },
-        { name: "Fleet Maint — Education North County (15m)", price: "$0.00", tax: "0% Tax", code: "210000008181", sku: "FLEET-EDU-NORTH-15M" },
-        { name: "Fleet Maint — Education SYV (15m)", price: "$0.00", tax: "0% Tax", code: "210000008182", sku: "FLEET-EDU-SYV-15M" },
-        { name: "Fleet Maint — Trishaw & Valet Fleet (15m)", price: "$0.00", tax: "0% Tax", code: "210000008183", sku: "FLEET-TRISHAW-VALET-15M" }
+        { name: "Floor Bike Refurbishment (10m Block)", price: "$0.00", tax: "0% Tax", code: "210000008179", sku: "BENCH-FLOOR-REFURB-10M", timed: true },
+        { name: "Fleet Maint — Education South County (10m)", price: "$0.00", tax: "0% Tax", code: "210000008180", sku: "FLEET-EDU-SOUTH-10M", timed: true },
+        { name: "Fleet Maint — Education North County (10m)", price: "$0.00", tax: "0% Tax", code: "210000008181", sku: "FLEET-EDU-NORTH-10M", timed: true },
+        { name: "Fleet Maint — Education SYV (10m)", price: "$0.00", tax: "0% Tax", code: "210000008182", sku: "FLEET-EDU-SYV-10M", timed: true },
+        { name: "Fleet Maint — Trishaw & Valet Fleet (10m)", price: "$0.00", tax: "0% Tax", code: "210000008183", sku: "FLEET-TRISHAW-VALET-10M", timed: true }
       ]
     }
   };
 
   let activeMenu = null;
   let isCollapsed = false;
+  let laborBlockMultiplier = 1;
+  let diyBlockMultiplier = 1;
   let benchBlockMultiplier = 1;
 
   // Descriptions of always-$0.00 items split between Tile 6 (Community Safety Gear) and Tile 7 (Bench & Fleet Work Log)
@@ -94,30 +93,28 @@
   ];
 
   const BENCH_FLEET_DESCRIPTIONS = [
-    "bench work - floor bike refurbishment (15m)",
-    "fleet maint - education south county (15m)",
-    "fleet maint - education north county (15m)",
-    "fleet maint - education syv (15m)",
-    "fleet maint - trishaw & valet fleet (15m)"
+    "bench work - floor bike refurbishment",
+    "fleet maint - education south county",
+    "fleet maint - education north county",
+    "fleet maint - education syv",
+    "fleet maint - trishaw & valet fleet"
   ];
 
   const ZERO_DOLLAR_LOG_DESCRIPTIONS = [...SAFETY_GEAR_DESCRIPTIONS, ...BENCH_FLEET_DESCRIPTIONS];
 
-  // Map timed item descriptions (across Tile 1 Repair Labor, Tile 2 DIY Stand Time, and Tile 7 Bench & Fleet Work Log)
+  // Map timed item descriptions (across Tile 1 Repair Labor [10m], Tile 2 DIY Stand Time [30m], and Tile 7 Bench & Fleet Work Log [10m])
   // to their per-unit duration in minutes so we can render a live calculated duration badge next to Qty.
   const TIMED_ITEM_MINUTES_BY_DESC = [
-    { match: "labor - acoustic bike (15 min)", mins: 15, unitLabel: "15m" },
-    { match: "labor - acoustic bike (10 min min)", mins: 10, unitLabel: "10m" },
-    { match: "labor - e-bike / cargo bike (15 min)", mins: 15, unitLabel: "15m" },
-    { match: "labor - e-bike / cargo bike (10 min min)", mins: 10, unitLabel: "10m" },
-    { match: "diy stand time - 1 hour", mins: 60, unitLabel: "1 hr" },
+    { match: "labor - acoustic bike", mins: 10, unitLabel: "10m" },
+    { match: "labor - e-bike / cargo bike", mins: 10, unitLabel: "10m" },
     { match: "diy stand time - 30 min", mins: 30, unitLabel: "30m" },
+    { match: "diy stand time - 1 hour", mins: 60, unitLabel: "1 hr" },
     { match: "stand time (labor)", mins: 60, unitLabel: "1 hr" },
-    { match: "bench work - floor bike refurbishment (15m)", mins: 15, unitLabel: "15m" },
-    { match: "fleet maint - education south county (15m)", mins: 15, unitLabel: "15m" },
-    { match: "fleet maint - education north county (15m)", mins: 15, unitLabel: "15m" },
-    { match: "fleet maint - education syv (15m)", mins: 15, unitLabel: "15m" },
-    { match: "fleet maint - trishaw & valet fleet (15m)", mins: 15, unitLabel: "15m" }
+    { match: "bench work - floor bike refurbishment", mins: 10, unitLabel: "10m" },
+    { match: "fleet maint - education south county", mins: 10, unitLabel: "10m" },
+    { match: "fleet maint - education north county", mins: 10, unitLabel: "10m" },
+    { match: "fleet maint - education syv", mins: 10, unitLabel: "10m" },
+    { match: "fleet maint - trishaw & valet fleet", mins: 10, unitLabel: "10m" }
   ];
 
   // Format total minutes into a human-readable string (e.g., "× 15m = 45 mins", "× 15m = 1 hr (60 mins)", "× 1 hr = 2 hrs (120 mins)")
@@ -411,7 +408,8 @@
 
     if (toast) {
       toast.style.display = "block";
-      const qtyMsg = qtyCount > 1 ? ` (Qty ${qtyCount} = ${qtyCount * 15} mins)` : "";
+      const unitMins = activeMenu === "diy" ? 30 : 10;
+      const qtyMsg = qtyCount > 1 ? ` (Qty ${qtyCount} = ${qtyCount * unitMins} mins)` : "";
       toast.textContent = `Added "${label}"${qtyMsg} (System ID ${code} · ${customSku}) to Register.`;
       setTimeout(() => {
         toast.style.display = "none";
@@ -519,14 +517,14 @@
               <div class="bici-qt-tile-num">Tile 1 · 0% Tax</div>
               <div class="bici-qt-tile-title">Service & Repair Labor</div>
             </div>
-            <div class="bici-qt-tile-desc">Acoustic ($60/hr) & E-Bike/Cargo ($90/hr) 15-min increments + Flat Fix</div>
+            <div class="bici-qt-tile-desc">10-Min Blocks: Acoustic ($10 = $60/hr) & E-Bike/Cargo ($15 = $90/hr) + Flat Fix</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-green" data-menu="diy">
             <div>
               <div class="bici-qt-tile-num">Tile 2 · 0% Tax</div>
               <div class="bici-qt-tile-title">DIY Stand Time & Memberships</div>
             </div>
-            <div class="bici-qt-tile-desc">$10/hr & $5/30m DIY Stand Time, Memberships, and Cash Donations</div>
+            <div class="bici-qt-tile-desc">30-Min Stand Time Blocks ($5 = $10/hr), MOVE Memberships &amp; Cash Donations</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-amber" data-menu="bikes">
             <div>
@@ -561,7 +559,7 @@
               <div class="bici-qt-tile-num">Tile 7 · Internal Log</div>
               <div class="bici-qt-tile-title">Bench &amp; Fleet Work Log</div>
             </div>
-            <div class="bici-qt-tile-desc">15-Min Blocks: Floor Bike Refurbishment, Edu Fleets (South/North/SYV) &amp; Trishaws</div>
+            <div class="bici-qt-tile-desc">10-Min Blocks: Floor Bike Refurbishment, Edu Fleets (South/North/SYV) &amp; Trishaws</div>
           </button>
         </div>
       `;
@@ -570,7 +568,7 @@
       const buttonsHtml = menu.items
         .map(
           (item) => `
-          <button type="button" class="bici-qt-item-btn" data-sku="${item.code}" data-custom="${item.sku}" data-label="${item.name}">
+          <button type="button" class="bici-qt-item-btn" data-sku="${item.code}" data-custom="${item.sku}" data-label="${item.name}" data-timed="${item.timed ? "1" : "0"}">
             <div class="bici-qt-item-name">${item.name}</div>
             <div class="bici-qt-item-meta">
               <span class="bici-qt-price">${item.price}</span>
@@ -581,20 +579,48 @@
         )
         .join("");
 
-      const durationBarHtml =
-        activeMenu === "bench"
-          ? `
-        <div class="bici-bench-duration-bar">
-          <span class="bici-bench-duration-label">1. Select Time Block Duration:</span>
-          <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 1 ? "active" : ""}" data-mult="1">15 Min (Qty 1)</button>
-          <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 2 ? "active" : ""}" data-mult="2">30 Min (Qty 2)</button>
-          <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 3 ? "active" : ""}" data-mult="3">45 Min (Qty 3)</button>
-          <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 4 ? "active" : ""}" data-mult="4">1 Hour (Qty 4)</button>
-          <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 8 ? "active" : ""}" data-mult="8">2 Hours (Qty 8)</button>
-          <span class="bici-bench-hint">2. Click activity below → then pick Mechanic in the cart row's <strong>Employee</strong> dropdown</span>
-        </div>
-      `
-          : "";
+      let durationBarHtml = "";
+      if (activeMenu === "labor") {
+        durationBarHtml = `
+          <div class="bici-bench-duration-bar">
+            <span class="bici-bench-duration-label">1. Select Repair Duration (10-Min Blocks):</span>
+            <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 1 ? "active" : ""}" data-target="labor" data-mult="1">10 Min (Qty 1)</button>
+            <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 2 ? "active" : ""}" data-target="labor" data-mult="2">20 Min (Qty 2)</button>
+            <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 3 ? "active" : ""}" data-target="labor" data-mult="3">30 Min (Qty 3)</button>
+            <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 4 ? "active" : ""}" data-target="labor" data-mult="4">40 Min (Qty 4)</button>
+            <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 5 ? "active" : ""}" data-target="labor" data-mult="5">50 Min (Qty 5)</button>
+            <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 6 ? "active" : ""}" data-target="labor" data-mult="6">1 Hour (Qty 6)</button>
+            <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 9 ? "active" : ""}" data-target="labor" data-mult="9">1.5 Hours (Qty 9)</button>
+            <span class="bici-bench-hint">2. Click Acoustic ($10/10m) or E-Bike ($15/10m) below</span>
+          </div>
+        `;
+      } else if (activeMenu === "diy") {
+        durationBarHtml = `
+          <div class="bici-bench-duration-bar">
+            <span class="bici-bench-duration-label">1. Select Stand Time Duration (30-Min Blocks @ $5):</span>
+            <button type="button" class="bici-bench-dur-btn ${diyBlockMultiplier === 1 ? "active" : ""}" data-target="diy" data-mult="1">30 Min (Qty 1 · $5)</button>
+            <button type="button" class="bici-bench-dur-btn ${diyBlockMultiplier === 2 ? "active" : ""}" data-target="diy" data-mult="2">1 Hour (Qty 2 · $10)</button>
+            <button type="button" class="bici-bench-dur-btn ${diyBlockMultiplier === 3 ? "active" : ""}" data-target="diy" data-mult="3">1.5 Hours (Qty 3 · $15)</button>
+            <button type="button" class="bici-bench-dur-btn ${diyBlockMultiplier === 4 ? "active" : ""}" data-target="diy" data-mult="4">2 Hours (Qty 4 · $20)</button>
+            <button type="button" class="bici-bench-dur-btn ${diyBlockMultiplier === 6 ? "active" : ""}" data-target="diy" data-mult="6">3 Hours (Qty 6 · $30)</button>
+            <span class="bici-bench-hint">2. Click <strong>DIY Stand Time — 30 Min Block</strong> below</span>
+          </div>
+        `;
+      } else if (activeMenu === "bench") {
+        durationBarHtml = `
+          <div class="bici-bench-duration-bar">
+            <span class="bici-bench-duration-label">1. Select Time Block Duration (10-Min Blocks):</span>
+            <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 1 ? "active" : ""}" data-target="bench" data-mult="1">10 Min (Qty 1)</button>
+            <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 2 ? "active" : ""}" data-target="bench" data-mult="2">20 Min (Qty 2)</button>
+            <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 3 ? "active" : ""}" data-target="bench" data-mult="3">30 Min (Qty 3)</button>
+            <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 4 ? "active" : ""}" data-target="bench" data-mult="4">40 Min (Qty 4)</button>
+            <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 6 ? "active" : ""}" data-target="bench" data-mult="6">1 Hour (Qty 6)</button>
+            <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 9 ? "active" : ""}" data-target="bench" data-mult="9">1.5 Hours (Qty 9)</button>
+            <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 12 ? "active" : ""}" data-target="bench" data-mult="12">2 Hours (Qty 12)</button>
+            <span class="bici-bench-hint">2. Click activity below → then pick Mechanic in the cart row's <strong>Employee</strong> dropdown</span>
+          </div>
+        `;
+      }
 
       bodyHtml = `
         <div class="bici-qt-submenu-header">
@@ -707,7 +733,11 @@
 
     container.querySelectorAll(".bici-bench-dur-btn").forEach((durBtn) => {
       durBtn.addEventListener("click", () => {
-        benchBlockMultiplier = parseInt(durBtn.getAttribute("data-mult") || "1", 10) || 1;
+        const mult = parseInt(durBtn.getAttribute("data-mult") || "1", 10) || 1;
+        const target = durBtn.getAttribute("data-target");
+        if (target === "labor") laborBlockMultiplier = mult;
+        else if (target === "diy") diyBlockMultiplier = mult;
+        else if (target === "bench") benchBlockMultiplier = mult;
         renderPanel(container);
       });
     });
@@ -724,7 +754,13 @@
         const sku = btn.getAttribute("data-sku");
         const customSku = btn.getAttribute("data-custom");
         const label = btn.getAttribute("data-label");
-        const count = activeMenu === "bench" ? benchBlockMultiplier : 1;
+        const isTimed = btn.getAttribute("data-timed") === "1";
+        let count = 1;
+        if (isTimed) {
+          if (activeMenu === "labor") count = laborBlockMultiplier;
+          else if (activeMenu === "diy") count = diyBlockMultiplier;
+          else if (activeMenu === "bench") count = benchBlockMultiplier;
+        }
         addSkuToLightspeedRegister(sku, label, customSku, count);
       });
     });
