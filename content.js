@@ -227,6 +227,23 @@
     }
   }
 
+  // Sync visibility of the Anonymous Customer ZIP dropdown based on whether a customer is already selected
+  function syncZipControlVisibility() {
+    const zipGroup = document.querySelector(".bici-qt-zip-group");
+    if (!zipGroup) return;
+    const { input } = findCustomerSearchControls();
+    const isCustomerSearchVisible = Boolean(input && input.offsetParent !== null);
+    if (isCollapsed || !isCustomerSearchVisible) {
+      zipGroup.style.display = "none";
+    } else {
+      zipGroup.style.display = "flex";
+      const zipSelect = zipGroup.querySelector("#bici-qt-zip");
+      if (zipSelect && zipSelect.value !== "") {
+        zipSelect.value = "";
+      }
+    }
+  }
+
   function renderPanel(container) {
     const zipValue = container.dataset.zip || "";
     container.classList.toggle("bici-collapsed", isCollapsed);
@@ -318,33 +335,33 @@
           </div>
         </div>
         <div class="bici-qt-controls">
-          <div class="bici-qt-zip-group" title="Select Customer ZIP to automatically attach the matching Walk-In, ZIP 93xxx demographic profile" style="${isCollapsed ? "display:none;" : ""}">
-            <label for="bici-qt-zip">Customer ZIP:</label>
+          <div class="bici-qt-zip-group" title="Select Anonymous Customer ZIP to attach the matching Walk-In, ZIP 93xxx demographic profile" style="${isCollapsed ? "display:none;" : ""}">
+            <label for="bici-qt-zip">Anonymous customer ZIP:</label>
             <select id="bici-qt-zip" class="bici-qt-zip-select">
               <option value="">— Select ZIP —</option>
               <optgroup label="South County (SB / Goleta / Carp)">
-                <option value="93101" ${zipValue === "93101" ? "selected" : ""}>93101 — SB Downtown / East / West</option>
-                <option value="93103" ${zipValue === "93103" ? "selected" : ""}>93103 — SB Eastside / Riviera</option>
-                <option value="93105" ${zipValue === "93105" ? "selected" : ""}>93105 — SB Midtown / San Roque</option>
-                <option value="93108" ${zipValue === "93108" ? "selected" : ""}>93108 — Montecito</option>
-                <option value="93109" ${zipValue === "93109" ? "selected" : ""}>93109 — SB Mesa / SBCC</option>
-                <option value="93110" ${zipValue === "93110" ? "selected" : ""}>93110 — SB Outer State / Hope</option>
-                <option value="93111" ${zipValue === "93111" ? "selected" : ""}>93111 — Goleta East</option>
-                <option value="93117" ${zipValue === "93117" ? "selected" : ""}>93117 — Goleta / Isla Vista / UCSB</option>
-                <option value="93013" ${zipValue === "93013" ? "selected" : ""}>93013 — Carpinteria</option>
+                <option value="93101">93101 — SB Downtown / East / West</option>
+                <option value="93103">93103 — SB Eastside / Riviera</option>
+                <option value="93105">93105 — SB Midtown / San Roque</option>
+                <option value="93108">93108 — Montecito</option>
+                <option value="93109">93109 — SB Mesa / SBCC</option>
+                <option value="93110">93110 — SB Outer State / Hope</option>
+                <option value="93111">93111 — Goleta East</option>
+                <option value="93117">93117 — Goleta / Isla Vista / UCSB</option>
+                <option value="93013">93013 — Carpinteria</option>
               </optgroup>
               <optgroup label="North County &amp; Santa Ynez Valley">
-                <option value="93454" ${zipValue === "93454" ? "selected" : ""}>93454 — Santa Maria (South / East)</option>
-                <option value="93455" ${zipValue === "93455" ? "selected" : ""}>93455 — Orcutt / SM South</option>
-                <option value="93458" ${zipValue === "93458" ? "selected" : ""}>93458 — Santa Maria (North / West)</option>
-                <option value="93434" ${zipValue === "93434" ? "selected" : ""}>93434 — Guadalupe</option>
-                <option value="93436" ${zipValue === "93436" ? "selected" : ""}>93436 — Lompoc</option>
-                <option value="93427" ${zipValue === "93427" ? "selected" : ""}>93427 — Buellton</option>
-                <option value="93463" ${zipValue === "93463" ? "selected" : ""}>93463 — Solvang</option>
-                <option value="93460" ${zipValue === "93460" ? "selected" : ""}>93460 — Santa Ynez</option>
+                <option value="93454">93454 — Santa Maria (South / East)</option>
+                <option value="93455">93455 — Orcutt / SM South</option>
+                <option value="93458">93458 — Santa Maria (North / West)</option>
+                <option value="93434">93434 — Guadalupe</option>
+                <option value="93436">93436 — Lompoc</option>
+                <option value="93427">93427 — Buellton</option>
+                <option value="93463">93463 — Solvang</option>
+                <option value="93460">93460 — Santa Ynez</option>
               </optgroup>
               <optgroup label="Outside SB County">
-                <option value="00000" ${zipValue === "00000" ? "selected" : ""}>00000 — Out of Area / Visitor</option>
+                <option value="00000">00000 — Out of Area / Visitor</option>
               </optgroup>
             </select>
           </div>
@@ -391,6 +408,7 @@
     }
 
     syncLegacyButtonsVisibility();
+    syncZipControlVisibility();
 
     const backBtn = container.querySelector("#bici-qt-back-btn");
     if (backBtn) {
@@ -430,13 +448,16 @@
     renderPanel(root);
   }
 
-  // Wait for Lightspeed Register DOM to finish rendering
+  // Wait for Lightspeed Register DOM to finish rendering and keep ZIP selector & legacy buttons synced
   const observer = new MutationObserver(() => {
     if (!document.getElementById("bici-quick-tile-root")) {
       const { input } = findRegisterSearchControls();
       if (input) {
         initQuickTileOverlay();
       }
+    } else {
+      syncZipControlVisibility();
+      syncLegacyButtonsVisibility();
     }
   });
 
