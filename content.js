@@ -85,6 +85,109 @@
 
   let activeMenu = null;
   let isCollapsed = false;
+  let benchBlockMultiplier = 1;
+
+  // Descriptions of always-$0.00 items (Tile 6 Community Safety Gear & Tile 7 Bench & Fleet Work Log)
+  // where Price, Discount, Tax, and Tax Class must be hidden/locked in Lightspeed's cart line-editor popup.
+  const ZERO_DOLLAR_LOG_DESCRIPTIONS = [
+    "safety light set - community distribution",
+    "safety helmet - community distribution",
+    "bench work - floor bike refurbishment (15m)",
+    "fleet maint - education south county (15m)",
+    "fleet maint - education north county (15m)",
+    "fleet maint - education syv (15m)",
+    "fleet maint - trishaw & valet fleet (15m)"
+  ];
+
+  // Clean up Lightspeed's expanded line-item editor whenever a Tile 6 or Tile 7 $0.00 item is open:
+  // Hides Price, Discount, Tax, and Tax Class fields while keeping Employee, Qty., Note, and Save visible.
+  function sanitizeZeroDollarLineEditors() {
+    const tables = document.querySelectorAll("table");
+    tables.forEach((table) => {
+      const rows = Array.from(table.querySelectorAll("tr"));
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const rowText = (row.innerText || "").toLowerCase();
+        const isZeroDollarLogItem = ZERO_DOLLAR_LOG_DESCRIPTIONS.some((desc) => rowText.includes(desc));
+        if (!isZeroDollarLogItem) continue;
+
+        // Inspect this row and the immediately following sibling row (Lightspeed often renders the edit form in an expander row or nested container)
+        const candidateContainers = [row];
+        if (rows[i + 1]) {
+          const nextText = (rows[i + 1].innerText || "").toLowerCase();
+          const nextIsAnotherItem =
+            nextText.includes("labor -") ||
+            nextText.includes("diy stand") ||
+            nextText.includes("used bike") ||
+            nextText.includes("used part") ||
+            nextText.includes("tube ") ||
+            ZERO_DOLLAR_LOG_DESCRIPTIONS.some((desc) => nextText.includes(desc));
+          if (!nextIsAnotherItem || nextText.includes("tax class") || nextText.includes("employee")) {
+            candidateContainers.push(rows[i + 1]);
+          }
+        }
+
+        candidateContainers.forEach((container) => {
+          // Find labels or form-field wrappers for Price, Discount, Tax, and Tax Class inside the line editor
+          const labels = container.querySelectorAll("label, th, td, div, span");
+          labels.forEach((el) => {
+            if (el.children.length > 3) return;
+            const raw = (el.textContent || "").trim().toLowerCase().replace(/:$/, "");
+            if (raw === "price" || raw === "discount" || raw === "tax" || raw === "tax class") {
+              // Hide the label and its associated control/wrapper without hiding Employee or Qty
+              const fieldGroup =
+                el.closest(".field, .form-group, .control-group, li") ||
+                (el.tagName === "LABEL" && el.parentElement && el.parentElement.children.length <= 3
+                  ? el.parentElement
+                  : null);
+              if (fieldGroup && !fieldGroup.innerText.toLowerCase().includes("employee")) {
+                fieldGroup.classList.add("bici-hidden-zero-dollar-field");
+              } else {
+                el.classList.add("bici-hidden-zero-dollar-field");
+                if (el.nextElementSibling) {
+                  const nextTag = el.nextElementSibling.tagName;
+                  if (nextTag === "INPUT" || nextTag === "SELECT" || nextTag === "SPAN" || nextTag === "DIV") {
+                    el.nextElementSibling.classList.add("bici-hidden-zero-dollar-field");
+                  }
+                }
+              }
+            }
+          });
+
+          // Also match inputs/selects directly by name/id inside the expander form
+          const controls = container.querySelectorAll("input, select");
+          controls.forEach((ctrl) => {
+            const ident = (
+              (ctrl.name || "") +
+              " " +
+              (ctrl.id || "") +
+              " " +
+              (ctrl.className || "") +
+              " " +
+              (ctrl.getAttribute("data-test") || "")
+            ).toLowerCase();
+            if (
+              (ident.includes("price") ||
+                ident.includes("discount") ||
+                ident.includes("tax_class") ||
+                ident.includes("taxclass") ||
+                ident.includes("taxable") ||
+                (ident.includes("tax") && !ident.includes("syntax"))) &&
+              !ident.includes("qty") &&
+              !ident.includes("quantity") &&
+              !ident.includes("employee")
+            ) {
+              ctrl.classList.add("bici-hidden-zero-dollar-field");
+              const parentLabel = ctrl.closest("label, .field, .form-group");
+              if (parentLabel && !parentLabel.innerText.toLowerCase().includes("employee")) {
+                parentLabel.classList.add("bici-hidden-zero-dollar-field");
+              }
+            }
+          });
+        });
+      }
+    });
+  }
 
   // Always hide native "Misc." (#miscButton), "Labor" (#laborButton), and "Stand Time" in Quick-Tile view;
   // always show them in Standard (collapsed) view.
@@ -123,8 +226,35 @@
     return { input, searchBtn };
   }
 
-  // Feed System ID into Lightspeed's item search bar
-  function addSkuToLightspeedRegister(code, label, customSku) {
+  // Map System ID -> internal Lightspeed Item ID for the 22 Non-Inventory Quick-Tile SKUs
+  const SYSTEM_ID_TO_ITEM_ID = {
+    "210000008162": "7855",
+    "210000008163": "7856",
+    "210000008164": "7857",
+    "210000008165": "7858",
+    "210000008166": "7859",
+    "210000008167": "7860",
+    "210000008168": "7861",
+    "210000008169": "7862",
+    "210000008170": "7863",
+    "210000008171": "7864",
+    "210000008172": "7865",
+    "210000008173": "7866",
+    "210000008174": "7867",
+    "210000008175": "7868",
+    "210000008176": "7869",
+    "210000008177": "7870",
+    "210000008178": "7871",
+    "210000008179": "7872",
+    "210000008180": "7873",
+    "210000008181": "7874",
+    "210000008182": "7875",
+    "210000008183": "7876"
+  };
+
+  // Feed System ID into Lightspeed's item search bar (or add multiple blocks if count > 1)
+  function addSkuToLightspeedRegister(code, label, customSku, count) {
+    const qtyCount = parseInt(count || 1, 10) || 1;
     const { input, searchBtn } = findRegisterSearchControls();
     const toast = document.getElementById("bici-qt-toast");
 
@@ -136,27 +266,44 @@
       return;
     }
 
-    input.focus();
-    input.value = code;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-
-    if (searchBtn) {
-      searchBtn.click();
+    const internalItemId = SYSTEM_ID_TO_ITEM_ID[code];
+    if (
+      qtyCount > 1 &&
+      internalItemId &&
+      window.merchantos &&
+      window.merchantos.register &&
+      typeof window.merchantos.register.addMultipleUserItems === "function"
+    ) {
+      window.merchantos.register.addMultipleUserItems(String(internalItemId), String(qtyCount));
     } else {
-      const enterDown = new KeyboardEvent("keydown", {
-        key: "Enter",
-        code: "Enter",
-        keyCode: 13,
-        which: 13,
-        bubbles: true
-      });
-      input.dispatchEvent(enterDown);
+      let step = 0;
+      function triggerSingleAdd() {
+        input.focus();
+        input.value = code;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        if (searchBtn) {
+          searchBtn.click();
+        } else {
+          input.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true })
+          );
+        }
+        step++;
+        if (step < qtyCount) {
+          setTimeout(triggerSingleAdd, 450);
+        }
+      }
+      triggerSingleAdd();
     }
+
+    setTimeout(sanitizeZeroDollarLineEditors, 350);
+    setTimeout(sanitizeZeroDollarLineEditors, 900);
 
     if (toast) {
       toast.style.display = "block";
-      toast.textContent = `Added "${label}" (System ID ${code} · ${customSku}) to Register.`;
+      const qtyMsg = qtyCount > 1 ? ` (Qty ${qtyCount} = ${qtyCount * 15} mins)` : "";
+      toast.textContent = `Added "${label}"${qtyMsg} (System ID ${code} · ${customSku}) to Register.`;
       setTimeout(() => {
         toast.style.display = "none";
       }, 3500);
@@ -325,11 +472,27 @@
         )
         .join("");
 
+      const durationBarHtml =
+        activeMenu === "bench"
+          ? `
+        <div class="bici-bench-duration-bar">
+          <span class="bici-bench-duration-label">1. Select Time Block Duration:</span>
+          <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 1 ? "active" : ""}" data-mult="1">15 Min (Qty 1)</button>
+          <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 2 ? "active" : ""}" data-mult="2">30 Min (Qty 2)</button>
+          <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 3 ? "active" : ""}" data-mult="3">45 Min (Qty 3)</button>
+          <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 4 ? "active" : ""}" data-mult="4">1 Hour (Qty 4)</button>
+          <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 8 ? "active" : ""}" data-mult="8">2 Hours (Qty 8)</button>
+          <span class="bici-bench-hint">2. Click activity below → then pick Mechanic in the cart row's <strong>Employee</strong> dropdown</span>
+        </div>
+      `
+          : "";
+
       bodyHtml = `
         <div class="bici-qt-submenu-header">
           <div class="bici-qt-submenu-title">${menu.title}</div>
           <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn">← Back to Tile Home</button>
         </div>
+        ${durationBarHtml}
         <div class="bici-qt-grid-items">
           ${buttonsHtml}
         </div>
@@ -423,6 +586,7 @@
 
     syncLegacyButtonsVisibility();
     syncZipControlVisibility();
+    sanitizeZeroDollarLineEditors();
 
     const backBtn = container.querySelector("#bici-qt-back-btn");
     if (backBtn) {
@@ -431,6 +595,13 @@
         renderPanel(container);
       });
     }
+
+    container.querySelectorAll(".bici-bench-dur-btn").forEach((durBtn) => {
+      durBtn.addEventListener("click", () => {
+        benchBlockMultiplier = parseInt(durBtn.getAttribute("data-mult") || "1", 10) || 1;
+        renderPanel(container);
+      });
+    });
 
     container.querySelectorAll(".bici-qt-tile").forEach((tile) => {
       tile.addEventListener("click", () => {
@@ -444,7 +615,8 @@
         const sku = btn.getAttribute("data-sku");
         const customSku = btn.getAttribute("data-custom");
         const label = btn.getAttribute("data-label");
-        addSkuToLightspeedRegister(sku, label, customSku);
+        const count = activeMenu === "bench" ? benchBlockMultiplier : 1;
+        addSkuToLightspeedRegister(sku, label, customSku, count);
       });
     });
   }
@@ -472,6 +644,7 @@
     } else {
       syncZipControlVisibility();
       syncLegacyButtonsVisibility();
+      sanitizeZeroDollarLineEditors();
     }
   });
 

@@ -7,6 +7,58 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   display: none !important;
 }
 
+.bici-hidden-zero-dollar-field {
+  display: none !important;
+}
+
+.bici-bench-duration-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #e2e8f0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 7px 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.bici-bench-duration-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.bici-bench-dur-btn {
+  background: #ffffff;
+  color: #1e293b;
+  border: 1.5px solid #94a3b8;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.bici-bench-dur-btn:hover {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.bici-bench-dur-btn.active {
+  background: #1e3a8a;
+  color: #ffffff;
+  border-color: #1e3a8a;
+}
+
+.bici-bench-hint {
+  font-size: 11px;
+  color: #334155;
+  margin-left: auto;
+  font-weight: 600;
+}
+
 #bici-quick-tile-root {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   background: #f8fafc;
