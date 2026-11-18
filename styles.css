@@ -11,6 +11,22 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   display: none !important;
 }
 
+.bici-time-calc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  border: 1.5px solid #93c5fd;
+  border-radius: 6px;
+  padding: 4px 10px;
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
 .bici-bench-duration-bar {
   display: flex;
   align-items: center;

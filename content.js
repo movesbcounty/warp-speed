@@ -87,11 +87,13 @@
   let isCollapsed = false;
   let benchBlockMultiplier = 1;
 
-  // Descriptions of always-$0.00 items (Tile 6 Community Safety Gear & Tile 7 Bench & Fleet Work Log)
-  // where Price, Discount, Tax, and Tax Class must be hidden/locked in Lightspeed's cart line-editor popup.
-  const ZERO_DOLLAR_LOG_DESCRIPTIONS = [
+  // Descriptions of always-$0.00 items split between Tile 6 (Community Safety Gear) and Tile 7 (Bench & Fleet Work Log)
+  const SAFETY_GEAR_DESCRIPTIONS = [
     "safety light set - community distribution",
-    "safety helmet - community distribution",
+    "safety helmet - community distribution"
+  ];
+
+  const BENCH_FLEET_DESCRIPTIONS = [
     "bench work - floor bike refurbishment (15m)",
     "fleet maint - education south county (15m)",
     "fleet maint - education north county (15m)",
@@ -99,8 +101,27 @@
     "fleet maint - trishaw & valet fleet (15m)"
   ];
 
+  const ZERO_DOLLAR_LOG_DESCRIPTIONS = [...SAFETY_GEAR_DESCRIPTIONS, ...BENCH_FLEET_DESCRIPTIONS];
+
+  // Format total minutes into a human-readable string (e.g., "45 mins", "1 hr (60 mins)", "1 hr 15 mins (75 mins)")
+  function formatBenchDuration(qty) {
+    const blocks = Math.max(0, parseInt(qty || 0, 10) || 0);
+    const totalMins = blocks * 15;
+    if (totalMins < 60) {
+      return `× 15m = ${totalMins} mins`;
+    }
+    const hrs = Math.floor(totalMins / 60);
+    const rem = totalMins % 60;
+    const hrLabel = hrs === 1 ? "1 hr" : `${hrs} hrs`;
+    return rem === 0
+      ? `× 15m = ${hrLabel} (${totalMins} mins)`
+      : `× 15m = ${hrLabel} ${rem}m (${totalMins} mins)`;
+  }
+
   // Clean up Lightspeed's expanded line-item editor whenever a Tile 6 or Tile 7 $0.00 item is open:
-  // Hides Price, Discount, Tax, and Tax Class fields while keeping Employee, Qty., Note, and Save visible.
+  // - On BOTH Tile 6 & Tile 7: Hide Price, Discount, Tax, and Tax Class ("Item/Labor/Nutrition" select).
+  // - On Tile 6 (Safety Gear): ALSO hide the Employee dropdown.
+  // - On Tile 7 (Bench & Fleet Work Log): Inject a live time-logged badge next to Qty (e.g., "× 15m = 45 mins (0.75 hr)").
   function sanitizeZeroDollarLineEditors() {
     const tables = document.querySelectorAll("table");
     tables.forEach((table) => {
@@ -108,8 +129,9 @@
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
         const rowText = (row.innerText || "").toLowerCase();
-        const isZeroDollarLogItem = ZERO_DOLLAR_LOG_DESCRIPTIONS.some((desc) => rowText.includes(desc));
-        if (!isZeroDollarLogItem) continue;
+        const isSafetyGear = SAFETY_GEAR_DESCRIPTIONS.some((desc) => rowText.includes(desc));
+        const isBenchFleet = BENCH_FLEET_DESCRIPTIONS.some((desc) => rowText.includes(desc));
+        if (!isSafetyGear && !isBenchFleet) continue;
 
         // Inspect this row and the immediately following sibling row (Lightspeed often renders the edit form in an expander row or nested container)
         const candidateContainers = [row];
@@ -122,25 +144,31 @@
             nextText.includes("used part") ||
             nextText.includes("tube ") ||
             ZERO_DOLLAR_LOG_DESCRIPTIONS.some((desc) => nextText.includes(desc));
-          if (!nextIsAnotherItem || nextText.includes("tax class") || nextText.includes("employee")) {
+          if (!nextIsAnotherItem || nextText.includes("tax class") || nextText.includes("employee") || nextText.includes("nutrition")) {
             candidateContainers.push(rows[i + 1]);
           }
         }
 
         candidateContainers.forEach((container) => {
-          // Find labels or form-field wrappers for Price, Discount, Tax, and Tax Class inside the line editor
+          // 1. Hide labels for Price, Discount, Tax, Tax Class (and Employee if Tile 6 Safety Gear)
           const labels = container.querySelectorAll("label, th, td, div, span");
           labels.forEach((el) => {
             if (el.children.length > 3) return;
             const raw = (el.textContent || "").trim().toLowerCase().replace(/:$/, "");
-            if (raw === "price" || raw === "discount" || raw === "tax" || raw === "tax class") {
-              // Hide the label and its associated control/wrapper without hiding Employee or Qty
+            const shouldHideLabel =
+              raw === "price" ||
+              raw === "discount" ||
+              raw === "tax" ||
+              raw === "tax class" ||
+              (isSafetyGear && raw === "employee");
+
+            if (shouldHideLabel) {
               const fieldGroup =
                 el.closest(".field, .form-group, .control-group, li") ||
                 (el.tagName === "LABEL" && el.parentElement && el.parentElement.children.length <= 3
                   ? el.parentElement
                   : null);
-              if (fieldGroup && !fieldGroup.innerText.toLowerCase().includes("employee")) {
+              if (fieldGroup && (isSafetyGear || !fieldGroup.innerText.toLowerCase().includes("employee"))) {
                 fieldGroup.classList.add("bici-hidden-zero-dollar-field");
               } else {
                 el.classList.add("bici-hidden-zero-dollar-field");
@@ -154,7 +182,8 @@
             }
           });
 
-          // Also match inputs/selects directly by name/id inside the expander form
+          // 2. Match inputs/selects directly by name/id/options (including the "Item / Labor / Nutrition" Tax Class dropdown
+          //    and, on Tile 6 Safety Gear, the Employee select dropdown)
           const controls = container.querySelectorAll("input, select");
           controls.forEach((ctrl) => {
             const ident = (
@@ -166,7 +195,31 @@
               " " +
               (ctrl.getAttribute("data-test") || "")
             ).toLowerCase();
-            if (
+
+            const optionText =
+              ctrl.tagName === "SELECT"
+                ? Array.from(ctrl.options || [])
+                    .map((o) => (o.textContent || "").trim().toLowerCase())
+                    .join(" | ")
+                : "";
+
+            // Detect the Tax Class select ("Item / Labor / Nutrition") by its option list
+            const isTaxClassDropdown =
+              ctrl.tagName === "SELECT" &&
+              optionText.includes("item") &&
+              optionText.includes("labor") &&
+              (optionText.includes("nutrition") || optionText.length < 60);
+
+            // Detect the Employee select on Tile 6 Safety Gear
+            const isEmployeeDropdown =
+              ctrl.tagName === "SELECT" &&
+              (ident.includes("employee") ||
+                ident.includes("user") ||
+                optionText.includes("lynneal") ||
+                optionText.includes("ken") ||
+                optionText.includes("none"));
+
+            const isPriceDiscountOrTax =
               (ident.includes("price") ||
                 ident.includes("discount") ||
                 ident.includes("tax_class") ||
@@ -175,15 +228,51 @@
                 (ident.includes("tax") && !ident.includes("syntax"))) &&
               !ident.includes("qty") &&
               !ident.includes("quantity") &&
-              !ident.includes("employee")
-            ) {
+              !ident.includes("employee");
+
+            if (isTaxClassDropdown || isPriceDiscountOrTax || (isSafetyGear && isEmployeeDropdown)) {
               ctrl.classList.add("bici-hidden-zero-dollar-field");
-              const parentLabel = ctrl.closest("label, .field, .form-group");
-              if (parentLabel && !parentLabel.innerText.toLowerCase().includes("employee")) {
-                parentLabel.classList.add("bici-hidden-zero-dollar-field");
+              const parentWrapper = ctrl.closest("label, .field, .form-group, .select-wrapper");
+              if (parentWrapper && (isSafetyGear || !parentWrapper.innerText.toLowerCase().includes("employee"))) {
+                parentWrapper.classList.add("bici-hidden-zero-dollar-field");
               }
             }
           });
+
+          // 3. On Tile 7 (Bench & Fleet Work Log): Add live "× 15m = 45 mins" calculated badge next to the Qty input box
+          if (isBenchFleet) {
+            const qtyInputs = Array.from(container.querySelectorAll("input")).filter((inp) => {
+              const idStr = ((inp.name || "") + " " + (inp.id || "") + " " + (inp.className || "")).toLowerCase();
+              const val = (inp.value || "").trim();
+              return (
+                (idStr.includes("qty") || idStr.includes("quantity") || inp.type === "number" || /^\d+$/.test(val)) &&
+                !inp.classList.contains("bici-hidden-zero-dollar-field") &&
+                inp.id !== "bici-qt-zip"
+              );
+            });
+
+            qtyInputs.forEach((qtyInput) => {
+              let badge = qtyInput.parentElement.querySelector(".bici-time-calc-badge");
+              if (!badge) {
+                badge = document.createElement("span");
+                badge.className = "bici-time-calc-badge";
+                qtyInput.insertAdjacentElement("afterend", badge);
+              }
+              const newLabel = formatBenchDuration(qtyInput.value);
+              if (badge.textContent !== newLabel) {
+                badge.textContent = newLabel;
+              }
+              if (!qtyInput.dataset.biciTimeWired) {
+                qtyInput.dataset.biciTimeWired = "1";
+                qtyInput.addEventListener("input", () => {
+                  badge.textContent = formatBenchDuration(qtyInput.value);
+                });
+                qtyInput.addEventListener("change", () => {
+                  badge.textContent = formatBenchDuration(qtyInput.value);
+                });
+              }
+            });
+          }
         });
       }
     });
