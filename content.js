@@ -26,7 +26,8 @@
       items: [
         { name: "DIY Stand Time — 30 Min Block ($10/hr)", price: "$5.00", tax: "0% Tax", code: "210000008168", sku: "DIY-STAND-30M", timed: true },
         { name: "MOVE Membership", price: "Prompt", tax: "0% Tax", code: "210000000213", sku: "Membership", timed: false },
-        { name: "Cash / Register Donation", price: "$5.00+", tax: "0% Tax", code: "210000000212", sku: "Donation", timed: false }
+        { name: "Cash / Register Donation — $5.00 Block", price: "$5.00", tax: "0% Tax", code: "210000000212", sku: "Donation", timed: false },
+        { name: "Cash / Register Donation — Custom $ Amount", price: "Prompt", tax: "0% Tax", code: "210000008196", sku: "DONATION-CUSTOM", timed: false }
       ]
     },
     bikes: {
@@ -455,7 +456,8 @@
     "210000008180": "7873",
     "210000008181": "7874",
     "210000008182": "7875",
-    "210000008183": "7876"
+    "210000008183": "7876",
+    "210000008196": "7889"
   };
 
   // Feed System ID into Lightspeed's item search bar (or add multiple blocks if count > 1)
