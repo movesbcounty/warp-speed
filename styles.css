@@ -233,6 +233,11 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   border-color: #94a3b8;
   color: #0f172a;
 }
+.bici-theme-indigo {
+  background: #eef2ff;
+  border-color: #a5b4fc;
+  color: #312e81;
+}
 
 /* Submenu Items Grid */
 .bici-qt-submenu-header {

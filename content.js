@@ -42,14 +42,19 @@
         { name: "Legacy As-Is Used Bike ($300 Default)", price: "$300.00", tax: "Taxable", code: "210000002624", sku: "As is Used Bike" }
       ]
     },
-    parts: {
-      title: "4. Used Parts (5 Price Zones) & Top Unboxed New Parts (Taxable)",
+    usedParts: {
+      title: "4. Used Parts — 5 Price Zones (Taxable · $0 Donated Cost)",
       items: [
         { name: "Zone 1: Used Wheels, Tires & Tubes", price: "Prompt", tax: "Taxable", code: "210000008172", sku: "USED-WHEELS-TIRES" },
         { name: "Zone 2: Used Drivetrain & Brakes", price: "Prompt", tax: "Taxable", code: "210000008173", sku: "USED-DRIVETRAIN-BRAKES" },
         { name: "Zone 3: Used Cockpit & Seating", price: "Prompt", tax: "Taxable", code: "210000008174", sku: "USED-COCKPIT-SEATING" },
         { name: "Zone 4: Used Frames & Forks", price: "Prompt", tax: "Taxable", code: "210000008175", sku: "USED-FRAMES-FORKS" },
-        { name: "Zone 5: Small / Bin Hardware", price: "Prompt", tax: "Taxable", code: "210000008176", sku: "USED-SMALL-BIN" },
+        { name: "Zone 5: Small / Bin Hardware", price: "Prompt", tax: "Taxable", code: "210000008176", sku: "USED-SMALL-BIN" }
+      ]
+    },
+    newParts: {
+      title: "5. Quick Unboxed New Parts (Taxable · 4600 Retail COGS)",
+      items: [
         { name: "New Tube 26x1.95-2.125 Schrader", price: "$5.98", tax: "Taxable", code: "210000000183", sku: "Tube 26 SV" },
         { name: "New Tube 700x35-40 Schrader", price: "$5.98", tax: "Taxable", code: "210000005101", sku: "Tube 700 SV" },
         { name: "Park VP-1 Vulcanized Patch Kit", price: "$4.00", tax: "Taxable", code: "210000000799", sku: "VP-1" },
@@ -60,14 +65,14 @@
       ]
     },
     safety: {
-      title: "5. Free Community Safety Gear Distribution ($0.00 — 0% Tax, Funder-Agnostic)",
+      title: "6. Free Community Safety Gear Distribution ($0.00 — 0% Tax, Funder-Agnostic)",
       items: [
         { name: "Free Safety Light Set (Community Dist.)", price: "$0.00", tax: "0% Tax", code: "210000008177", sku: "DIST-SAFETY-LIGHTS" },
         { name: "Free Safety Helmet (Community Dist.)", price: "$0.00", tax: "0% Tax", code: "210000008178", sku: "DIST-SAFETY-HELMET" }
       ]
     },
     bench: {
-      title: "6. Internal Bench & Fleet Work Log ($0.00 — 15-Min Blocks, 0% Tax)",
+      title: "7. Internal Bench & Fleet Work Log ($0.00 — 15-Min Blocks, 0% Tax)",
       items: [
         { name: "Floor Bike Refurbishment (15m Block)", price: "$0.00", tax: "0% Tax", code: "210000008179", sku: "BENCH-FLOOR-REFURB-15M" },
         { name: "Fleet Maint — Education South County (15m)", price: "$0.00", tax: "0% Tax", code: "210000008180", sku: "FLEET-EDU-SOUTH-15M" },
@@ -274,26 +279,33 @@
             </div>
             <div class="bici-qt-tile-desc">Adult Refurbished, Youth Refurbished & As-Is Project Bikes</div>
           </button>
-          <button type="button" class="bici-qt-tile bici-theme-purple" data-menu="parts">
+          <button type="button" class="bici-qt-tile bici-theme-purple" data-menu="usedParts">
             <div>
               <div class="bici-qt-tile-num">Tile 4 · Taxable</div>
-              <div class="bici-qt-tile-title">Used Parts & Quick New Parts</div>
+              <div class="bici-qt-tile-title">Used Parts (5 Zones)</div>
             </div>
-            <div class="bici-qt-tile-desc">5 Used Part Price Zones + Top Unboxed Counter Parts (Tubes, Locks, Cables)</div>
+            <div class="bici-qt-tile-desc">Wheels/Tires, Drivetrain/Brakes, Cockpit/Seating, Frames/Forks &amp; Small Bin</div>
+          </button>
+          <button type="button" class="bici-qt-tile bici-theme-indigo" data-menu="newParts">
+            <div>
+              <div class="bici-qt-tile-num">Tile 5 · Taxable (4600 COGS)</div>
+              <div class="bici-qt-tile-title">Quick New Parts</div>
+            </div>
+            <div class="bici-qt-tile-desc">Top Unboxed Counter Staples: Tubes, Patch Kits, U-Locks, Retail Lights &amp; Cables</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-teal" data-menu="safety">
             <div>
-              <div class="bici-qt-tile-num">Tile 5 · $0.00 / 0% Tax</div>
+              <div class="bici-qt-tile-num">Tile 6 · $0.00 / 0% Tax</div>
               <div class="bici-qt-tile-title">Community Safety Gear</div>
             </div>
-            <div class="bici-qt-tile-desc">Funder-Agnostic Free Safety Helmet & Light Set Distribution</div>
+            <div class="bici-qt-tile-desc">Funder-Agnostic Free Safety Helmet &amp; Light Set Distribution</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-slate" data-menu="bench">
             <div>
-              <div class="bici-qt-tile-num">Tile 6 · Internal Log</div>
-              <div class="bici-qt-tile-title">Bench & Fleet Work Log</div>
+              <div class="bici-qt-tile-num">Tile 7 · Internal Log</div>
+              <div class="bici-qt-tile-title">Bench &amp; Fleet Work Log</div>
             </div>
-            <div class="bici-qt-tile-desc">15-Min Blocks: Floor Bike Refurbishment, Edu Fleets (South/North/SYV) & Trishaws</div>
+            <div class="bici-qt-tile-desc">15-Min Blocks: Floor Bike Refurbishment, Edu Fleets (South/North/SYV) &amp; Trishaws</div>
           </button>
         </div>
       `;
@@ -316,7 +328,7 @@
       bodyHtml = `
         <div class="bici-qt-submenu-header">
           <div class="bici-qt-submenu-title">${menu.title}</div>
-          <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn">← Back to 6-Tile Home</button>
+          <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn">← Back to Tile Home</button>
         </div>
         <div class="bici-qt-grid-items">
           ${buttonsHtml}
