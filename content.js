@@ -84,6 +84,96 @@
   let laborBlockMultiplier = 1;
   let diyBlockMultiplier = 1;
   let benchBlockMultiplier = 1;
+  let autoDiscountInFlight = false;
+  let lastAutoDiscountSig = "";
+
+  // Check whether the current cart has any Tile 7 (Bench & Fleet Work Log) items and whether any paid parts
+  // in that cart still carry a non-zero subtotal (needing Discount ID 19: "Shop / Fleet Use - 100%").
+  function checkAndApplyBenchFleetDiscount() {
+    // 1. If we are currently on the disp_trans_discount page AND sessionStorage flag is set, auto-select ID 19 and submit!
+    const discountSelect = document.getElementById("transaction_discount_select");
+    if (discountSelect && sessionStorage.getItem("bici_auto_apply_shop_use_19") === "1") {
+      sessionStorage.removeItem("bici_auto_apply_shop_use_19");
+      discountSelect.value = "19";
+      discountSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      const applyBtn =
+        document.querySelector('button[data-dd-action-name="discount_listing.apply_discount"]') ||
+        discountSelect.closest("form")?.querySelector('button[type="submit"], input[type="submit"]');
+      if (applyBtn) {
+        applyBtn.click();
+        return;
+      }
+    }
+
+    // 2. On the main register cart view, check if any Tile 7 Bench & Fleet item is in the cart
+    const bodyLower = (document.body ? document.body.innerText || "" : "").toLowerCase();
+    const hasBenchFleetItem = BENCH_FLEET_DESCRIPTIONS.some((desc) => bodyLower.includes(desc));
+    const banner = document.getElementById("bici-bench-mode-banner");
+
+    if (!hasBenchFleetItem) {
+      lastAutoDiscountSig = "";
+      if (banner) banner.style.display = "none";
+      return;
+    }
+
+    // Parse current Sale Subtotal / Total from the right-hand summary panel
+    let currentTotal = 0;
+    const totalContainers = document.querySelectorAll("complementary, .totals, #totals, table");
+    totalContainers.forEach((tc) => {
+      const txt = tc.innerText || "";
+      const m = txt.match(/Total\s+\$([0-9,]+\.[0-9]{2})/i);
+      if (m) {
+        currentTotal = parseFloat(m[1].replace(/,/g, "")) || 0;
+      }
+    });
+
+    if (banner) {
+      banner.style.display = isCollapsed ? "none" : "flex";
+      const msgSpan = banner.querySelector("#bici-bench-mode-msg");
+      const zeroBtn = banner.querySelector("#bici-bench-zero-btn");
+      if (currentTotal > 0.001) {
+        banner.classList.remove("is-zeroed");
+        if (msgSpan) {
+          msgSpan.innerHTML = `🔧 <strong>BENCH &amp; FLEET LOG MODE ACTIVE:</strong> Cart has <strong>$${currentTotal.toFixed(
+            2
+          )}</strong> in parts — auto-applying <strong>100% Shop / Fleet Use Discount ($0.00 Due)</strong>...`;
+        }
+        if (zeroBtn) zeroBtn.style.display = "inline-block";
+      } else {
+        banner.classList.add("is-zeroed");
+        if (msgSpan) {
+          msgSpan.innerHTML = `✅ <strong>BENCH &amp; FLEET LOG MODE ACTIVE ($0.00 Total Due):</strong> Any parts added to this ticket automatically receive <strong>100% Shop / Fleet Use Discount</strong>.`;
+        }
+        if (zeroBtn) zeroBtn.style.display = "none";
+      }
+    }
+
+    // 3. If there is a non-zero total in a Bench & Fleet cart, automatically apply Discount ID 19 ("Shop / Fleet Use - 100%")
+    //    via background fetch/navigate to register.php?form_name=disp_trans_discount
+    if (currentTotal > 0.001 && !autoDiscountInFlight) {
+      const rowCount = document.querySelectorAll("table tr").length;
+      const sig = `${rowCount}:${currentTotal.toFixed(2)}`;
+      if (sig !== lastAutoDiscountSig) {
+        lastAutoDiscountSig = sig;
+        triggerShopFleetDiscount19();
+      }
+    }
+  }
+
+  function triggerShopFleetDiscount19() {
+    if (autoDiscountInFlight) return;
+    autoDiscountInFlight = true;
+    sessionStorage.setItem("bici_auto_apply_shop_use_19", "1");
+    const discountBtn = document.getElementById("discountButton");
+    if (discountBtn) {
+      discountBtn.click();
+    } else {
+      window.location.href = "register.php?form_name=disp_trans_discount";
+    }
+    setTimeout(() => {
+      autoDiscountInFlight = false;
+    }, 2500);
+  }
 
   // Descriptions of always-$0.00 items split between Tile 6 (Community Safety Gear) and Tile 7 (Bench & Fleet Work Log)
   const SAFETY_GEAR_DESCRIPTIONS = [
@@ -786,6 +876,10 @@
           </button>
         </div>
       </div>
+      <div class="bici-bench-mode-banner" id="bici-bench-mode-banner">
+        <span id="bici-bench-mode-msg">🔧 <strong>BENCH &amp; FLEET LOG MODE ACTIVE</strong></span>
+        <button type="button" class="bici-bench-zero-btn" id="bici-bench-zero-btn">Apply 100% Shop / Fleet Use ($0.00)</button>
+      </div>
       ${bodyHtml}
       <div class="bici-qt-status-toast" id="bici-qt-toast"></div>
     `;
@@ -814,6 +908,15 @@
     syncLegacyButtonsVisibility();
     syncZipControlVisibility();
     sanitizeZeroDollarLineEditors();
+    checkAndApplyBenchFleetDiscount();
+
+    const benchZeroBtn = container.querySelector("#bici-bench-zero-btn");
+    if (benchZeroBtn) {
+      benchZeroBtn.addEventListener("click", () => {
+        lastAutoDiscountSig = "";
+        triggerShopFleetDiscount19();
+      });
+    }
 
     const backBtn = container.querySelector("#bici-qt-back-btn");
     if (backBtn) {
@@ -873,6 +976,10 @@
 
   // Wait for Lightspeed Register DOM to finish rendering and keep ZIP selector & legacy buttons synced
   const observer = new MutationObserver(() => {
+    // Also check if we just landed on the disp_trans_discount sub-view during an auto-discount
+    if (document.getElementById("transaction_discount_select")) {
+      checkAndApplyBenchFleetDiscount();
+    }
     if (!document.getElementById("bici-quick-tile-root")) {
       const { input } = findRegisterSearchControls();
       if (input) {
@@ -882,6 +989,7 @@
       syncZipControlVisibility();
       syncLegacyButtonsVisibility();
       sanitizeZeroDollarLineEditors();
+      checkAndApplyBenchFleetDiscount();
     }
   });
 

@@ -27,6 +27,43 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   white-space: nowrap;
 }
 
+.bici-bench-mode-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #fef3c7;
+  border: 2px solid #f59e0b;
+  color: #78350f;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.bici-bench-mode-banner.is-zeroed {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #065f46;
+}
+
+.bici-bench-zero-btn {
+  background: #166534;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bici-bench-zero-btn:hover {
+  background: #14532d;
+}
+
 .bici-bench-duration-bar {
   display: flex;
   align-items: center;
