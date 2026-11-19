@@ -108,6 +108,28 @@
       return;
     }
 
+    // 1b. If we just navigated to the Payment screen (via "Other payments") after clicking [Complete $0.00 Log Now],
+    //     automatically click the "Finish Sale" button so the $0.00 log completes in 1 click!
+    if (sessionStorage.getItem("bici_auto_finish_zero_sale") === "1") {
+      const finishBtn = Array.from(
+        document.querySelectorAll("button, input[type='submit'], input[type='button'], a.button")
+      ).find((el) => {
+        const txt = (el.textContent || el.value || "").trim().toLowerCase();
+        const idStr = ((el.id || "") + " " + (el.getAttribute("data-dd-action-name") || "")).toLowerCase();
+        return (
+          txt === "finish sale" ||
+          txt === "complete sale" ||
+          idStr.includes("finish_sale") ||
+          idStr.includes("finishsale")
+        );
+      });
+      if (finishBtn && !finishBtn.disabled) {
+        sessionStorage.removeItem("bici_auto_finish_zero_sale");
+        finishBtn.click();
+        return;
+      }
+    }
+
     // 2. On the main register cart view, check if any Tile 7 Bench & Fleet item is ACTUALLY in the cart table
     const cartRows = Array.from(document.querySelectorAll("table tr")).filter(
       (tr) => !tr.closest("#bici-quick-tile-root")
@@ -145,6 +167,7 @@
       }
       const msgSpan = banner.querySelector("#bici-bench-mode-msg");
       const zeroBtn = banner.querySelector("#bici-bench-zero-btn");
+      const finishZeroBtn = banner.querySelector("#bici-bench-finish-btn");
       if (currentTotal > 0.001) {
         if (banner.classList.contains("is-zeroed")) banner.classList.remove("is-zeroed");
         const nextHtml = `🔧 <strong>BENCH &amp; FLEET LOG MODE ACTIVE:</strong> Cart has <strong>$${currentTotal.toFixed(
@@ -154,14 +177,32 @@
           msgSpan.innerHTML = nextHtml;
         }
         if (zeroBtn && zeroBtn.style.display !== "inline-block") zeroBtn.style.display = "inline-block";
+        if (finishZeroBtn && finishZeroBtn.style.display !== "none") finishZeroBtn.style.display = "none";
       } else {
         if (!banner.classList.contains("is-zeroed")) banner.classList.add("is-zeroed");
-        const nextHtml = `✅ <strong>BENCH &amp; FLEET LOG MODE ACTIVE ($0.00 Total Due):</strong> Add any new parts used on this job, then click the green button to apply <strong>100% Shop / Fleet Use Discount</strong>.`;
+        const nextHtml = `✅ <strong>BENCH &amp; FLEET LOG MODE ACTIVE ($0.00 Total Due):</strong> Ready to record! Add any parts used, or click <strong>Complete $0.00 Log Now</strong> on the right.`;
         if (msgSpan && msgSpan.innerHTML !== nextHtml) {
           msgSpan.innerHTML = nextHtml;
         }
         if (zeroBtn && zeroBtn.style.display !== "none") zeroBtn.style.display = "none";
+        if (finishZeroBtn && finishZeroBtn.style.display !== "inline-block") {
+          finishZeroBtn.style.display = "inline-block";
+        }
       }
+    }
+  }
+
+  function triggerCompleteZeroDollarSale() {
+    sessionStorage.setItem("bici_auto_finish_zero_sale", "1");
+    // Find Lightspeed's "Other payments" button on register.php
+    const otherPaymentsBtn = Array.from(document.querySelectorAll("button, a")).find((el) => {
+      const txt = (el.textContent || "").trim().toLowerCase();
+      return txt === "other payments" || txt.includes("other payment");
+    });
+    if (otherPaymentsBtn) {
+      otherPaymentsBtn.click();
+    } else {
+      window.location.href = "register.php?form_name=payment";
     }
   }
 
@@ -874,7 +915,10 @@
       </div>
       <div class="bici-bench-mode-banner" id="bici-bench-mode-banner">
         <span id="bici-bench-mode-msg">🔧 <strong>BENCH &amp; FLEET LOG MODE ACTIVE</strong></span>
-        <button type="button" class="bici-bench-zero-btn" id="bici-bench-zero-btn">Apply 100% Shop / Fleet Use ($0.00)</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="bici-bench-zero-btn" id="bici-bench-zero-btn" style="display:none;">Apply 100% Shop / Fleet Use ($0.00)</button>
+          <button type="button" class="bici-bench-zero-btn" id="bici-bench-finish-btn" style="display:none;">✓ Complete $0.00 Log Now →</button>
+        </div>
       </div>
       ${bodyHtml}
       <div class="bici-qt-status-toast" id="bici-qt-toast"></div>
@@ -911,6 +955,13 @@
       benchZeroBtn.addEventListener("click", () => {
         lastAutoDiscountSig = "";
         triggerShopFleetDiscount19();
+      });
+    }
+
+    const benchFinishBtn = container.querySelector("#bici-bench-finish-btn");
+    if (benchFinishBtn) {
+      benchFinishBtn.addEventListener("click", () => {
+        triggerCompleteZeroDollarSale();
       });
     }
 
@@ -982,6 +1033,9 @@
           checkAndApplyBenchFleetDiscount();
         }
         return;
+      }
+      if (sessionStorage.getItem("bici_auto_finish_zero_sale") === "1") {
+        checkAndApplyBenchFleetDiscount();
       }
       if (!document.getElementById("bici-quick-tile-root")) {
         const { input } = findRegisterSearchControls();
