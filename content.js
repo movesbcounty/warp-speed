@@ -61,7 +61,7 @@
       ]
     },
     safety: {
-      title: "6. Free Community Safety Gear Distribution ($0.00 — 0% Tax, Funder-Agnostic)",
+      title: "6. Free Community Safety Gear Distribution ($0.00 — 0% Tax)",
       items: [
         { name: "Free Safety Light Set (Community Dist.)", price: "$0.00", tax: "0% Tax", code: "210000008177", sku: "DIST-SAFETY-LIGHTS" },
         { name: "Free Safety Helmet (Community Dist.)", price: "$0.00", tax: "0% Tax", code: "210000008178", sku: "DIST-SAFETY-HELMET" }
@@ -771,7 +771,7 @@
               <div class="bici-qt-tile-num">Tile 6 · $0.00 / 0% Tax</div>
               <div class="bici-qt-tile-title">Community Safety Gear</div>
             </div>
-            <div class="bici-qt-tile-desc">Funder-Agnostic Free Safety Helmet &amp; Light Set Distribution</div>
+            <div class="bici-qt-tile-desc">Free Safety Helmet &amp; Light Set Distribution</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-slate" data-menu="bench">
             <div>
