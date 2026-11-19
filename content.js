@@ -894,7 +894,7 @@
           <span class="bici-qt-badge">Bici Quick-Tile v1.1</span>
           <div>
             <div class="bici-qt-title">Bici Centro Visual Register</div>
-            <div class="bici-qt-subtitle">${isCollapsed ? "Collapsed — Standard Lightspeed View Active" : "100% Funder-Agnostic POS · Applies Discount Reasons via [Apply Discount]"}</div>
+            ${isCollapsed ? '<div class="bici-qt-subtitle">Collapsed — Standard Lightspeed View Active</div>' : ""}
           </div>
         </div>
         <div class="bici-qt-controls">
