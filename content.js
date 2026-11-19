@@ -73,7 +73,8 @@
         { name: "Fleet Maint — Education South County (10m)", price: "$0.00", tax: "0% Tax", code: "210000008180", sku: "FLEET-EDU-SOUTH-10M", timed: true },
         { name: "Fleet Maint — Education North County (10m)", price: "$0.00", tax: "0% Tax", code: "210000008181", sku: "FLEET-EDU-NORTH-10M", timed: true },
         { name: "Fleet Maint — Education SYV (10m)", price: "$0.00", tax: "0% Tax", code: "210000008182", sku: "FLEET-EDU-SYV-10M", timed: true },
-        { name: "Fleet Maint — Trishaw & Valet Fleet (10m)", price: "$0.00", tax: "0% Tax", code: "210000008183", sku: "FLEET-TRISHAW-VALET-10M", timed: true }
+        { name: "Fleet Maint — CWA Trishaw Fleet (10m)", price: "$0.00", tax: "0% Tax", code: "210000008183", sku: "FLEET-CWA-TRISHAW-10M", timed: true },
+        { name: "Fleet Maint — Bike Valet & Events (10m)", price: "$0.00", tax: "0% Tax", code: "210000008200", sku: "FLEET-BIKE-VALET-10M", timed: true }
       ]
     }
   };
@@ -86,6 +87,34 @@
   let autoDiscountInFlight = false;
   let lastAutoDiscountSig = "";
   let observerRafPending = false;
+
+  // Detect whether the current register location is Santa Maria vs. South County (Santa Barbara / SBCC)
+  function isSantaMariaActiveShop() {
+    const titleLower = (document.title || "").toLowerCase();
+    const topBodyLower = document.body ? (document.body.textContent || "").slice(0, 400).toLowerCase() : "";
+    return titleLower.includes("santa maria") || topBodyLower.includes("santa maria");
+  }
+
+  // Filter any discount <select> dropdowns on the page (both the sale-wide #transaction_discount_select
+  // and any line-item discount dropdowns) so Santa Barbara/SBCC ONLY sees "Exact Amount - Tax Discount (SB)" (ID 13, 8.47%)
+  // and Santa Maria ONLY sees "Exact Amount - Tax Discount (SM)" (ID 20, 8.04%).
+  function filterLocationSpecificTaxDiscounts() {
+    const isSM = isSantaMariaActiveShop();
+    const selects = document.querySelectorAll("select");
+    selects.forEach((sel) => {
+      if (sel.id === "bici-qt-zip") return;
+      Array.from(sel.options || []).forEach((opt) => {
+        const txt = (opt.textContent || "").toLowerCase();
+        if (txt.includes("exact amount - tax discount (sb)") || opt.value === "13") {
+          opt.hidden = isSM;
+          opt.style.display = isSM ? "none" : "";
+        } else if (txt.includes("exact amount - tax discount (sm)") || opt.value === "20") {
+          opt.hidden = !isSM;
+          opt.style.display = !isSM ? "none" : "";
+        }
+      });
+    });
+  }
 
   // Check whether the current cart has any Tile 7 (Bench & Fleet Work Log) items and whether any paid parts
   // in that cart still carry a non-zero subtotal (needing Discount ID 19: "Shop / Fleet Use - 100%").
@@ -260,6 +289,8 @@
     "fleet maint - education south county",
     "fleet maint - education north county",
     "fleet maint - education syv",
+    "fleet maint - cwa trishaw fleet",
+    "fleet maint - bike valet & events",
     "fleet maint - trishaw & valet fleet"
   ];
 
@@ -290,6 +321,8 @@
     { match: "fleet maint - education south county", mins: 10, unitLabel: "10m" },
     { match: "fleet maint - education north county", mins: 10, unitLabel: "10m" },
     { match: "fleet maint - education syv", mins: 10, unitLabel: "10m" },
+    { match: "fleet maint - cwa trishaw fleet", mins: 10, unitLabel: "10m" },
+    { match: "fleet maint - bike valet & events", mins: 10, unitLabel: "10m" },
     { match: "fleet maint - trishaw & valet fleet", mins: 10, unitLabel: "10m" }
   ];
 
@@ -608,7 +641,8 @@
     "210000008183": "7876",
     "210000008196": "7889",
     "210000008197": "7890",
-    "210000008199": "7892"
+    "210000008199": "7892",
+    "210000008200": "7893"
   };
 
   // Feed System ID into Lightspeed's item search bar (or add multiple blocks if count > 1)
@@ -803,7 +837,7 @@
               <div class="bici-qt-tile-num">Tile 7 · Internal Log</div>
               <div class="bici-qt-tile-title">Bench &amp; Fleet Work Log</div>
             </div>
-            <div class="bici-qt-tile-desc">10-Min Blocks: Floor Bike Refurbishment, Edu Fleets (South/North/SYV) &amp; Trishaws</div>
+            <div class="bici-qt-tile-desc">10-Min Blocks: Floor Bike Refurbishment, Edu Fleets (South/North/SYV), CWA Trishaws &amp; Bike Valet</div>
           </button>
         </div>
       `;
@@ -973,6 +1007,7 @@
     syncLegacyButtonsVisibility();
     syncZipControlVisibility();
     sanitizeZeroDollarLineEditors();
+    filterLocationSpecificTaxDiscounts();
     checkAndApplyBenchFleetDiscount();
 
     const benchZeroBtn = container.querySelector("#bici-bench-zero-btn");
@@ -1053,6 +1088,7 @@
     observerRafPending = true;
     requestAnimationFrame(() => {
       observerRafPending = false;
+      filterLocationSpecificTaxDiscounts();
       if (document.getElementById("transaction_discount_select")) {
         if (sessionStorage.getItem("bici_auto_apply_shop_use_19") === "1") {
           checkAndApplyBenchFleetDiscount();
