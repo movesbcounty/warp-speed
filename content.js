@@ -17,7 +17,7 @@
       items: [
         { name: "Acoustic Bike Labor — 10 Min Block ($60/hr)", price: "$10.00", tax: "0% Tax", code: "210000008163", sku: "SVC-ACOUSTIC-10M", timed: true },
         { name: "E-Bike / Cargo Bike Labor — 10 Min Block ($90/hr)", price: "$15.00", tax: "0% Tax", code: "210000008166", sku: "SVC-EBIKE-10M", timed: true },
-        { name: "Acoustic Bike — Flat Fix Labor", price: "$15.00", tax: "0% Tax", code: "210000008164", sku: "SVC-FLAT-FIX", timed: false },
+        { name: "Flat Fix Labor", price: "$15.00", tax: "0% Tax", code: "210000008164", sku: "SVC-FLAT-FIX", timed: false },
         { name: "Custom Repair Labor (Enter $ Amount)", price: "Prompt", tax: "0% Tax", code: "210000008199", sku: "SVC-CUSTOM-LABOR", timed: false }
       ]
     },
@@ -48,7 +48,7 @@
       ]
     },
     newParts: {
-      title: "5. Quick Unboxed New Parts (Taxable · 4600 Retail COGS)",
+      title: "5. Quick Unboxed New Parts (Taxable)",
       items: [
         { name: "New Tube 26x1.95-2.125 Schrader", price: "$5.98", tax: "Taxable", code: "210000000183", sku: "Tube 26 SV" },
         { name: "New Tube 700x35-40 Schrader", price: "$5.98", tax: "Taxable", code: "210000005101", sku: "Tube 700 SV" },
@@ -129,7 +129,7 @@
       }
     }
 
-    // 2. On the main register cart view, check if any Tile 7 Bench & Fleet item is ACTUALLY in the cart table
+    // 2. On the main register cart view, check if any Tile 7 Bench & Fleet item or Tile 6 Safety Gear item is in the cart table
     const cartRows = Array.from(document.querySelectorAll("table tr")).filter(
       (tr) => !tr.closest("#bici-quick-tile-root")
     );
@@ -137,9 +137,13 @@
       const rowTxt = (tr.textContent || "").toLowerCase();
       return BENCH_FLEET_DESCRIPTIONS.some((desc) => rowTxt.includes(desc));
     });
+    const hasSafetyGearItem = cartRows.some((tr) => {
+      const rowTxt = (tr.textContent || "").toLowerCase();
+      return SAFETY_GEAR_DESCRIPTIONS.some((desc) => rowTxt.includes(desc));
+    });
     const banner = document.getElementById("bici-bench-mode-banner");
 
-    if (!hasBenchFleetItem) {
+    if (!hasBenchFleetItem && !hasSafetyGearItem) {
       lastAutoDiscountSig = "";
       if (banner && banner.style.display !== "none") {
         banner.style.display = "none";
@@ -160,32 +164,57 @@
     });
 
     if (banner) {
-      const desiredDisplay = isCollapsed ? "none" : "flex";
-      if (banner.style.display !== desiredDisplay) {
-        banner.style.display = desiredDisplay;
-      }
       const msgSpan = banner.querySelector("#bici-bench-mode-msg");
       const zeroBtn = banner.querySelector("#bici-bench-zero-btn");
       const finishZeroBtn = banner.querySelector("#bici-bench-finish-btn");
-      if (currentTotal > 0.001) {
-        if (banner.classList.contains("is-zeroed")) banner.classList.remove("is-zeroed");
-        const nextHtml = `🔧 <strong>BENCH &amp; FLEET LOG MODE ACTIVE:</strong> Cart has <strong>$${currentTotal.toFixed(
-          2
-        )}</strong> in parts — click button on right to zero out via <strong>100% Shop / Fleet Use Discount ($0.00 Due)</strong>.`;
-        if (msgSpan && msgSpan.innerHTML !== nextHtml) {
-          msgSpan.innerHTML = nextHtml;
+
+      if (hasBenchFleetItem) {
+        const desiredDisplay = isCollapsed ? "none" : "flex";
+        if (banner.style.display !== desiredDisplay) {
+          banner.style.display = desiredDisplay;
         }
-        if (zeroBtn && zeroBtn.style.display !== "inline-block") zeroBtn.style.display = "inline-block";
-        if (finishZeroBtn && finishZeroBtn.style.display !== "none") finishZeroBtn.style.display = "none";
-      } else {
+        if (currentTotal > 0.001) {
+          if (banner.classList.contains("is-zeroed")) banner.classList.remove("is-zeroed");
+          const nextHtml = `🔧 <strong>BENCH &amp; FLEET LOG MODE ACTIVE:</strong> Cart has <strong>$${currentTotal.toFixed(
+            2
+          )}</strong> in parts — click button on right to zero out via <strong>100% Shop / Fleet Use Discount ($0.00 Due)</strong>.`;
+          if (msgSpan && msgSpan.innerHTML !== nextHtml) {
+            msgSpan.innerHTML = nextHtml;
+          }
+          if (zeroBtn && zeroBtn.style.display !== "inline-block") zeroBtn.style.display = "inline-block";
+          if (finishZeroBtn && finishZeroBtn.style.display !== "none") finishZeroBtn.style.display = "none";
+        } else {
+          if (!banner.classList.contains("is-zeroed")) banner.classList.add("is-zeroed");
+          const nextHtml = `✅ <strong>BENCH &amp; FLEET LOG MODE ACTIVE ($0.00 Total Due):</strong> Ready to record! Add any parts used, or click <strong>Complete $0.00 Log Now</strong> on the right.`;
+          if (msgSpan && msgSpan.innerHTML !== nextHtml) {
+            msgSpan.innerHTML = nextHtml;
+          }
+          if (zeroBtn && zeroBtn.style.display !== "none") zeroBtn.style.display = "none";
+          if (finishZeroBtn) {
+            finishZeroBtn.textContent = "✓ Complete $0.00 Log Now →";
+            if (finishZeroBtn.style.display !== "inline-block") finishZeroBtn.style.display = "inline-block";
+          }
+        }
+      } else if (hasSafetyGearItem && currentTotal <= 0.001) {
+        // Tile 6 Safety Gear in cart with $0.00 Total Due (no paid items in cart) -> offer 1-click $0.00 completion!
+        const desiredDisplay = isCollapsed ? "none" : "flex";
+        if (banner.style.display !== desiredDisplay) {
+          banner.style.display = desiredDisplay;
+        }
         if (!banner.classList.contains("is-zeroed")) banner.classList.add("is-zeroed");
-        const nextHtml = `✅ <strong>BENCH &amp; FLEET LOG MODE ACTIVE ($0.00 Total Due):</strong> Ready to record! Add any parts used, or click <strong>Complete $0.00 Log Now</strong> on the right.`;
+        const nextHtml = `✅ <strong>COMMUNITY SAFETY GEAR DISTRIBUTION ($0.00 Total Due):</strong> Select Anonymous customer ZIP above (if known), or click <strong>Complete $0.00 Distribution Now</strong> on the right.`;
         if (msgSpan && msgSpan.innerHTML !== nextHtml) {
           msgSpan.innerHTML = nextHtml;
         }
         if (zeroBtn && zeroBtn.style.display !== "none") zeroBtn.style.display = "none";
-        if (finishZeroBtn && finishZeroBtn.style.display !== "inline-block") {
-          finishZeroBtn.style.display = "inline-block";
+        if (finishZeroBtn) {
+          finishZeroBtn.textContent = "✓ Complete $0.00 Distribution Now →";
+          if (finishZeroBtn.style.display !== "inline-block") finishZeroBtn.style.display = "inline-block";
+        }
+      } else {
+        // Tile 6 Safety Gear is in the cart alongside paid items (Total > $0.00) -> hide $0 banner so normal paid checkout proceeds
+        if (banner.style.display !== "none") {
+          banner.style.display = "none";
         }
       }
     }
@@ -757,7 +786,7 @@
           </button>
           <button type="button" class="bici-qt-tile bici-theme-indigo" data-menu="newParts">
             <div>
-              <div class="bici-qt-tile-num">Tile 5 · Taxable (4600 COGS)</div>
+              <div class="bici-qt-tile-num">Tile 5 · Taxable</div>
               <div class="bici-qt-tile-title">Quick New Parts</div>
             </div>
             <div class="bici-qt-tile-desc">Top Unboxed Counter Staples: Tubes, Patch Kits, U-Locks, Retail Lights &amp; Cables</div>
