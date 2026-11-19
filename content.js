@@ -709,7 +709,7 @@
             <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 6 ? "active" : ""}" data-target="bench" data-mult="6">1 Hour (Qty 6)</button>
             <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 9 ? "active" : ""}" data-target="bench" data-mult="9">1.5 Hours (Qty 9)</button>
             <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 12 ? "active" : ""}" data-target="bench" data-mult="12">2 Hours (Qty 12)</button>
-            <span class="bici-bench-hint">2. Click activity below → then pick Mechanic in the cart row's <strong>Employee</strong> dropdown</span>
+            <span class="bici-bench-hint">2. Click activity below to log time</span>
           </div>
         `;
       }
