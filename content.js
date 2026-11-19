@@ -250,7 +250,7 @@
 
         candidateContainers.forEach((container) => {
           if (hideAllPricingAndTax || hideTaxOnly) {
-            // 1. Hide labels for Tax & Tax Class (plus Price & Discount on Tile 6/7, and Employee on Tile 6 Safety Gear)
+            // 1. Hide labels for Tax & Tax Class (plus Price & Discount on Tile 6/7; always keep Employee visible everywhere)
             const labels = container.querySelectorAll("label, th, td, div, span");
             labels.forEach((el) => {
               if (el.children.length > 3) return;
@@ -260,9 +260,7 @@
               const isTaxLabel = raw === "tax" || raw === "tax class" || raw === "taxable";
               const isPriceOrDiscountLabel = raw === "price" || raw === "discount";
               const shouldHideLabel =
-                isTaxLabel ||
-                (hideAllPricingAndTax && isPriceOrDiscountLabel) ||
-                (isSafetyGear && raw === "employee");
+                isTaxLabel || (hideAllPricingAndTax && isPriceOrDiscountLabel);
 
               if (shouldHideLabel) {
                 const fieldGroup =
@@ -272,7 +270,7 @@
                     : null);
                 if (
                   fieldGroup &&
-                  (isSafetyGear || !fieldGroup.innerText.toLowerCase().includes("employee")) &&
+                  !fieldGroup.innerText.toLowerCase().includes("employee") &&
                   (!hideTaxOnly || !fieldGroup.innerText.toLowerCase().includes("price"))
                 ) {
                   fieldGroup.classList.add("bici-hidden-zero-dollar-field");
@@ -288,7 +286,7 @@
               }
             });
 
-            // 2. Match inputs/selects directly by name/id/options
+            // 2. Match inputs/selects directly by name/id/options (never hide Employee dropdown)
             const controls = container.querySelectorAll("input, select");
             controls.forEach((ctrl) => {
               const ident = (
@@ -330,24 +328,12 @@
                 !ident.includes("quantity") &&
                 !ident.includes("employee");
 
-              const isEmployeeDropdown =
-                ctrl.tagName === "SELECT" &&
-                (ident.includes("employee") ||
-                  ident.includes("user") ||
-                  optionText.includes("lynneal") ||
-                  optionText.includes("ken") ||
-                  optionText.includes("none"));
-
-              if (
-                isTaxControl ||
-                (hideAllPricingAndTax && isPriceOrDiscountControl) ||
-                (isSafetyGear && isEmployeeDropdown)
-              ) {
+              if (isTaxControl || (hideAllPricingAndTax && isPriceOrDiscountControl)) {
                 ctrl.classList.add("bici-hidden-zero-dollar-field");
                 const parentWrapper = ctrl.closest("label, .field, .form-group, .select-wrapper");
                 if (
                   parentWrapper &&
-                  (isSafetyGear || !parentWrapper.innerText.toLowerCase().includes("employee")) &&
+                  !parentWrapper.innerText.toLowerCase().includes("employee") &&
                   (!hideTaxOnly || !parentWrapper.innerText.toLowerCase().includes("price"))
                 ) {
                   parentWrapper.classList.add("bici-hidden-zero-dollar-field");
