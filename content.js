@@ -22,10 +22,9 @@
       ]
     },
     diy: {
-      title: "2. DIY Stand Time (30-Min Blocks @ $10/hr), Memberships & Donations (0% Tax)",
+      title: "2. DIY Stand Time (30-Min Blocks @ $10/hr) & Donations (0% Tax)",
       items: [
         { name: "DIY Stand Time — 30 Min Block ($10/hr)", price: "$5.00", tax: "0% Tax", code: "210000008168", sku: "DIY-STAND-30M", timed: true },
-        { name: "MOVE Membership", price: "Prompt", tax: "0% Tax", code: "210000008198", sku: "MOVE-MEMBERSHIP", timed: false },
         { name: "Cash / Register Donation — $5.00 Block", price: "$5.00", tax: "0% Tax", code: "210000008197", sku: "DONATION-5", timed: false },
         { name: "Cash / Register Donation — Custom $ Amount", price: "Prompt", tax: "0% Tax", code: "210000008196", sku: "DONATION-CUSTOM", timed: false }
       ]
@@ -235,7 +234,7 @@
     "fleet maint - trishaw & valet fleet"
   ];
 
-  // Tile 1 (Service & Repair Labor) and Tile 2 (DIY Stand Time, Memberships & Donations) items where Tax & Tax Class are always 0% / locked
+  // Tile 1 (Service & Repair Labor) and Tile 2 (DIY Stand Time & Donations) items where Tax & Tax Class are always 0% / locked
   const TILE_1_AND_2_NON_TAX_DESCRIPTIONS = [
     "labor - acoustic bike",
     "labor - e-bike / cargo bike",
@@ -244,8 +243,6 @@
     "repair",
     "diy stand time",
     "stand time (labor)",
-    "move membership",
-    "membership",
     "cash / register donation",
     "donation"
   ];
@@ -582,7 +579,6 @@
     "210000008183": "7876",
     "210000008196": "7889",
     "210000008197": "7890",
-    "210000008198": "7891",
     "210000008199": "7892"
   };
 
@@ -741,9 +737,9 @@
           <button type="button" class="bici-qt-tile bici-theme-green" data-menu="diy">
             <div>
               <div class="bici-qt-tile-num">Tile 2 · 0% Tax</div>
-              <div class="bici-qt-tile-title">DIY Stand Time & Memberships</div>
+              <div class="bici-qt-tile-title">DIY Stand Time &amp; Donations</div>
             </div>
-            <div class="bici-qt-tile-desc">30-Min Stand Time Blocks ($5 = $10/hr), MOVE Memberships &amp; Cash Donations</div>
+            <div class="bici-qt-tile-desc">30-Min Stand Time Blocks ($5 = $10/hr) &amp; Cash Donations</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-amber" data-menu="bikes">
             <div>
