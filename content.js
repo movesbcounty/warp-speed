@@ -18,15 +18,15 @@
         { name: "Acoustic Bike Labor — 10 Min Block ($60/hr)", price: "$10.00", tax: "0% Tax", code: "210000008163", sku: "SVC-ACOUSTIC-10M", timed: true },
         { name: "E-Bike / Cargo Bike Labor — 10 Min Block ($90/hr)", price: "$15.00", tax: "0% Tax", code: "210000008166", sku: "SVC-EBIKE-10M", timed: true },
         { name: "Acoustic Bike — Flat Fix Labor", price: "$15.00", tax: "0% Tax", code: "210000008164", sku: "SVC-FLAT-FIX", timed: false },
-        { name: "Custom Repair Labor (Enter $ Amount)", price: "Prompt", tax: "0% Tax", code: "210000007657", sku: "repair", timed: false }
+        { name: "Custom Repair Labor (Enter $ Amount)", price: "Prompt", tax: "0% Tax", code: "210000008199", sku: "SVC-CUSTOM-LABOR", timed: false }
       ]
     },
     diy: {
       title: "2. DIY Stand Time (30-Min Blocks @ $10/hr), Memberships & Donations (0% Tax)",
       items: [
         { name: "DIY Stand Time — 30 Min Block ($10/hr)", price: "$5.00", tax: "0% Tax", code: "210000008168", sku: "DIY-STAND-30M", timed: true },
-        { name: "MOVE Membership", price: "Prompt", tax: "0% Tax", code: "210000000213", sku: "Membership", timed: false },
-        { name: "Cash / Register Donation — $5.00 Block", price: "$5.00", tax: "0% Tax", code: "210000000212", sku: "Donation", timed: false },
+        { name: "MOVE Membership", price: "Prompt", tax: "0% Tax", code: "210000008198", sku: "MOVE-MEMBERSHIP", timed: false },
+        { name: "Cash / Register Donation — $5.00 Block", price: "$5.00", tax: "0% Tax", code: "210000008197", sku: "DONATION-5", timed: false },
         { name: "Cash / Register Donation — Custom $ Amount", price: "Prompt", tax: "0% Tax", code: "210000008196", sku: "DONATION-CUSTOM", timed: false }
       ]
     },
@@ -106,10 +106,13 @@
     "labor - acoustic bike",
     "labor - e-bike / cargo bike",
     "labor - flat fix",
+    "labor - custom repair amount",
     "repair",
     "diy stand time",
     "stand time (labor)",
+    "move membership",
     "membership",
+    "cash / register donation",
     "donation"
   ];
 
@@ -457,7 +460,10 @@
     "210000008181": "7874",
     "210000008182": "7875",
     "210000008183": "7876",
-    "210000008196": "7889"
+    "210000008196": "7889",
+    "210000008197": "7890",
+    "210000008198": "7891",
+    "210000008199": "7892"
   };
 
   // Feed System ID into Lightspeed's item search bar (or add multiple blocks if count > 1)
