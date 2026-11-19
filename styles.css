@@ -309,39 +309,39 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
 
 /* Color Themes for 7 Home Tiles & Active Subpane Containers (Distinct High-Contrast Palette) */
 .bici-theme-blue {
-  background: #e0f2fe;
-  border-color: #38bdf8;
-  color: #0c4a6e;
+  background: #cffafe;
+  border-color: #06b6d4;
+  color: #164e63;
 }
 .bici-theme-green {
   background: #dcfce7;
-  border-color: #4ade80;
+  border-color: #22c55e;
   color: #14532d;
 }
 .bici-theme-amber {
-  background: #fef3c7;
-  border-color: #fbbf24;
-  color: #78350f;
+  background: #fef9c3;
+  border-color: #eab308;
+  color: #713f12;
 }
 .bici-theme-purple {
   background: #f3e8ff;
-  border-color: #c084fc;
+  border-color: #a855f7;
   color: #581c87;
 }
 .bici-theme-indigo {
-  background: #ffedd5;
-  border-color: #fb923c;
-  color: #7c2d12;
+  background: #dbeafe;
+  border-color: #2563eb;
+  color: #1e3a8a;
 }
 .bici-theme-teal {
   background: #ffe4e6;
-  border-color: #fb7185;
+  border-color: #f43f5e;
   color: #881337;
 }
 .bici-theme-slate {
-  background: #e2e8f0;
-  border-color: #94a3b8;
-  color: #0f172a;
+  background: #e7e5e4;
+  border-color: #78716c;
+  color: #1c1917;
 }
 
 /* Submenu Active Pane Wrapper (Inherits Tile Color Theme) */
