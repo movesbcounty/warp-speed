@@ -86,33 +86,43 @@
   let benchBlockMultiplier = 1;
   let autoDiscountInFlight = false;
   let lastAutoDiscountSig = "";
+  let observerRafPending = false;
 
   // Check whether the current cart has any Tile 7 (Bench & Fleet Work Log) items and whether any paid parts
   // in that cart still carry a non-zero subtotal (needing Discount ID 19: "Shop / Fleet Use - 100%").
   function checkAndApplyBenchFleetDiscount() {
     // 1. If we are currently on the disp_trans_discount page AND sessionStorage flag is set, auto-select ID 19 and submit!
     const discountSelect = document.getElementById("transaction_discount_select");
-    if (discountSelect && sessionStorage.getItem("bici_auto_apply_shop_use_19") === "1") {
-      sessionStorage.removeItem("bici_auto_apply_shop_use_19");
-      discountSelect.value = "19";
-      discountSelect.dispatchEvent(new Event("change", { bubbles: true }));
-      const applyBtn =
-        document.querySelector('button[data-dd-action-name="discount_listing.apply_discount"]') ||
-        discountSelect.closest("form")?.querySelector('button[type="submit"], input[type="submit"]');
-      if (applyBtn) {
-        applyBtn.click();
-        return;
+    if (discountSelect) {
+      if (sessionStorage.getItem("bici_auto_apply_shop_use_19") === "1") {
+        sessionStorage.removeItem("bici_auto_apply_shop_use_19");
+        discountSelect.value = "19";
+        discountSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        const applyBtn =
+          document.querySelector('button[data-dd-action-name="discount_listing.apply_discount"]') ||
+          discountSelect.closest("form")?.querySelector('button[type="submit"], input[type="submit"]');
+        if (applyBtn) {
+          applyBtn.click();
+        }
       }
+      return;
     }
 
-    // 2. On the main register cart view, check if any Tile 7 Bench & Fleet item is in the cart
-    const bodyLower = (document.body ? document.body.innerText || "" : "").toLowerCase();
-    const hasBenchFleetItem = BENCH_FLEET_DESCRIPTIONS.some((desc) => bodyLower.includes(desc));
+    // 2. On the main register cart view, check if any Tile 7 Bench & Fleet item is ACTUALLY in the cart table
+    const cartRows = Array.from(document.querySelectorAll("table tr")).filter(
+      (tr) => !tr.closest("#bici-quick-tile-root")
+    );
+    const hasBenchFleetItem = cartRows.some((tr) => {
+      const rowTxt = (tr.textContent || "").toLowerCase();
+      return BENCH_FLEET_DESCRIPTIONS.some((desc) => rowTxt.includes(desc));
+    });
     const banner = document.getElementById("bici-bench-mode-banner");
 
     if (!hasBenchFleetItem) {
       lastAutoDiscountSig = "";
-      if (banner) banner.style.display = "none";
+      if (banner && banner.style.display !== "none") {
+        banner.style.display = "none";
+      }
       return;
     }
 
@@ -120,7 +130,8 @@
     let currentTotal = 0;
     const totalContainers = document.querySelectorAll("complementary, .totals, #totals, table");
     totalContainers.forEach((tc) => {
-      const txt = tc.innerText || "";
+      if (tc.closest("#bici-quick-tile-root")) return;
+      const txt = tc.textContent || "";
       const m = txt.match(/Total\s+\$([0-9,]+\.[0-9]{2})/i);
       if (m) {
         currentTotal = parseFloat(m[1].replace(/,/g, "")) || 0;
@@ -128,34 +139,28 @@
     });
 
     if (banner) {
-      banner.style.display = isCollapsed ? "none" : "flex";
+      const desiredDisplay = isCollapsed ? "none" : "flex";
+      if (banner.style.display !== desiredDisplay) {
+        banner.style.display = desiredDisplay;
+      }
       const msgSpan = banner.querySelector("#bici-bench-mode-msg");
       const zeroBtn = banner.querySelector("#bici-bench-zero-btn");
       if (currentTotal > 0.001) {
-        banner.classList.remove("is-zeroed");
-        if (msgSpan) {
-          msgSpan.innerHTML = `🔧 <strong>BENCH &amp; FLEET LOG MODE ACTIVE:</strong> Cart has <strong>$${currentTotal.toFixed(
-            2
-          )}</strong> in parts — auto-applying <strong>100% Shop / Fleet Use Discount ($0.00 Due)</strong>...`;
+        if (banner.classList.contains("is-zeroed")) banner.classList.remove("is-zeroed");
+        const nextHtml = `🔧 <strong>BENCH &amp; FLEET LOG MODE ACTIVE:</strong> Cart has <strong>$${currentTotal.toFixed(
+          2
+        )}</strong> in parts — click button on right to zero out via <strong>100% Shop / Fleet Use Discount ($0.00 Due)</strong>.`;
+        if (msgSpan && msgSpan.innerHTML !== nextHtml) {
+          msgSpan.innerHTML = nextHtml;
         }
-        if (zeroBtn) zeroBtn.style.display = "inline-block";
+        if (zeroBtn && zeroBtn.style.display !== "inline-block") zeroBtn.style.display = "inline-block";
       } else {
-        banner.classList.add("is-zeroed");
-        if (msgSpan) {
-          msgSpan.innerHTML = `✅ <strong>BENCH &amp; FLEET LOG MODE ACTIVE ($0.00 Total Due):</strong> Any parts added to this ticket automatically receive <strong>100% Shop / Fleet Use Discount</strong>.`;
+        if (!banner.classList.contains("is-zeroed")) banner.classList.add("is-zeroed");
+        const nextHtml = `✅ <strong>BENCH &amp; FLEET LOG MODE ACTIVE ($0.00 Total Due):</strong> Add any new parts used on this job, then click the green button to apply <strong>100% Shop / Fleet Use Discount</strong>.`;
+        if (msgSpan && msgSpan.innerHTML !== nextHtml) {
+          msgSpan.innerHTML = nextHtml;
         }
-        if (zeroBtn) zeroBtn.style.display = "none";
-      }
-    }
-
-    // 3. If there is a non-zero total in a Bench & Fleet cart, automatically apply Discount ID 19 ("Shop / Fleet Use - 100%")
-    //    via background fetch/navigate to register.php?form_name=disp_trans_discount
-    if (currentTotal > 0.001 && !autoDiscountInFlight) {
-      const rowCount = document.querySelectorAll("table tr").length;
-      const sig = `${rowCount}:${currentTotal.toFixed(2)}`;
-      if (sig !== lastAutoDiscountSig) {
-        lastAutoDiscountSig = sig;
-        triggerShopFleetDiscount19();
+        if (zeroBtn && zeroBtn.style.display !== "none") zeroBtn.style.display = "none";
       }
     }
   }
@@ -541,6 +546,8 @@
   };
 
   // Feed System ID into Lightspeed's item search bar (or add multiple blocks if count > 1)
+  // Notice: Always use #add_search_item_text + #registerItemSearch click for count === 1 (and sequential adds),
+  // because window.merchantos.register.addMultipleUserItems is inaccessible from Chrome Extension isolated-world content scripts!
   function addSkuToLightspeedRegister(code, label, customSku, count) {
     const qtyCount = parseInt(count || 1, 10) || 1;
     const { input, searchBtn } = findRegisterSearchControls();
@@ -554,39 +561,28 @@
       return;
     }
 
-    const internalItemId = SYSTEM_ID_TO_ITEM_ID[code];
-    if (
-      qtyCount > 1 &&
-      internalItemId &&
-      window.merchantos &&
-      window.merchantos.register &&
-      typeof window.merchantos.register.addMultipleUserItems === "function"
-    ) {
-      window.merchantos.register.addMultipleUserItems(String(internalItemId), String(qtyCount));
-    } else {
-      let step = 0;
-      function triggerSingleAdd() {
-        input.focus();
-        input.value = code;
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        input.dispatchEvent(new Event("change", { bubbles: true }));
-        if (searchBtn) {
-          searchBtn.click();
-        } else {
-          input.dispatchEvent(
-            new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true })
-          );
-        }
-        step++;
-        if (step < qtyCount) {
-          setTimeout(triggerSingleAdd, 450);
-        }
+    let step = 0;
+    function triggerSingleAdd() {
+      input.focus();
+      input.value = code;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      if (searchBtn) {
+        searchBtn.click();
+      } else {
+        input.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true })
+        );
       }
-      triggerSingleAdd();
+      step++;
+      if (step < qtyCount) {
+        setTimeout(triggerSingleAdd, 650);
+      }
     }
+    triggerSingleAdd();
 
-    setTimeout(sanitizeZeroDollarLineEditors, 350);
-    setTimeout(sanitizeZeroDollarLineEditors, 900);
+    setTimeout(sanitizeZeroDollarLineEditors, 400);
+    setTimeout(sanitizeZeroDollarLineEditors, 1000);
 
     if (toast) {
       toast.style.display = "block";
@@ -975,22 +971,30 @@
   }
 
   // Wait for Lightspeed Register DOM to finish rendering and keep ZIP selector & legacy buttons synced
+  // Guard with requestAnimationFrame so DOM mutations inside our own callbacks never cause a re-entrant infinite loop!
   const observer = new MutationObserver(() => {
-    // Also check if we just landed on the disp_trans_discount sub-view during an auto-discount
-    if (document.getElementById("transaction_discount_select")) {
-      checkAndApplyBenchFleetDiscount();
-    }
-    if (!document.getElementById("bici-quick-tile-root")) {
-      const { input } = findRegisterSearchControls();
-      if (input) {
-        initQuickTileOverlay();
+    if (observerRafPending) return;
+    observerRafPending = true;
+    requestAnimationFrame(() => {
+      observerRafPending = false;
+      if (document.getElementById("transaction_discount_select")) {
+        if (sessionStorage.getItem("bici_auto_apply_shop_use_19") === "1") {
+          checkAndApplyBenchFleetDiscount();
+        }
+        return;
       }
-    } else {
-      syncZipControlVisibility();
-      syncLegacyButtonsVisibility();
-      sanitizeZeroDollarLineEditors();
-      checkAndApplyBenchFleetDiscount();
-    }
+      if (!document.getElementById("bici-quick-tile-root")) {
+        const { input } = findRegisterSearchControls();
+        if (input) {
+          initQuickTileOverlay();
+        }
+      } else {
+        syncZipControlVisibility();
+        syncLegacyButtonsVisibility();
+        sanitizeZeroDollarLineEditors();
+        checkAndApplyBenchFleetDiscount();
+      }
+    });
   });
 
   observer.observe(document.documentElement, { childList: true, subtree: true });
