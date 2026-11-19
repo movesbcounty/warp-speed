@@ -35,9 +35,7 @@
       items: [
         { name: "Refurbished Adult Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008169", sku: "BIKE-USED-ADULT" },
         { name: "Refurbished Youth Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008170", sku: "BIKE-USED-YOUTH" },
-        { name: "As-Is Project Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008171", sku: "BIKE-AS-IS" },
-        { name: "Legacy Used Bike ($75 Default)", price: "$75.00", tax: "Taxable", code: "210000005730", sku: "used bike" },
-        { name: "Legacy As-Is Used Bike ($300 Default)", price: "$300.00", tax: "Taxable", code: "210000002624", sku: "As is Used Bike" }
+        { name: "As-Is Project Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008171", sku: "BIKE-AS-IS" }
       ]
     },
     usedParts: {
