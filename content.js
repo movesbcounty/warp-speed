@@ -14,6 +14,7 @@
   const SUBMENUS = {
     labor: {
       title: "1. Service & Repair Labor (0% Tax — 10-Min Blocks: $60/hr Acoustic · $90/hr E-Bike)",
+      theme: "bici-theme-blue",
       items: [
         { name: "Acoustic Bike Labor — 10 Min Block ($60/hr)", price: "$10.00", tax: "0% Tax", code: "210000008163", sku: "SVC-ACOUSTIC-10M", timed: true },
         { name: "E-Bike / Cargo Bike Labor — 10 Min Block ($90/hr)", price: "$15.00", tax: "0% Tax", code: "210000008166", sku: "SVC-EBIKE-10M", timed: true },
@@ -23,6 +24,7 @@
     },
     diy: {
       title: "2. DIY Stand Time (30-Min Blocks @ $10/hr) & Donations (0% Tax)",
+      theme: "bici-theme-green",
       items: [
         { name: "DIY Stand Time — 30 Min Block ($10/hr)", price: "$5.00", tax: "0% Tax", code: "210000008168", sku: "DIY-STAND-30M", timed: true },
         { name: "Cash / Register Donation — $5.00 Block", price: "$5.00", tax: "0% Tax", code: "210000008197", sku: "DONATION-5", timed: false },
@@ -31,6 +33,7 @@
     },
     bikes: {
       title: "3. Used & Refurbished Bikes (Taxable Retail — Non-Inventory)",
+      theme: "bici-theme-amber",
       items: [
         { name: "Refurbished Adult Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008169", sku: "BIKE-USED-ADULT" },
         { name: "Refurbished Youth Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008170", sku: "BIKE-USED-YOUTH" },
@@ -39,6 +42,7 @@
     },
     usedParts: {
       title: "4. Used Parts — 5 Price Zones (Taxable · $0 Donated Cost)",
+      theme: "bici-theme-purple",
       items: [
         { name: "Zone 1: Used Wheels, Tires & Tubes", price: "Prompt", tax: "Taxable", code: "210000008172", sku: "USED-WHEELS-TIRES" },
         { name: "Zone 2: Used Drivetrain & Brakes", price: "Prompt", tax: "Taxable", code: "210000008173", sku: "USED-DRIVETRAIN-BRAKES" },
@@ -49,6 +53,7 @@
     },
     newParts: {
       title: "5. Quick Unboxed New Parts (Taxable)",
+      theme: "bici-theme-indigo",
       items: [
         { name: "New Tube 26x1.95-2.125 Schrader", price: "$5.98", tax: "Taxable", code: "210000000183", sku: "Tube 26 SV" },
         { name: "New Tube 700x35-40 Schrader", price: "$5.98", tax: "Taxable", code: "210000005101", sku: "Tube 700 SV" },
@@ -61,6 +66,7 @@
     },
     safety: {
       title: "6. Free Community Safety Gear Distribution ($0.00 — 0% Tax)",
+      theme: "bici-theme-teal",
       items: [
         { name: "Free Safety Light Set (Community Dist.)", price: "$0.00", tax: "0% Tax", code: "210000008177", sku: "DIST-SAFETY-LIGHTS" },
         { name: "Free Safety Helmet (Community Dist.)", price: "$0.00", tax: "0% Tax", code: "210000008178", sku: "DIST-SAFETY-HELMET" }
@@ -68,6 +74,7 @@
     },
     bench: {
       title: "7. Internal Bench & Fleet Work Log ($0.00 — 10-Min Blocks, 0% Tax)",
+      theme: "bici-theme-slate",
       items: [
         { name: "Floor Bike Refurbishment (10m Block)", price: "$0.00", tax: "0% Tax", code: "210000008179", sku: "BENCH-FLOOR-REFURB-10M", timed: true },
         { name: "Fleet Maint — Education South County (10m)", price: "$0.00", tax: "0% Tax", code: "210000008180", sku: "FLEET-EDU-SOUTH-10M", timed: true },
@@ -843,19 +850,18 @@
       `;
     } else {
       const menu = SUBMENUS[activeMenu];
-      const buttonsHtml = menu.items
-        .map(
-          (item) => `
-          <button type="button" class="bici-qt-item-btn" data-sku="${item.code}" data-custom="${item.sku}" data-label="${item.name}" data-timed="${item.timed ? "1" : "0"}">
-            <div class="bici-qt-item-name">${item.name}</div>
-            <div class="bici-qt-item-meta">
-              <span class="bici-qt-price">${item.price}</span>
-              <span class="bici-qt-tax-tag">${item.tax}</span>
-            </div>
-          </button>
-        `
-        )
-        .join("");
+      const renderItemButton = (item) => `
+        <button type="button" class="bici-qt-item-btn" data-sku="${item.code}" data-custom="${item.sku}" data-label="${item.name}" data-timed="${item.timed ? "1" : "0"}">
+          <div class="bici-qt-item-name">${item.name}</div>
+          <div class="bici-qt-item-meta">
+            <span class="bici-qt-price">${item.price}</span>
+            <span class="bici-qt-tax-tag">${item.tax}</span>
+          </div>
+        </button>
+      `;
+
+      const timedItems = menu.items.filter((item) => Boolean(item.timed));
+      const untimedItems = menu.items.filter((item) => !item.timed);
 
       let durationBarHtml = "";
       if (activeMenu === "labor") {
@@ -869,7 +875,7 @@
             <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 5 ? "active" : ""}" data-target="labor" data-mult="5">50 Min (Qty 5)</button>
             <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 6 ? "active" : ""}" data-target="labor" data-mult="6">1 Hour (Qty 6)</button>
             <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 9 ? "active" : ""}" data-target="labor" data-mult="9">1.5 Hours (Qty 9)</button>
-            <span class="bici-bench-hint">2. Click Acoustic ($10/10m) or E-Bike ($15/10m) below</span>
+            <span class="bici-bench-hint">2. Click Acoustic ($10/10m) or E-Bike ($15/10m) inside box</span>
           </div>
         `;
       } else if (activeMenu === "diy") {
@@ -881,7 +887,7 @@
             <button type="button" class="bici-bench-dur-btn ${diyBlockMultiplier === 3 ? "active" : ""}" data-target="diy" data-mult="3">1.5 Hours (Qty 3 · $15)</button>
             <button type="button" class="bici-bench-dur-btn ${diyBlockMultiplier === 4 ? "active" : ""}" data-target="diy" data-mult="4">2 Hours (Qty 4 · $20)</button>
             <button type="button" class="bici-bench-dur-btn ${diyBlockMultiplier === 6 ? "active" : ""}" data-target="diy" data-mult="6">3 Hours (Qty 6 · $30)</button>
-            <span class="bici-bench-hint">2. Click <strong>DIY Stand Time — 30 Min Block</strong> below</span>
+            <span class="bici-bench-hint">2. Click <strong>DIY Stand Time — 30 Min Block</strong> inside box</span>
           </div>
         `;
       } else if (activeMenu === "bench") {
@@ -900,14 +906,36 @@
         `;
       }
 
+      const timedGroupBoxHtml =
+        timedItems.length > 0
+          ? `
+          <div class="bici-duration-group-box">
+            ${durationBarHtml}
+            <div class="bici-qt-grid-items">
+              ${timedItems.map(renderItemButton).join("")}
+            </div>
+          </div>
+        `
+          : "";
+
+      const untimedSectionHtml =
+        untimedItems.length > 0
+          ? `
+          ${timedItems.length > 0 ? '<div class="bici-untimed-section-label">Fixed-Rate / Custom Amount Items (Single Qty):</div>' : ""}
+          <div class="bici-qt-grid-items">
+            ${untimedItems.map(renderItemButton).join("")}
+          </div>
+        `
+          : "";
+
       bodyHtml = `
-        <div class="bici-qt-submenu-header">
-          <div class="bici-qt-submenu-title">${menu.title}</div>
-          <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn">← Back to Tile Home</button>
-        </div>
-        ${durationBarHtml}
-        <div class="bici-qt-grid-items">
-          ${buttonsHtml}
+        <div class="bici-qt-subpane ${menu.theme || ""}">
+          <div class="bici-qt-submenu-header">
+            <div class="bici-qt-submenu-title">${menu.title}</div>
+            <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn">← Back to Tile Home</button>
+          </div>
+          ${timedGroupBoxHtml}
+          ${untimedSectionHtml}
         </div>
       `;
     }

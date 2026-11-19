@@ -307,41 +307,74 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   line-height: 1.3;
 }
 
-/* Color Themes for 6 Home Tiles */
+/* Color Themes for 7 Home Tiles & Active Subpane Containers (Distinct High-Contrast Palette) */
 .bici-theme-blue {
-  background: #eff6ff;
-  border-color: #93c5fd;
-  color: #1e3a8a;
+  background: #e0f2fe;
+  border-color: #38bdf8;
+  color: #0c4a6e;
 }
 .bici-theme-green {
-  background: #f0fdf4;
-  border-color: #86efac;
+  background: #dcfce7;
+  border-color: #4ade80;
   color: #14532d;
 }
 .bici-theme-amber {
-  background: #fffbeb;
-  border-color: #fcd34d;
+  background: #fef3c7;
+  border-color: #fbbf24;
   color: #78350f;
 }
 .bici-theme-purple {
-  background: #faf5ff;
-  border-color: #d8b4fe;
+  background: #f3e8ff;
+  border-color: #c084fc;
   color: #581c87;
 }
+.bici-theme-indigo {
+  background: #ffedd5;
+  border-color: #fb923c;
+  color: #7c2d12;
+}
 .bici-theme-teal {
-  background: #f0fdfa;
-  border-color: #5eead4;
-  color: #134e4a;
+  background: #ffe4e6;
+  border-color: #fb7185;
+  color: #881337;
 }
 .bici-theme-slate {
-  background: #f1f5f9;
+  background: #e2e8f0;
   border-color: #94a3b8;
   color: #0f172a;
 }
-.bici-theme-indigo {
-  background: #eef2ff;
-  border-color: #a5b4fc;
-  color: #312e81;
+
+/* Submenu Active Pane Wrapper (Inherits Tile Color Theme) */
+.bici-qt-subpane {
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+/* Gray Duration Group Box (Contains Duration Selector + Timed Item Buttons Only) */
+.bici-duration-group-box {
+  background: #e2e8f0;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.bici-duration-group-box .bici-bench-duration-bar {
+  background: transparent;
+  border: none;
+  padding: 0 0 8px 0;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.bici-untimed-section-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+  margin: 4px 0 6px 2px;
 }
 
 /* Submenu Items Grid */
