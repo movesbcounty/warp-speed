@@ -246,21 +246,28 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
 }
 
 .bici-qt-btn-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  height: 38px;
   background: #0f172a;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
-  padding: 6px 12px;
+  border-radius: 8px;
+  padding: 6px 14px;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  transition: background 0.12s ease, transform 0.1s ease;
 }
 
 .bici-qt-btn-back:hover {
   background: #334155;
+  transform: translateX(-1px);
 }
 
-/* 6-Tile Home Grid */
+/* 7-Tile Home Grid */
 .bici-qt-grid-home {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -271,13 +278,14 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 14px;
+  gap: 6px;
+  padding: 13px 14px;
   border-radius: 10px;
   border: 2px solid transparent;
   cursor: pointer;
   text-align: left;
   transition: transform 0.1s ease, box-shadow 0.15s ease;
-  min-height: 88px;
+  min-height: 76px;
 }
 
 .bici-qt-tile:hover {
@@ -285,20 +293,10 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
 }
 
-.bici-qt-tile-num {
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  opacity: 0.85;
-  margin-bottom: 4px;
-}
-
 .bici-qt-tile-title {
   font-size: 15px;
   font-weight: 800;
   line-height: 1.25;
-  margin-bottom: 4px;
 }
 
 .bici-qt-tile-desc {

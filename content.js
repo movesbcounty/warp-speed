@@ -13,7 +13,7 @@
   // created and verified on Nov 17, 2026 (210000008162 through 210000008183 + top existing retail SKUs).
   const SUBMENUS = {
     labor: {
-      title: "1. Service & Repair Labor (0% Tax — 10-Min Blocks: $60/hr Acoustic · $90/hr E-Bike)",
+      title: "Service & Repair Labor (0% Tax — 10-Min Blocks: $60/hr Acoustic · $90/hr E-Bike)",
       theme: "bici-theme-blue",
       items: [
         { name: "Acoustic Bike Labor — 10 Min Block ($60/hr)", price: "$10.00", tax: "0% Tax", code: "210000008163", sku: "SVC-ACOUSTIC-10M", timed: true },
@@ -23,7 +23,7 @@
       ]
     },
     diy: {
-      title: "2. DIY Stand Time (30-Min Blocks @ $10/hr) & Donations (0% Tax)",
+      title: "DIY Stand Time (30-Min Blocks @ $10/hr) & Donations (0% Tax)",
       theme: "bici-theme-green",
       items: [
         { name: "DIY Stand Time — 30 Min Block ($10/hr)", price: "$5.00", tax: "0% Tax", code: "210000008168", sku: "DIY-STAND-30M", timed: true },
@@ -32,7 +32,7 @@
       ]
     },
     bikes: {
-      title: "3. Used & Refurbished Bikes (Taxable Retail — Non-Inventory)",
+      title: "Used & Refurbished Bikes (Taxable Retail — Non-Inventory)",
       theme: "bici-theme-amber",
       items: [
         { name: "Refurbished Adult Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008169", sku: "BIKE-USED-ADULT" },
@@ -41,7 +41,7 @@
       ]
     },
     usedParts: {
-      title: "4. Used Parts — 5 Price Zones (Taxable · $0 Donated Cost)",
+      title: "Used Parts — 5 Price Zones (Taxable · $0 Donated Cost)",
       theme: "bici-theme-purple",
       items: [
         { name: "Zone 1: Used Wheels, Tires & Tubes", price: "Prompt", tax: "Taxable", code: "210000008172", sku: "USED-WHEELS-TIRES" },
@@ -52,7 +52,7 @@
       ]
     },
     newParts: {
-      title: "5. Quick Unboxed New Parts (Taxable)",
+      title: "Quick Unboxed New Parts (Taxable)",
       theme: "bici-theme-indigo",
       items: [
         { name: "New Tube 26x1.95-2.125 Schrader", price: "$5.98", tax: "Taxable", code: "210000000183", sku: "Tube 26 SV" },
@@ -65,7 +65,7 @@
       ]
     },
     safety: {
-      title: "6. Free Community Safety Gear Distribution ($0.00 — 0% Tax)",
+      title: "Free Community Safety Gear Distribution ($0.00 — 0% Tax)",
       theme: "bici-theme-teal",
       items: [
         { name: "Free Safety Light Set (Community Dist.)", price: "$0.00", tax: "0% Tax", code: "210000008177", sku: "DIST-SAFETY-LIGHTS" },
@@ -73,7 +73,7 @@
       ]
     },
     bench: {
-      title: "7. Internal Bench & Fleet Work Log ($0.00 — 10-Min Blocks, 0% Tax)",
+      title: "Internal Bench & Fleet Work Log ($0.00 — 10-Min Blocks, 0% Tax)",
       theme: "bici-theme-slate",
       items: [
         { name: "Floor Bike Refurbishment (10m Block)", price: "$0.00", tax: "0% Tax", code: "210000008179", sku: "BENCH-FLOOR-REFURB-10M", timed: true },
@@ -798,52 +798,31 @@
       bodyHtml = `
         <div class="bici-qt-grid-home">
           <button type="button" class="bici-qt-tile bici-theme-blue" data-menu="labor">
-            <div>
-              <div class="bici-qt-tile-num">Tile 1 · 0% Tax</div>
-              <div class="bici-qt-tile-title">Service & Repair Labor</div>
-            </div>
-            <div class="bici-qt-tile-desc">10-Min Blocks: Acoustic ($10 = $60/hr) & E-Bike/Cargo ($15 = $90/hr) + Flat Fix</div>
+            <div class="bici-qt-tile-title">Service &amp; Repair Labor</div>
+            <div class="bici-qt-tile-desc">10-Min Blocks: Acoustic ($10 = $60/hr) &amp; E-Bike/Cargo ($15 = $90/hr) + Flat Fix</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-green" data-menu="diy">
-            <div>
-              <div class="bici-qt-tile-num">Tile 2 · 0% Tax</div>
-              <div class="bici-qt-tile-title">DIY Stand Time &amp; Donations</div>
-            </div>
+            <div class="bici-qt-tile-title">DIY Stand Time &amp; Donations</div>
             <div class="bici-qt-tile-desc">30-Min Stand Time Blocks ($5 = $10/hr) &amp; Cash Donations</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-amber" data-menu="bikes">
-            <div>
-              <div class="bici-qt-tile-num">Tile 3 · Taxable</div>
-              <div class="bici-qt-tile-title">Used & Refurbished Bikes</div>
-            </div>
-            <div class="bici-qt-tile-desc">Adult Refurbished, Youth Refurbished & As-Is Project Bikes</div>
+            <div class="bici-qt-tile-title">Used &amp; Refurbished Bikes</div>
+            <div class="bici-qt-tile-desc">Adult Refurbished, Youth Refurbished &amp; As-Is Project Bikes</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-purple" data-menu="usedParts">
-            <div>
-              <div class="bici-qt-tile-num">Tile 4 · Taxable</div>
-              <div class="bici-qt-tile-title">Used Parts (5 Zones)</div>
-            </div>
+            <div class="bici-qt-tile-title">Used Parts (5 Zones)</div>
             <div class="bici-qt-tile-desc">Wheels/Tires, Drivetrain/Brakes, Cockpit/Seating, Frames/Forks &amp; Small Bin</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-indigo" data-menu="newParts">
-            <div>
-              <div class="bici-qt-tile-num">Tile 5 · Taxable</div>
-              <div class="bici-qt-tile-title">Quick New Parts</div>
-            </div>
+            <div class="bici-qt-tile-title">Quick New Parts</div>
             <div class="bici-qt-tile-desc">Top Unboxed Counter Staples: Tubes, Patch Kits, U-Locks, Retail Lights &amp; Cables</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-teal" data-menu="safety">
-            <div>
-              <div class="bici-qt-tile-num">Tile 6 · $0.00 / 0% Tax</div>
-              <div class="bici-qt-tile-title">Community Safety Gear</div>
-            </div>
+            <div class="bici-qt-tile-title">Community Safety Gear</div>
             <div class="bici-qt-tile-desc">Free Safety Helmet &amp; Light Set Distribution</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-slate" data-menu="bench">
-            <div>
-              <div class="bici-qt-tile-num">Tile 7 · Internal Log</div>
-              <div class="bici-qt-tile-title">Bench &amp; Fleet Work Log</div>
-            </div>
+            <div class="bici-qt-tile-title">Bench &amp; Fleet Work Log</div>
             <div class="bici-qt-tile-desc">10-Min Blocks: Floor Bike Refurbishment, Edu Fleets (South/North/SYV), CWA Trishaws &amp; Bike Valet</div>
           </button>
         </div>
@@ -932,7 +911,11 @@
         <div class="bici-qt-subpane ${menu.theme || ""}">
           <div class="bici-qt-submenu-header">
             <div class="bici-qt-submenu-title">${menu.title}</div>
-            <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn">← Back to Tile Home</button>
+            <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" title="Back to Tile Home" aria-label="Back to Tile Home">
+              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+                <path d="M10 4L2 11l8 7v-4.2c5.6 0 9.5 1.9 12 6.2-1-6.4-4.5-11.2-12-11.8V4z" fill="currentColor" />
+              </svg>
+            </button>
           </div>
           ${timedGroupBoxHtml}
           ${untimedSectionHtml}
@@ -978,7 +961,7 @@
     container.innerHTML = `
       <div class="bici-qt-header">
         <div class="bici-qt-brand">
-          <span class="bici-qt-badge">Bici Quick-Tile v1.1</span>
+          <span class="bici-qt-badge">MOVE Quick-Tile v1.1</span>
           <div>
             <div class="bici-qt-title">Bici Centro Visual Register</div>
             ${isCollapsed ? '<div class="bici-qt-subtitle">Collapsed — Standard Lightspeed View Active</div>' : ""}
