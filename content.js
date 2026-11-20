@@ -94,6 +94,8 @@
   let autoDiscountInFlight = false;
   let lastAutoDiscountSig = "";
   let observerRafPending = false;
+  let pendingFlipOpen = null;
+  let pendingFlipClose = null;
 
   // Detect whether the current register location is Santa Maria vs. South County (Santa Barbara / SBCC)
   function isSantaMariaActiveShop() {
@@ -787,6 +789,97 @@
     }
   }
 
+  // Non-blocking GPU FLIP transition when opening a tile or returning to tile home
+  function applyPendingFlipTransition(container) {
+    const openInfo = pendingFlipOpen;
+    const closeInfo = pendingFlipClose;
+    pendingFlipOpen = null;
+    pendingFlipClose = null;
+
+    const prefersReducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion) return;
+
+    if (openInfo && openInfo.rect && openInfo.rect.width > 0) {
+      const subpane = container.querySelector(".bici-qt-subpane");
+      if (subpane && typeof subpane.animate === "function") {
+        const lastRect = subpane.getBoundingClientRect();
+        if (lastRect.width > 0 && lastRect.height > 0) {
+          const dx = openInfo.rect.left - lastRect.left;
+          const dy = openInfo.rect.top - lastRect.top;
+          const sx = openInfo.rect.width / lastRect.width;
+          const sy = openInfo.rect.height / lastRect.height;
+          subpane.animate(
+            [
+              {
+                transformOrigin: "top left",
+                transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`,
+                opacity: 0.75
+              },
+              {
+                transformOrigin: "top left",
+                transform: "translate(0px, 0px) scale(1, 1)",
+                opacity: 1
+              }
+            ],
+            {
+              duration: 140,
+              easing: "cubic-bezier(0.2, 0, 0, 1)"
+            }
+          );
+        }
+      }
+    } else if (closeInfo && closeInfo.rect && closeInfo.rect.width > 0) {
+      const allTiles = Array.from(container.querySelectorAll(".bici-qt-tile"));
+      const targetTile = closeInfo.menu
+        ? container.querySelector(`.bici-qt-tile[data-menu="${closeInfo.menu}"]`)
+        : null;
+      if (targetTile && typeof targetTile.animate === "function") {
+        const tileRect = targetTile.getBoundingClientRect();
+        if (tileRect.width > 0 && tileRect.height > 0) {
+          const dx = closeInfo.rect.left - tileRect.left;
+          const dy = closeInfo.rect.top - tileRect.top;
+          const sx = closeInfo.rect.width / tileRect.width;
+          const sy = closeInfo.rect.height / tileRect.height;
+          targetTile.style.zIndex = "2";
+          const anim = targetTile.animate(
+            [
+              {
+                transformOrigin: "top left",
+                transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`,
+                opacity: 0.92
+              },
+              {
+                transformOrigin: "top left",
+                transform: "translate(0px, 0px) scale(1, 1)",
+                opacity: 1
+              }
+            ],
+            {
+              duration: 135,
+              easing: "cubic-bezier(0.2, 0, 0, 1)"
+            }
+          );
+          const clearZ = () => {
+            targetTile.style.zIndex = "";
+          };
+          anim.onfinish = clearZ;
+          anim.oncancel = clearZ;
+
+          allTiles.forEach((tile) => {
+            if (tile !== targetTile && typeof tile.animate === "function") {
+              tile.animate(
+                [{ opacity: 0.4 }, { opacity: 1 }],
+                { duration: 120, easing: "ease-out" }
+              );
+            }
+          });
+        }
+      }
+    }
+  }
+
   function renderPanel(container) {
     const zipValue = container.dataset.zip || "";
     container.classList.toggle("bici-collapsed", isCollapsed);
@@ -1039,6 +1132,11 @@
     const backBtn = container.querySelector("#bici-qt-back-btn");
     if (backBtn) {
       backBtn.addEventListener("click", () => {
+        const subpane = container.querySelector(".bici-qt-subpane");
+        pendingFlipClose = subpane
+          ? { menu: activeMenu, rect: subpane.getBoundingClientRect() }
+          : null;
+        pendingFlipOpen = null;
         activeMenu = null;
         renderPanel(container);
       });
@@ -1057,7 +1155,10 @@
 
     container.querySelectorAll(".bici-qt-tile").forEach((tile) => {
       tile.addEventListener("click", () => {
-        activeMenu = tile.getAttribute("data-menu");
+        const menuKey = tile.getAttribute("data-menu");
+        pendingFlipOpen = { menu: menuKey, rect: tile.getBoundingClientRect() };
+        pendingFlipClose = null;
+        activeMenu = menuKey;
         renderPanel(container);
       });
     });
@@ -1077,6 +1178,8 @@
         addSkuToLightspeedRegister(sku, label, customSku, count);
       });
     });
+
+    applyPendingFlipTransition(container);
   }
 
   function initQuickTileOverlay() {

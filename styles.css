@@ -275,6 +275,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
 }
 
 .bici-qt-tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -284,6 +285,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   border: 2px solid transparent;
   cursor: pointer;
   text-align: left;
+  transform-origin: top left;
   transition: transform 0.1s ease, box-shadow 0.15s ease;
   min-height: 76px;
 }
@@ -347,6 +349,8 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   border: 2px solid transparent;
   border-radius: 10px;
   padding: 12px 14px;
+  transform-origin: top left;
+  will-change: transform, opacity;
 }
 
 /* Gray Duration Group Box (Contains Duration Selector + Timed Item Buttons Only) */
