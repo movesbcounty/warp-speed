@@ -1,6 +1,6 @@
 /**
  * Bici Centro — MOVE Warp-Speed Register Content Script (Lightspeed Retail R-Series)
- * Injects the 7-Tile Visual Register directly above the Lightspeed Register item bar
+ * Injects the 7-Tile Register directly above the Lightspeed Register item bar
  * and drives native `#register_item_search` via verified Lightspeed System IDs.
  */
 
@@ -1085,7 +1085,7 @@
         <div class="bici-qt-brand">
           <span class="bici-qt-badge">MOVE Warp-Speed v1.1</span>
           <div>
-            <div class="bici-qt-title">Bici Centro Visual Register</div>
+            <div class="bici-qt-title">Bici Centro Register</div>
             ${isCollapsed ? '<div class="bici-qt-subtitle">Collapsed — Standard Lightspeed View Active (Click bar to expand)</div>' : ""}
           </div>
         </div>
