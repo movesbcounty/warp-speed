@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Bici Centro — Quick-Tile Register (Lightspeed R-Series)",
+  "name": "Bici Centro — MOVE Warp-Speed Register (Lightspeed R-Series)",
   "version": "1.0.0",
-  "description": "Transforms the Lightspeed Retail (R-Series) Register into MOVE Santa Barbara County's Visual Quick-Tile Register for service, retail, stand-time, safety distribution, and bench/fleet logging.",
+  "description": "Transforms the Lightspeed Retail (R-Series) Register into MOVE Santa Barbara County's Visual MOVE Warp-Speed Register for service, retail, stand-time, safety distribution, and bench/fleet logging.",
   "content_scripts": [
     {
       "matches": [

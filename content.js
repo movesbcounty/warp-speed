@@ -1,6 +1,6 @@
 /**
- * Bici Centro — Quick-Tile Register Content Script (Lightspeed Retail R-Series)
- * Injects the 6-Tile Visual Register directly above the Lightspeed Register item bar
+ * Bici Centro — MOVE Warp-Speed Register Content Script (Lightspeed Retail R-Series)
+ * Injects the 7-Tile Visual Register directly above the Lightspeed Register item bar
  * and drives native `#register_item_search` via verified Lightspeed System IDs.
  */
 
@@ -41,14 +41,14 @@
       ]
     },
     usedParts: {
-      title: "Used Parts — 5 Price Zones (Taxable · $0 Donated Cost)",
+      title: "Used Parts (Taxable · $0 Donated Cost)",
       theme: "bici-theme-purple",
       items: [
-        { name: "Zone 1: Used Wheels, Tires & Tubes", price: "Prompt", tax: "Taxable", code: "210000008172", sku: "USED-WHEELS-TIRES" },
-        { name: "Zone 2: Used Drivetrain & Brakes", price: "Prompt", tax: "Taxable", code: "210000008173", sku: "USED-DRIVETRAIN-BRAKES" },
-        { name: "Zone 3: Used Cockpit & Seating", price: "Prompt", tax: "Taxable", code: "210000008174", sku: "USED-COCKPIT-SEATING" },
-        { name: "Zone 4: Used Frames & Forks", price: "Prompt", tax: "Taxable", code: "210000008175", sku: "USED-FRAMES-FORKS" },
-        { name: "Zone 5: Small / Bin Hardware", price: "Prompt", tax: "Taxable", code: "210000008176", sku: "USED-SMALL-BIN" }
+        { name: "Used Wheels, Tires & Tubes", price: "Prompt", tax: "Taxable", code: "210000008172", sku: "USED-WHEELS-TIRES" },
+        { name: "Used Drivetrain & Brakes", price: "Prompt", tax: "Taxable", code: "210000008173", sku: "USED-DRIVETRAIN-BRAKES" },
+        { name: "Used Cockpit & Seating", price: "Prompt", tax: "Taxable", code: "210000008174", sku: "USED-COCKPIT-SEATING" },
+        { name: "Used Frames & Forks", price: "Prompt", tax: "Taxable", code: "210000008175", sku: "USED-FRAMES-FORKS" },
+        { name: "Small / Bin Hardware", price: "Prompt", tax: "Taxable", code: "210000008176", sku: "USED-SMALL-BIN" }
       ]
     },
     newParts: {
@@ -903,7 +903,7 @@
             <div class="bici-qt-tile-desc">Adult Refurbished, Youth Refurbished &amp; As-Is Project Bikes</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-purple" data-menu="usedParts">
-            <div class="bici-qt-tile-title">Used Parts (5 Zones)</div>
+            <div class="bici-qt-tile-title">Used Parts</div>
             <div class="bici-qt-tile-desc">Wheels/Tires, Drivetrain/Brakes, Cockpit/Seating, Frames/Forks &amp; Small Bin</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-indigo" data-menu="newParts">
@@ -1071,19 +1071,19 @@
       : `${southGroupHtml}${northGroupHtml}`;
 
     const collapseTooltip = isCollapsed
-      ? "Expand Quick-Tile Panel"
-      : "Collapse Quick-Tile Panel (Show Standard Lightspeed View)";
+      ? "Expand MOVE Warp-Speed Panel"
+      : "Collapse MOVE Warp-Speed Panel (Show Standard Lightspeed View)";
     const collapseSvg = isCollapsed
       ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 9.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" /></svg>'
       : '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 14.5l5-5 5 5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
     const collapsedHeaderAttr = isCollapsed
-      ? ' title="Click anywhere on this bar to expand the Quick-Tile Panel"'
+      ? ' title="Click anywhere on this bar to expand the MOVE Warp-Speed Panel"'
       : "";
 
     container.innerHTML = `
       <div class="bici-qt-header"${collapsedHeaderAttr}>
         <div class="bici-qt-brand">
-          <span class="bici-qt-badge">MOVE Quick-Tile v1.1</span>
+          <span class="bici-qt-badge">MOVE Warp-Speed v1.1</span>
           <div>
             <div class="bici-qt-title">Bici Centro Visual Register</div>
             ${isCollapsed ? '<div class="bici-qt-subtitle">Collapsed — Standard Lightspeed View Active (Click bar to expand)</div>' : ""}
