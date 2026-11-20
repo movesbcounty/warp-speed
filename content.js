@@ -13,7 +13,7 @@
   // created and verified on Nov 17, 2026 (210000008162 through 210000008183 + top existing retail SKUs).
   const SUBMENUS = {
     labor: {
-      title: "Service & Repair Labor (0% Tax — 10-Min Blocks: $60/hr Acoustic · $90/hr E-Bike)",
+      title: "Service & Repair Labor (10-Min Blocks: $60/hr Acoustic · $90/hr E-Bike — 0% Tax)",
       theme: "bici-theme-blue",
       items: [
         { name: "Acoustic Bike Labor — 10 Min Block ($60/hr)", price: "$10.00", tax: "0% Tax", code: "210000008163", sku: "SVC-ACOUSTIC-10M", timed: true },
