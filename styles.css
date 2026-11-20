@@ -220,26 +220,49 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
 }
 
 .bici-qt-btn-collapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  height: 38px;
   background: #0f172a;
   color: #ffffff;
   border: 1px solid #0f172a;
-  border-radius: 6px;
-  padding: 5px 10px;
-  font-size: 11px;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease, transform 0.1s ease;
 }
 
 .bici-qt-btn-collapse:hover {
   background: #334155;
+  transform: translateY(-1px);
+}
+
+.bici-qt-btn-collapse.is-collapsed {
+  background: #166534;
+  border-color: #166534;
+}
+
+.bici-qt-btn-collapse.is-collapsed:hover {
+  background: #14532d;
+  transform: translateY(1px);
 }
 
 #bici-quick-tile-root.bici-collapsed {
   padding: 8px 14px;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+#bici-quick-tile-root.bici-collapsed:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
 }
 
 #bici-quick-tile-root.bici-collapsed .bici-qt-header {
+  cursor: pointer;
   border-bottom: none;
   padding-bottom: 0;
   margin-bottom: 0;

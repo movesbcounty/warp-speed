@@ -1051,13 +1051,23 @@
       ? `${northGroupHtml}${southGroupHtml}`
       : `${southGroupHtml}${northGroupHtml}`;
 
+    const collapseTooltip = isCollapsed
+      ? "Expand Quick-Tile Panel"
+      : "Collapse Quick-Tile Panel (Show Standard Lightspeed View)";
+    const collapseSvg = isCollapsed
+      ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 9.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" /></svg>'
+      : '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 14.5l5-5 5 5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+    const collapsedHeaderAttr = isCollapsed
+      ? ' title="Click anywhere on this bar to expand the Quick-Tile Panel"'
+      : "";
+
     container.innerHTML = `
-      <div class="bici-qt-header">
+      <div class="bici-qt-header"${collapsedHeaderAttr}>
         <div class="bici-qt-brand">
           <span class="bici-qt-badge">MOVE Quick-Tile v1.1</span>
           <div>
             <div class="bici-qt-title">Bici Centro Visual Register</div>
-            ${isCollapsed ? '<div class="bici-qt-subtitle">Collapsed — Standard Lightspeed View Active</div>' : ""}
+            ${isCollapsed ? '<div class="bici-qt-subtitle">Collapsed — Standard Lightspeed View Active (Click bar to expand)</div>' : ""}
           </div>
         </div>
         <div class="bici-qt-controls">
@@ -1071,8 +1081,8 @@
               </optgroup>
             </select>
           </div>
-          <button type="button" class="bici-qt-btn-collapse" id="bici-qt-toggle-collapse">
-            ${isCollapsed ? "Expand Quick-Tile View ▼" : "Collapse / Standard View ▲"}
+          <button type="button" class="bici-qt-btn-collapse ${isCollapsed ? "is-collapsed" : ""}" id="bici-qt-toggle-collapse" title="${collapseTooltip}" aria-label="${collapseTooltip}">
+            ${collapseSvg}
           </button>
         </div>
       </div>
@@ -1101,8 +1111,19 @@
 
     const toggleCollapseBtn = container.querySelector("#bici-qt-toggle-collapse");
     if (toggleCollapseBtn) {
-      toggleCollapseBtn.addEventListener("click", () => {
+      toggleCollapseBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
         isCollapsed = !isCollapsed;
+        syncLegacyButtonsVisibility();
+        renderPanel(container);
+      });
+    }
+
+    const headerBar = container.querySelector(".bici-qt-header");
+    if (headerBar && isCollapsed) {
+      headerBar.addEventListener("click", (e) => {
+        if (e.target.closest("#bici-qt-toggle-collapse")) return;
+        isCollapsed = false;
         syncLegacyButtonsVisibility();
         renderPanel(container);
       });
