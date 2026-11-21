@@ -32,7 +32,7 @@
       ]
     },
     bikes: {
-      title: "Used & Refurbished Bikes (Taxable Retail — Non-Inventory)",
+      title: "Used & Refurbished Bikes (Taxable)",
       theme: "bici-theme-amber",
       items: [
         { name: "Refurbished Adult Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008169", sku: "BIKE-USED-ADULT" },
@@ -41,7 +41,7 @@
       ]
     },
     usedParts: {
-      title: "Used Parts (Taxable · $0 Donated Cost)",
+      title: "Used Parts (Taxable)",
       theme: "bici-theme-purple",
       items: [
         { name: "Used Wheels, Tires & Tubes", price: "Prompt", tax: "Taxable", code: "210000008172", sku: "USED-WHEELS-TIRES" },
@@ -303,8 +303,18 @@
     "fleet maint - trishaw & valet fleet"
   ];
 
-  // Tile 1 (Service & Repair Labor) and Tile 2 (DIY Stand Time & Donations) items where Tax & Tax Class are always 0% / locked
-  const TILE_1_AND_2_NON_TAX_DESCRIPTIONS = [
+  const TILE_5_NEW_PART_DESCRIPTIONS = [
+    "tube sunlt 26x1.95-2.125",
+    "tubes sunlt utilit 700x35-40",
+    "tire part park vp-1",
+    "lock sunlt u std",
+    "sbbike lights front/rear pair",
+    "shift cable",
+    "brake housing /ft"
+  ];
+
+  // Tiles 1–5 items where Tax & Tax Class dropdowns are hidden in the expanded line-item editor (Price & Discount stay visible)
+  const TILE_1_TO_5_HIDE_TAX_DESCRIPTIONS = [
     "labor - acoustic bike",
     "labor - e-bike / cargo bike",
     "labor - flat fix",
@@ -313,7 +323,16 @@
     "diy stand time",
     "stand time (labor)",
     "cash / register donation",
-    "donation"
+    "donation",
+    "used bike - refurbished adult",
+    "used bike - refurbished youth",
+    "used bike - as-is project",
+    "used part - wheels, tires & tubes",
+    "used part - drivetrain & brakes",
+    "used part - cockpit & seating",
+    "used part - frames & forks",
+    "used part - small / bin hardware",
+    ...TILE_5_NEW_PART_DESCRIPTIONS
   ];
 
   const ZERO_DOLLAR_LOG_DESCRIPTIONS = [...SAFETY_GEAR_DESCRIPTIONS, ...BENCH_FLEET_DESCRIPTIONS];
@@ -354,7 +373,7 @@
   // allow clicking an expanded row's description link to collapse/save it, and inject live time badges:
   // - On Tile 6 & Tile 7 ($0.00 items): Hide Price, Discount, Tax, and Tax Class ("Item/Labor/Nutrition" select).
   // - On Tile 6 (Safety Gear): ALSO hide the Employee dropdown.
-  // - On Tile 1 & Tile 2 (0%-tax Labor, DIY Stand Time, Membership, Donation): Hide Tax and Tax Class ("Item/Labor/Nutrition" select).
+  // - On Tiles 1–5 (Labor, DIY/Donations, Used Bikes, Used Parts, Quick New Parts): Hide Tax and Tax Class ("Item/Labor/Nutrition" select).
   // - On ALL Timed Items (Tile 1 Labor, Tile 2 DIY Stand Time, and Tile 7 Bench & Fleet): Inject a live time-logged badge next to Qty.
   function sanitizeZeroDollarLineEditors() {
     const tables = document.querySelectorAll("table");
@@ -381,7 +400,7 @@
         const rowText = (row.innerText || "").toLowerCase();
         const isSafetyGear = SAFETY_GEAR_DESCRIPTIONS.some((desc) => rowText.includes(desc));
         const isBenchFleet = BENCH_FLEET_DESCRIPTIONS.some((desc) => rowText.includes(desc));
-        const isTile1Or2NonTax = TILE_1_AND_2_NON_TAX_DESCRIPTIONS.some((desc) => rowText.includes(desc));
+        const isTile1To5HideTax = TILE_1_TO_5_HIDE_TAX_DESCRIPTIONS.some((desc) => rowText.includes(desc));
         const timedSpec = TIMED_ITEM_MINUTES_BY_DESC.find((spec) => rowText.includes(spec.match));
 
         // Wire description link toggle-to-collapse on any cart item row
@@ -431,7 +450,7 @@
           }
         });
 
-        if (!isSafetyGear && !isBenchFleet && !isTile1Or2NonTax && !timedSpec) continue;
+        if (!isSafetyGear && !isBenchFleet && !isTile1To5HideTax && !timedSpec) continue;
 
         // Inspect this row and the immediately following sibling row (Lightspeed often renders the edit form in an expander row or nested container)
         const candidateContainers = [row];
@@ -443,6 +462,7 @@
             nextText.includes("used bike") ||
             nextText.includes("used part") ||
             nextText.includes("tube ") ||
+            TILE_5_NEW_PART_DESCRIPTIONS.some((desc) => nextText.includes(desc)) ||
             ZERO_DOLLAR_LOG_DESCRIPTIONS.some((desc) => nextText.includes(desc));
           if (!nextIsAnotherItem || nextText.includes("tax class") || nextText.includes("employee") || nextText.includes("nutrition")) {
             candidateContainers.push(rows[i + 1]);
@@ -450,7 +470,7 @@
         }
 
         const hideAllPricingAndTax = isSafetyGear || isBenchFleet;
-        const hideTaxOnly = isTile1Or2NonTax && !hideAllPricingAndTax;
+        const hideTaxOnly = isTile1To5HideTax && !hideAllPricingAndTax;
 
         candidateContainers.forEach((container) => {
           if (hideAllPricingAndTax || hideTaxOnly) {
