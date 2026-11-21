@@ -65,44 +65,57 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
 }
 
 .bici-bench-duration-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: #e2e8f0;
-  border: 1px solid #cbd5e1;
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0;
+  background: #94a3b8;
+  border: 1.5px solid #64748b;
   border-radius: 8px;
-  padding: 7px 12px;
+  overflow: hidden;
+  padding: 0;
   margin-bottom: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
   flex-wrap: wrap;
 }
 
-.bici-bench-duration-label {
+.bici-bench-dur-btn {
+  appearance: none;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  color: #1e293b;
+  border: none;
+  border-right: 1px solid #94a3b8;
+  border-radius: 0;
+  padding: 7px 15px;
   font-size: 12px;
-  font-weight: 800;
-  color: #0f172a;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -2px 0 rgba(148, 163, 184, 0.35);
+  transition: background 0.1s ease, color 0.1s ease;
+  user-select: none;
 }
 
-.bici-bench-dur-btn {
-  background: #ffffff;
-  color: #1e293b;
-  border: 1.5px solid #94a3b8;
-  border-radius: 6px;
-  padding: 4px 10px;
-  font-size: 11.5px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.12s ease;
+.bici-bench-dur-btn:last-child {
+  border-right: none;
 }
 
 .bici-bench-dur-btn:hover {
-  border-color: #2563eb;
-  background: #eff6ff;
+  background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+  color: #1e3a8a;
 }
 
 .bici-bench-dur-btn.active {
-  background: #1e3a8a;
+  background: linear-gradient(180deg, #172554 0%, #1e3a8a 100%);
   color: #ffffff;
-  border-color: #1e3a8a;
+  font-weight: 800;
+  padding-top: 8px;
+  padding-bottom: 6px;
+  border-right-color: #0f172a;
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.58),
+    inset 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .bici-bench-hint {
@@ -383,14 +396,6 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   border-radius: 8px;
   padding: 10px 12px;
   margin-bottom: 10px;
-}
-
-.bici-duration-group-box .bici-bench-duration-bar {
-  background: transparent;
-  border: none;
-  padding: 0 0 8px 0;
-  margin-bottom: 8px;
-  border-bottom: 1px solid #cbd5e1;
 }
 
 .bici-untimed-section-label {

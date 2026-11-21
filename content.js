@@ -961,42 +961,48 @@
       const timedItems = menu.items.filter((item) => Boolean(item.timed));
       const untimedItems = menu.items.filter((item) => !item.timed);
 
-      let durationBarHtml = "";
-      if (activeMenu === "labor") {
-        durationBarHtml = `
-          <div class="bici-bench-duration-bar">
-            <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 1 ? "active" : ""}" data-target="labor" data-mult="1">10 Min</button>
-            <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 2 ? "active" : ""}" data-target="labor" data-mult="2">20 Min</button>
-            <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 3 ? "active" : ""}" data-target="labor" data-mult="3">30 Min</button>
-            <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 4 ? "active" : ""}" data-target="labor" data-mult="4">40 Min</button>
-            <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 5 ? "active" : ""}" data-target="labor" data-mult="5">50 Min</button>
-            <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 6 ? "active" : ""}" data-target="labor" data-mult="6">1 Hour</button>
-            <button type="button" class="bici-bench-dur-btn ${laborBlockMultiplier === 9 ? "active" : ""}" data-target="labor" data-mult="9">1.5 Hours</button>
-          </div>
-        `;
-      } else if (activeMenu === "diy") {
-        durationBarHtml = `
-          <div class="bici-bench-duration-bar">
-            <button type="button" class="bici-bench-dur-btn ${diyBlockMultiplier === 1 ? "active" : ""}" data-target="diy" data-mult="1">30 Min</button>
-            <button type="button" class="bici-bench-dur-btn ${diyBlockMultiplier === 2 ? "active" : ""}" data-target="diy" data-mult="2">1 Hour</button>
-            <button type="button" class="bici-bench-dur-btn ${diyBlockMultiplier === 3 ? "active" : ""}" data-target="diy" data-mult="3">1.5 Hours</button>
-            <button type="button" class="bici-bench-dur-btn ${diyBlockMultiplier === 4 ? "active" : ""}" data-target="diy" data-mult="4">2 Hours</button>
-            <button type="button" class="bici-bench-dur-btn ${diyBlockMultiplier === 6 ? "active" : ""}" data-target="diy" data-mult="6">3 Hours</button>
-          </div>
-        `;
-      } else if (activeMenu === "bench") {
-        durationBarHtml = `
-          <div class="bici-bench-duration-bar">
-            <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 1 ? "active" : ""}" data-target="bench" data-mult="1">10 Min</button>
-            <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 2 ? "active" : ""}" data-target="bench" data-mult="2">20 Min</button>
-            <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 3 ? "active" : ""}" data-target="bench" data-mult="3">30 Min</button>
-            <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 4 ? "active" : ""}" data-target="bench" data-mult="4">40 Min</button>
-            <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 6 ? "active" : ""}" data-target="bench" data-mult="6">1 Hour</button>
-            <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 9 ? "active" : ""}" data-target="bench" data-mult="9">1.5 Hours</button>
-            <button type="button" class="bici-bench-dur-btn ${benchBlockMultiplier === 12 ? "active" : ""}" data-target="bench" data-mult="12">2 Hours</button>
-          </div>
-        `;
-      }
+      const durationBarConfigs = {
+        labor: [
+          [1, "10 Min"],
+          [2, "20 Min"],
+          [3, "30 Min"],
+          [4, "40 Min"],
+          [5, "50 Min"],
+          [6, "1 Hour"],
+          [9, "1.5 Hours"]
+        ],
+        diy: [
+          [1, "30 Min"],
+          [2, "1 Hour"],
+          [3, "1.5 Hours"],
+          [4, "2 Hours"],
+          [6, "3 Hours"]
+        ],
+        bench: [
+          [1, "10 Min"],
+          [2, "20 Min"],
+          [3, "30 Min"],
+          [4, "40 Min"],
+          [6, "1 Hour"],
+          [9, "1.5 Hours"],
+          [12, "2 Hours"]
+        ]
+      };
+      const durationMultMap = {
+        labor: laborBlockMultiplier,
+        diy: diyBlockMultiplier,
+        bench: benchBlockMultiplier
+      };
+      const barOptions = durationBarConfigs[activeMenu];
+      const currentMult = durationMultMap[activeMenu];
+      const durationBarHtml = barOptions
+        ? `<div class="bici-bench-duration-bar" role="radiogroup" aria-label="Duration">${barOptions
+            .map(([mult, label]) => {
+              const isSelected = currentMult === mult;
+              return `<button type="button" class="bici-bench-dur-btn ${isSelected ? "active" : ""}" data-target="${activeMenu}" data-mult="${mult}" aria-pressed="${isSelected}">${label}</button>`;
+            })
+            .join("")}</div>`
+        : "";
 
       const timedGroupBoxHtml =
         timedItems.length > 0
