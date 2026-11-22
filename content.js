@@ -19,7 +19,7 @@
         { name: "Acoustic Bike Labor — 10 Min ($60/hr)", baseName: "Acoustic Bike Labor", rateSuffix: "($60/hr)", unitPrice: 10, price: "$10.00", tax: "No Tax", code: "210000008163", sku: "SVC-ACOUSTIC-10M", timed: true },
         { name: "E-Bike / Cargo Bike Labor — 10 Min ($90/hr)", baseName: "E-Bike / Cargo Bike Labor", rateSuffix: "($90/hr)", unitPrice: 15, price: "$15.00", tax: "No Tax", code: "210000008166", sku: "SVC-EBIKE-10M", timed: true },
         { name: "Flat Fix Labor", price: "$15.00", tax: "No Tax", code: "210000008164", sku: "SVC-FLAT-FIX", timed: false },
-        { name: "Custom Repair Labor (Enter $ Amount)", price: "Prompt", tax: "No Tax", code: "210000008199", sku: "SVC-CUSTOM-LABOR", timed: false }
+        { name: "Custom Repair Labor (Enter $ Amount)", price: "Prompt", tax: "No Tax", code: "210000008199", sku: "SVC-CUSTOM-LABOR", timed: false, promptPrice: true, lsMatch: "labor - custom repair amount", presets: [5, 10, 15, 20, 25, 35, 50, 75] }
       ]
     },
     diy: {
@@ -28,27 +28,27 @@
       items: [
         { name: "DIY Stand Time — 30 Min ($10/hr)", baseName: "DIY Stand Time", rateSuffix: "($10/hr)", unitPrice: 5, price: "$5.00", tax: "No Tax", code: "210000008168", sku: "DIY-STAND-30M", timed: true },
         { name: "Cash / Register Donation — $5.00 Block", price: "$5.00", tax: "No Tax", code: "210000008197", sku: "DONATION-5", timed: false },
-        { name: "Cash / Register Donation — Custom $ Amount", price: "Prompt", tax: "No Tax", code: "210000008196", sku: "DONATION-CUSTOM", timed: false }
+        { name: "Cash / Register Donation — Custom $ Amount", price: "Prompt", tax: "No Tax", code: "210000008196", sku: "DONATION-CUSTOM", timed: false, promptPrice: true, lsMatch: "cash / register donation (custom amount)", presets: [1, 2, 5, 10, 15, 20, 25, 50] }
       ]
     },
     bikes: {
       title: "Used & Refurbished Bikes (Taxable)",
       theme: "bici-theme-amber",
       items: [
-        { name: "Refurbished Adult Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008169", sku: "BIKE-USED-ADULT" },
-        { name: "Refurbished Youth Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008170", sku: "BIKE-USED-YOUTH" },
-        { name: "As-Is Project Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008171", sku: "BIKE-AS-IS" }
+        { name: "Refurbished Adult Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008169", sku: "BIKE-USED-ADULT", promptPrice: true, lsMatch: "used bike - refurbished adult", presets: [100, 125, 150, 175, 200, 225, 250, 275, 300, 350] },
+        { name: "Refurbished Youth Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008170", sku: "BIKE-USED-YOUTH", promptPrice: true, lsMatch: "used bike - refurbished youth", presets: [35, 40, 50, 60, 75, 100, 125, 150] },
+        { name: "As-Is Project Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008171", sku: "BIKE-AS-IS", promptPrice: true, lsMatch: "used bike - as-is project", presets: [25, 40, 50, 75, 100, 125, 150, 200] }
       ]
     },
     usedParts: {
       title: "Used Parts (Taxable)",
       theme: "bici-theme-purple",
       items: [
-        { name: "Used Wheels, Tires & Tubes", price: "Prompt", tax: "Taxable", code: "210000008172", sku: "USED-WHEELS-TIRES" },
-        { name: "Used Drivetrain & Brakes", price: "Prompt", tax: "Taxable", code: "210000008173", sku: "USED-DRIVETRAIN-BRAKES" },
-        { name: "Used Cockpit & Seating", price: "Prompt", tax: "Taxable", code: "210000008174", sku: "USED-COCKPIT-SEATING" },
-        { name: "Used Frames & Forks", price: "Prompt", tax: "Taxable", code: "210000008175", sku: "USED-FRAMES-FORKS" },
-        { name: "Small / Bin Hardware", price: "Prompt", tax: "Taxable", code: "210000008176", sku: "USED-SMALL-BIN" }
+        { name: "Used Wheels, Tires & Tubes", price: "Prompt", tax: "Taxable", code: "210000008172", sku: "USED-WHEELS-TIRES", promptPrice: true, lsMatch: "used part - wheels, tires & tubes", presets: [5, 10, 15, 20, 25, 30, 40, 50] },
+        { name: "Used Drivetrain & Brakes", price: "Prompt", tax: "Taxable", code: "210000008173", sku: "USED-DRIVETRAIN-BRAKES", promptPrice: true, lsMatch: "used part - drivetrain & brakes", presets: [5, 8, 10, 12, 15, 20, 25, 30] },
+        { name: "Used Cockpit & Seating", price: "Prompt", tax: "Taxable", code: "210000008174", sku: "USED-COCKPIT-SEATING", promptPrice: true, lsMatch: "used part - cockpit & seating", presets: [5, 10, 15, 20, 25, 30, 40] },
+        { name: "Used Frames & Forks", price: "Prompt", tax: "Taxable", code: "210000008175", sku: "USED-FRAMES-FORKS", promptPrice: true, lsMatch: "used part - frames & forks", presets: [10, 15, 20, 35, 40, 50, 75, 100] },
+        { name: "Small / Bin Hardware", price: "Prompt", tax: "Taxable", code: "210000008176", sku: "USED-SMALL-BIN", promptPrice: true, lsMatch: "used part - small / bin hardware", presets: [1, 2, 3, 5, 8, 10, 15, 20] }
       ]
     },
     newParts: {
@@ -87,6 +87,8 @@
   };
 
   let activeMenu = null;
+  let activePromptItem = null;
+  let pendingCustomPrice = null;
   let isCollapsed = false;
   let laborBlockMultiplier = 1;
   let diyBlockMultiplier = 1;
@@ -418,12 +420,7 @@
                 const nextRow = row.nextElementSibling;
                 const searchScope =
                   nextRow && (nextRow.innerText || "").toLowerCase().includes("employee") ? nextRow : row;
-                const saveBtn = Array.from(
-                  searchScope.querySelectorAll("button, input[type='submit'], input[type='button'], a.button")
-                ).find((b) => {
-                  const t = (b.textContent || b.value || "").trim().toLowerCase();
-                  return t === "save" || t === "done" || t === "ok";
-                });
+                const saveBtn = findCartRowSaveButton(searchScope);
                 const hasExpandedControls =
                   searchScope.querySelectorAll("select").length > 0 || Boolean(saveBtn);
                 if (hasExpandedControls && saveBtn) {
@@ -436,12 +433,7 @@
                   if (firstInput) {
                     e.preventDefault();
                     e.stopPropagation();
-                    firstInput.dispatchEvent(
-                      new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true })
-                    );
-                    firstInput.dispatchEvent(
-                      new KeyboardEvent("keypress", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true })
-                    );
+                    dispatchEnterToSaveInput(firstInput);
                   }
                 }
               },
@@ -674,10 +666,146 @@
     "210000008200": "7893"
   };
 
+  function findCartRowSaveButton(scope) {
+    if (!scope) return null;
+    return Array.from(
+      scope.querySelectorAll("button, input[type='submit'], input[type='button'], a.button")
+    ).find((b) => {
+      const t = (b.textContent || b.value || "").trim().toLowerCase();
+      return t === "save" || t === "done" || t === "ok";
+    });
+  }
+
+  function dispatchEnterToSaveInput(inputEl) {
+    if (!inputEl) return;
+    ["keydown", "keypress", "keyup"].forEach((evName) => {
+      inputEl.dispatchEvent(
+        new KeyboardEvent(evName, { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true })
+      );
+    });
+  }
+
+  function setNativeInputValue(inputEl, val) {
+    const desc = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value");
+    if (desc && typeof desc.set === "function") {
+      desc.set.call(inputEl, val);
+    } else {
+      inputEl.value = val;
+    }
+    inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+    inputEl.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  function isZeroOrEmptyPriceInput(ctrl) {
+    if (!ctrl || ctrl.tagName !== "INPUT") return false;
+    const raw = (ctrl.value || "").replace(/[$,\s]/g, "");
+    if (raw === "") return true;
+    const n = parseFloat(raw);
+    return Number.isFinite(n) && Math.abs(n) < 0.001;
+  }
+
+  function applyPendingCustomPriceToCart() {
+    if (!pendingCustomPrice) return false;
+    if (Date.now() > pendingCustomPrice.expiresAt) {
+      pendingCustomPrice = null;
+      return false;
+    }
+
+    const matchKey = (pendingCustomPrice.lsMatch || "").toLowerCase();
+    const matchCode = (pendingCustomPrice.code || "").toLowerCase();
+
+    const tryPopulatePriceInput = (priceInput, containerScope) => {
+      if (!priceInput) return false;
+      const targetPrice = pendingCustomPrice.priceStr;
+      pendingCustomPrice = null;
+      priceInput.focus();
+      setNativeInputValue(priceInput, targetPrice);
+      const saveBtn = findCartRowSaveButton(containerScope || priceInput.closest("tr, form, div"));
+      if (saveBtn) {
+        saveBtn.click();
+      } else {
+        dispatchEnterToSaveInput(priceInput);
+      }
+      setTimeout(sanitizeZeroDollarLineEditors, 250);
+      return true;
+    };
+
+    // 1. Fast path: Lightspeed auto-focuses the newly opened line price input in the cart
+    const active = document.activeElement;
+    if (
+      active &&
+      active.tagName === "INPUT" &&
+      !active.closest("#bici-quick-tile-root") &&
+      active.closest("table")
+    ) {
+      const activeIdent = ((active.name || "") + " " + (active.id || "") + " " + (active.className || "")).toLowerCase();
+      const parentRow = active.closest("tr");
+      const nearbyText = (parentRow ? parentRow.innerText || "" : "").toLowerCase();
+      const rowMatches =
+        (!matchKey || nearbyText.includes(matchKey) || (matchCode && nearbyText.includes(matchCode))) ||
+        activeIdent.includes("price");
+      if (
+        rowMatches &&
+        !activeIdent.includes("qty") &&
+        !activeIdent.includes("quantity") &&
+        !activeIdent.includes("discount") &&
+        !activeIdent.includes("search") &&
+        isZeroOrEmptyPriceInput(active)
+      ) {
+        return tryPopulatePriceInput(active, parentRow);
+      }
+    }
+
+    // 2. Table scan path: scan cart rows from bottom to top so the newest matching line wins
+    const tables = Array.from(document.querySelectorAll("table")).filter(
+      (t) => !t.closest("#bici-quick-tile-root")
+    );
+    for (const table of tables) {
+      const rows = Array.from(table.querySelectorAll("tr"));
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const row = rows[i];
+        const rowText = (row.innerText || "").toLowerCase();
+        const matchesItem =
+          (matchKey && rowText.includes(matchKey)) ||
+          (matchCode && rowText.includes(matchCode));
+        if (!matchesItem) continue;
+
+        const scopes = [row];
+        if (rows[i + 1]) scopes.push(rows[i + 1]);
+        for (const sc of scopes) {
+          const inputs = Array.from(sc.querySelectorAll("input:not(.bici-hidden-zero-dollar-field)"));
+          const priceInput = inputs.find((inp) => {
+            const ident = (
+              (inp.name || "") +
+              " " +
+              (inp.id || "") +
+              " " +
+              (inp.className || "") +
+              " " +
+              (inp.getAttribute("placeholder") || "")
+            ).toLowerCase();
+            return (
+              ident.includes("price") &&
+              !ident.includes("qty") &&
+              !ident.includes("quantity") &&
+              !ident.includes("discount") &&
+              !ident.includes("cost") &&
+              isZeroOrEmptyPriceInput(inp)
+            );
+          });
+          if (priceInput) {
+            return tryPopulatePriceInput(priceInput, sc);
+          }
+        }
+      }
+    }
+    return false;
+  }
+
   // Feed System ID into Lightspeed's item search bar (or add multiple blocks if count > 1)
   // Notice: Always use #add_search_item_text + #registerItemSearch click for count === 1 (and sequential adds),
   // because window.merchantos.register.addMultipleUserItems is inaccessible from Chrome Extension isolated-world content scripts!
-  function addSkuToLightspeedRegister(code, label, customSku, count) {
+  function addSkuToLightspeedRegister(code, label, customSku, count, priceDisplay) {
     const qtyCount = parseInt(count || 1, 10) || 1;
     const { input, searchBtn } = findRegisterSearchControls();
     const toast = document.getElementById("bici-qt-toast");
@@ -710,6 +838,12 @@
     }
     triggerSingleAdd();
 
+    if (priceDisplay) {
+      [200, 450, 800, 1300].forEach((delay) => {
+        setTimeout(applyPendingCustomPriceToCart, delay);
+      });
+    }
+
     setTimeout(sanitizeZeroDollarLineEditors, 400);
     setTimeout(sanitizeZeroDollarLineEditors, 1000);
 
@@ -717,7 +851,8 @@
       toast.style.display = "block";
       const unitMins = activeMenu === "diy" ? 30 : 10;
       const qtyMsg = qtyCount > 1 ? ` (Qty ${qtyCount} = ${qtyCount * unitMins} mins)` : "";
-      toast.textContent = `Added "${label}"${qtyMsg} (System ID ${code} · ${customSku}) to Register.`;
+      const priceMsg = priceDisplay ? ` @ $${priceDisplay}` : "";
+      toast.textContent = `Added "${label}"${priceMsg}${qtyMsg} (System ID ${code} · ${customSku}) to Register.`;
       setTimeout(() => {
         toast.style.display = "none";
       }, 3500);
@@ -942,90 +1077,121 @@
       `;
     } else {
       const menu = SUBMENUS[activeMenu];
-      const formatSelectedDuration = (blocks, unitMins) => {
-        const totalMins = blocks * unitMins;
-        if (totalMins < 60) return `${totalMins} Min`;
-        const hrs = totalMins / 60;
-        return hrs === 1 ? "1 Hour" : `${hrs} Hours`;
-      };
+      if (activePromptItem) {
+        const presetsHtml = (activePromptItem.presets || [])
+          .map(
+            (amt) =>
+              `<button type="button" class="bici-price-preset-btn" data-preset-price="${amt}">$${amt}</button>`
+          )
+          .join("");
+        bodyHtml = `
+          <div class="bici-qt-subpane ${menu.theme || ""}">
+            <div class="bici-qt-submenu-header">
+              <div class="bici-qt-submenu-title">${activePromptItem.name} — Enter or Select Price</div>
+              <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" title="Back to ${menu.title}" aria-label="Back to ${menu.title}">
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+                  <path d="M10 4L2 11l8 7v-4.2c5.6 0 9.5 1.9 12 6.2-1-6.4-4.5-11.2-12-11.8V4z" fill="currentColor" />
+                </svg>
+              </button>
+            </div>
+            <div class="bici-price-prompt-box">
+              ${presetsHtml ? `<div class="bici-price-preset-row">${presetsHtml}</div>` : ""}
+              <form class="bici-price-custom-row" id="bici-qt-price-form">
+                <label class="bici-price-input-wrap" for="bici-qt-custom-price-input">
+                  <span class="bici-price-currency">$</span>
+                  <input type="text" inputmode="decimal" id="bici-qt-custom-price-input" placeholder="0.00" autocomplete="off" />
+                </label>
+                <button type="submit" class="bici-price-submit-btn" id="bici-qt-price-submit-btn">Add to Sale ↵</button>
+              </form>
+              <div class="bici-price-error" id="bici-qt-price-error" style="display:none;">Enter a valid dollar amount greater than $0.00.</div>
+            </div>
+          </div>
+        `;
+      } else {
+        const formatSelectedDuration = (blocks, unitMins) => {
+          const totalMins = blocks * unitMins;
+          if (totalMins < 60) return `${totalMins} Min`;
+          const hrs = totalMins / 60;
+          return hrs === 1 ? "1 Hour" : `${hrs} Hours`;
+        };
 
-      const renderItemButton = (item) => {
-        let displayName = item.name;
-        let displayPrice = item.price;
+        const renderItemButton = (item) => {
+          let displayName = item.name;
+          let displayPrice = item.price;
 
-        if (item.timed) {
-          const isDiy = activeMenu === "diy";
-          const m = activeMenu === "labor" ? laborBlockMultiplier : isDiy ? diyBlockMultiplier : benchBlockMultiplier;
-          const durLabel = formatSelectedDuration(m, isDiy ? 30 : 10);
+          if (item.timed) {
+            const isDiy = activeMenu === "diy";
+            const m = activeMenu === "labor" ? laborBlockMultiplier : isDiy ? diyBlockMultiplier : benchBlockMultiplier;
+            const durLabel = formatSelectedDuration(m, isDiy ? 30 : 10);
 
-          if (activeMenu === "bench") {
-            displayName = `${item.baseName} (${durLabel})`;
-            displayPrice = `$0.00 · ${durLabel}`;
-          } else {
-            displayName = `${item.baseName} — ${durLabel} ${item.rateSuffix}`;
-            displayPrice = `$${(item.unitPrice * m).toFixed(2)}`;
+            if (activeMenu === "bench") {
+              displayName = `${item.baseName} (${durLabel})`;
+              displayPrice = `$0.00 · ${durLabel}`;
+            } else {
+              displayName = `${item.baseName} — ${durLabel} ${item.rateSuffix}`;
+              displayPrice = `$${(item.unitPrice * m).toFixed(2)}`;
+            }
           }
-        }
 
-        return `
-        <button type="button" class="bici-qt-item-btn" data-sku="${item.code}" data-custom="${item.sku}" data-label="${displayName}" data-timed="${item.timed ? "1" : "0"}">
+          return `
+        <button type="button" class="bici-qt-item-btn" data-sku="${item.code}" data-custom="${item.sku}" data-label="${displayName}" data-timed="${item.timed ? "1" : "0"}" data-prompt="${item.promptPrice ? "1" : "0"}">
           <div class="bici-qt-item-name">${displayName}</div>
           <div class="bici-qt-item-meta">
             <span class="bici-qt-price">${displayPrice}</span>
           </div>
         </button>
       `;
-      };
+        };
 
-      const timedItems = menu.items.filter((item) => Boolean(item.timed));
-      const untimedItems = menu.items.filter((item) => !item.timed);
+        const timedItems = menu.items.filter((item) => Boolean(item.timed));
+        const untimedItems = menu.items.filter((item) => !item.timed);
 
-      const durationBarConfigs = {
-        labor: [
-          [1, "10 Min"],
-          [2, "20 Min"],
-          [3, "30 Min"],
-          [4, "40 Min"],
-          [5, "50 Min"],
-          [6, "1 Hour"],
-          [9, "1.5 Hours"]
-        ],
-        diy: [
-          [1, "30 Min"],
-          [2, "1 Hour"],
-          [3, "1.5 Hours"],
-          [4, "2 Hours"],
-          [6, "3 Hours"]
-        ],
-        bench: [
-          [1, "10 Min"],
-          [2, "20 Min"],
-          [3, "30 Min"],
-          [4, "40 Min"],
-          [6, "1 Hour"],
-          [9, "1.5 Hours"],
-          [12, "2 Hours"]
-        ]
-      };
-      const durationMultMap = {
-        labor: laborBlockMultiplier,
-        diy: diyBlockMultiplier,
-        bench: benchBlockMultiplier
-      };
-      const barOptions = durationBarConfigs[activeMenu];
-      const currentMult = durationMultMap[activeMenu];
-      const durationBarHtml = barOptions
-        ? `<div class="bici-bench-duration-bar" role="radiogroup" aria-label="Duration">${barOptions
-            .map(([mult, label]) => {
-              const isSelected = currentMult === mult;
-              return `<button type="button" class="bici-bench-dur-btn ${isSelected ? "active" : ""}" data-target="${activeMenu}" data-mult="${mult}" aria-pressed="${isSelected}">${label}</button>`;
-            })
-            .join("")}</div>`
-        : "";
+        const durationBarConfigs = {
+          labor: [
+            [1, "10 Min"],
+            [2, "20 Min"],
+            [3, "30 Min"],
+            [4, "40 Min"],
+            [5, "50 Min"],
+            [6, "1 Hour"],
+            [9, "1.5 Hours"]
+          ],
+          diy: [
+            [1, "30 Min"],
+            [2, "1 Hour"],
+            [3, "1.5 Hours"],
+            [4, "2 Hours"],
+            [6, "3 Hours"]
+          ],
+          bench: [
+            [1, "10 Min"],
+            [2, "20 Min"],
+            [3, "30 Min"],
+            [4, "40 Min"],
+            [6, "1 Hour"],
+            [9, "1.5 Hours"],
+            [12, "2 Hours"]
+          ]
+        };
+        const durationMultMap = {
+          labor: laborBlockMultiplier,
+          diy: diyBlockMultiplier,
+          bench: benchBlockMultiplier
+        };
+        const barOptions = durationBarConfigs[activeMenu];
+        const currentMult = durationMultMap[activeMenu];
+        const durationBarHtml = barOptions
+          ? `<div class="bici-bench-duration-bar" role="radiogroup" aria-label="Duration">${barOptions
+              .map(([mult, label]) => {
+                const isSelected = currentMult === mult;
+                return `<button type="button" class="bici-bench-dur-btn ${isSelected ? "active" : ""}" data-target="${activeMenu}" data-mult="${mult}" aria-pressed="${isSelected}">${label}</button>`;
+              })
+              .join("")}</div>`
+          : "";
 
-      const timedGroupBoxHtml =
-        timedItems.length > 0
-          ? `
+        const timedGroupBoxHtml =
+          timedItems.length > 0
+            ? `
           <div class="bici-duration-group-box">
             ${durationBarHtml}
             <div class="bici-qt-grid-items">
@@ -1033,18 +1199,18 @@
             </div>
           </div>
         `
-          : "";
+            : "";
 
-      const untimedSectionHtml =
-        untimedItems.length > 0
-          ? `
+        const untimedSectionHtml =
+          untimedItems.length > 0
+            ? `
           <div class="bici-qt-grid-items">
             ${untimedItems.map(renderItemButton).join("")}
           </div>
         `
-          : "";
+            : "";
 
-      bodyHtml = `
+        bodyHtml = `
         <div class="bici-qt-subpane ${menu.theme || ""}">
           <div class="bici-qt-submenu-header">
             <div class="bici-qt-submenu-title">${menu.title}</div>
@@ -1058,6 +1224,7 @@
           ${untimedSectionHtml}
         </div>
       `;
+      }
     }
 
     const southGroupHtml = `
@@ -1157,6 +1324,7 @@
     if (toggleCollapseBtn) {
       toggleCollapseBtn.addEventListener("click", (e) => {
         e.stopPropagation();
+        activePromptItem = null;
         isCollapsed = !isCollapsed;
         syncLegacyButtonsVisibility();
         renderPanel(container);
@@ -1167,6 +1335,7 @@
     if (headerBar && isCollapsed) {
       headerBar.addEventListener("click", (e) => {
         if (e.target.closest("#bici-qt-toggle-collapse")) return;
+        activePromptItem = null;
         isCollapsed = false;
         syncLegacyButtonsVisibility();
         renderPanel(container);
@@ -1197,6 +1366,13 @@
     const backBtn = container.querySelector("#bici-qt-back-btn");
     if (backBtn) {
       backBtn.addEventListener("click", () => {
+        if (activePromptItem) {
+          activePromptItem = null;
+          pendingFlipOpen = null;
+          pendingFlipClose = null;
+          renderPanel(container);
+          return;
+        }
         const subpane = container.querySelector(".bici-qt-subpane");
         pendingFlipClose = subpane
           ? { menu: activeMenu, rect: subpane.getBoundingClientRect() }
@@ -1205,6 +1381,62 @@
         activeMenu = null;
         renderPanel(container);
       });
+    }
+
+    const submitPromptPrice = (rawVal) => {
+      if (!activePromptItem) return;
+      const cleaned = String(rawVal || "").replace(/[$,\s]/g, "");
+      const parsed = parseFloat(cleaned);
+      if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 25000) {
+        const errEl = container.querySelector("#bici-qt-price-error");
+        if (errEl) errEl.style.display = "block";
+        const inp = container.querySelector("#bici-qt-custom-price-input");
+        if (inp) inp.focus();
+        return;
+      }
+      const priceStr = parsed.toFixed(2);
+      const chosen = activePromptItem;
+      pendingCustomPrice = {
+        code: chosen.code,
+        lsMatch: chosen.lsMatch || "",
+        label: chosen.name,
+        priceStr,
+        expiresAt: Date.now() + 8000
+      };
+      activePromptItem = null;
+      pendingFlipOpen = null;
+      pendingFlipClose = null;
+      renderPanel(container);
+      addSkuToLightspeedRegister(chosen.code, chosen.name, chosen.sku, 1, priceStr);
+    };
+
+    container.querySelectorAll(".bici-price-preset-btn").forEach((presetBtn) => {
+      presetBtn.addEventListener("click", () => {
+        submitPromptPrice(presetBtn.getAttribute("data-preset-price"));
+      });
+    });
+
+    const priceForm = container.querySelector("#bici-qt-price-form");
+    const customPriceInput = container.querySelector("#bici-qt-custom-price-input");
+    if (priceForm && customPriceInput) {
+      priceForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        submitPromptPrice(customPriceInput.value);
+      });
+      customPriceInput.addEventListener("input", () => {
+        const errEl = container.querySelector("#bici-qt-price-error");
+        if (errEl) errEl.style.display = "none";
+      });
+      customPriceInput.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          activePromptItem = null;
+          pendingFlipOpen = null;
+          pendingFlipClose = null;
+          renderPanel(container);
+        }
+      });
+      requestAnimationFrame(() => customPriceInput.focus());
     }
 
     container.querySelectorAll(".bici-bench-dur-btn").forEach((durBtn) => {
@@ -1223,6 +1455,7 @@
         const menuKey = tile.getAttribute("data-menu");
         pendingFlipOpen = { menu: menuKey, rect: tile.getBoundingClientRect() };
         pendingFlipClose = null;
+        activePromptItem = null;
         activeMenu = menuKey;
         renderPanel(container);
       });
@@ -1233,6 +1466,17 @@
         const sku = btn.getAttribute("data-sku");
         const customSku = btn.getAttribute("data-custom");
         const label = btn.getAttribute("data-label");
+        const isPrompt = btn.getAttribute("data-prompt") === "1";
+        if (isPrompt && activeMenu && SUBMENUS[activeMenu]) {
+          const itemObj = SUBMENUS[activeMenu].items.find((it) => it.code === sku);
+          if (itemObj) {
+            activePromptItem = itemObj;
+            pendingFlipOpen = null;
+            pendingFlipClose = null;
+            renderPanel(container);
+            return;
+          }
+        }
         const isTimed = btn.getAttribute("data-timed") === "1";
         let count = 1;
         if (isTimed) {
@@ -1283,6 +1527,7 @@
           initQuickTileOverlay();
         }
       } else {
+        applyPendingCustomPriceToCart();
         syncZipControlVisibility();
         syncLegacyButtonsVisibility();
         sanitizeZeroDollarLineEditors();
