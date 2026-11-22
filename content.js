@@ -89,6 +89,10 @@
   let activeMenu = null;
   let activePromptItem = null;
   let pendingCustomPrice = null;
+  let pendingAutoCollapseZeroRow = null;
+  let suppressAutoExpandExpiresAt = 0;
+  let suppressTimerId = null;
+  let processingPendingEditRow = false;
   let isCollapsed = false;
   let laborBlockMultiplier = 1;
   let diyBlockMultiplier = 1;
@@ -98,6 +102,43 @@
   let observerRafPending = false;
   let pendingFlipOpen = null;
   let pendingFlipClose = null;
+
+  function setSuppressAutoExpand(enabled, ttlMs = 4500) {
+    if (suppressTimerId) {
+      clearTimeout(suppressTimerId);
+      suppressTimerId = null;
+    }
+    if (enabled) {
+      suppressAutoExpandExpiresAt = Date.now() + ttlMs;
+      if (document.body) {
+        document.body.classList.add("bici-suppress-auto-expand");
+      }
+      suppressTimerId = setTimeout(syncSuppressAutoExpandCleanup, ttlMs + 50);
+    } else {
+      suppressAutoExpandExpiresAt = 0;
+      if (document.body) {
+        document.body.classList.remove("bici-suppress-auto-expand");
+      }
+    }
+  }
+
+  function syncSuppressAutoExpandCleanup() {
+    if (!document.body || !document.body.classList.contains("bici-suppress-auto-expand")) return;
+    const now = Date.now();
+    if (pendingCustomPrice && now > pendingCustomPrice.expiresAt) {
+      pendingCustomPrice = null;
+    }
+    if (pendingAutoCollapseZeroRow && now > pendingAutoCollapseZeroRow.expiresAt) {
+      pendingAutoCollapseZeroRow = null;
+    }
+    if (now > suppressAutoExpandExpiresAt) {
+      setSuppressAutoExpand(false);
+      return;
+    }
+    if (!pendingCustomPrice && !pendingAutoCollapseZeroRow && !document.querySelector("tr.edit_row")) {
+      setSuppressAutoExpand(false);
+    }
+  }
 
   // Detect whether the current register location is Santa Maria vs. South County (Santa Barbara / SBCC)
   function isSantaMariaActiveShop() {
@@ -416,6 +457,10 @@
             descLink.addEventListener(
               "click",
               (e) => {
+                // Any explicit cashier click on a cart line immediately lifts auto-expand suppression
+                pendingCustomPrice = null;
+                pendingAutoCollapseZeroRow = null;
+                setSuppressAutoExpand(false);
                 // Check if this row (or its expander sibling row) currently has visible edit inputs (other than the collapsed Qty spinbutton)
                 const nextRow = row.nextElementSibling;
                 const searchScope =
@@ -704,6 +749,16 @@
     return Number.isFinite(n) && Math.abs(n) < 0.001;
   }
 
+  function findCartRowCancelButton(scope) {
+    if (!scope) return null;
+    return (
+      scope.querySelector('button[onclick*="cancelInlineEditLine"], a[onclick*="cancelInlineEditLine"]') ||
+      Array.from(
+        scope.querySelectorAll("button, input[type='button'], a.button")
+      ).find((b) => (b.textContent || b.value || "").trim().toLowerCase() === "cancel")
+    );
+  }
+
   function applyPendingCustomPriceToCart() {
     if (!pendingCustomPrice) return false;
     if (Date.now() > pendingCustomPrice.expiresAt) {
@@ -718,19 +773,36 @@
       if (!priceInput) return false;
       const targetPrice = pendingCustomPrice.priceStr;
       pendingCustomPrice = null;
-      priceInput.focus();
       setNativeInputValue(priceInput, targetPrice);
-      const saveBtn = findCartRowSaveButton(containerScope || priceInput.closest("tr, form, div"));
+      const saveBtn =
+        (containerScope && containerScope.querySelector('button[onclick*="submitInlineEditLine"]')) ||
+        findCartRowSaveButton(containerScope || priceInput.closest("tr, form, div"));
       if (saveBtn) {
         saveBtn.click();
       } else {
         dispatchEnterToSaveInput(priceInput);
       }
-      setTimeout(sanitizeZeroDollarLineEditors, 250);
+      if (document.querySelector("tr.edit_row")) {
+        setSuppressAutoExpand(true, 3000);
+      }
+      setTimeout(sanitizeZeroDollarLineEditors, 200);
       return true;
     };
 
-    // 1. Fast path: Lightspeed auto-focuses the newly opened line price input in the cart
+    // 0. Fast path for live Lightspeed register.php: tr.edit_row with input[name="edit_item_price"]
+    //    Runs while tr.edit_row is hidden via body.bici-suppress-auto-expand so no visual flash occurs.
+    const editRows = Array.from(document.querySelectorAll("tr.edit_row"));
+    for (let i = editRows.length - 1; i >= 0; i--) {
+      const editRow = editRows[i];
+      const priceInput = editRow.querySelector(
+        'input[name="edit_item_price"], input[id^="edit_item_price_"], input[name*="price"]'
+      );
+      if (priceInput && isZeroOrEmptyPriceInput(priceInput)) {
+        return tryPopulatePriceInput(priceInput, editRow);
+      }
+    }
+
+    // 1. Fast path: Auto-focused line price input in non-tr.edit_row mock harnesses
     const active = document.activeElement;
     if (
       active &&
@@ -756,7 +828,7 @@
       }
     }
 
-    // 2. Table scan path: scan cart rows from bottom to top so the newest matching line wins
+    // 2. Table scan fallback path for local test harnesses: scan cart rows from bottom to top
     const tables = Array.from(document.querySelectorAll("table")).filter(
       (t) => !t.closest("#bici-quick-tile-root")
     );
@@ -802,50 +874,105 @@
     return false;
   }
 
-  // Feed System ID into Lightspeed's item search bar (or add multiple blocks if count > 1)
-  // Notice: Always use #add_search_item_text + #registerItemSearch click for count === 1 (and sequential adds),
-  // because window.merchantos.register.addMultipleUserItems is inaccessible from Chrome Extension isolated-world content scripts!
+  function collapsePendingZeroEditRow() {
+    if (!pendingAutoCollapseZeroRow) return false;
+    if (Date.now() > pendingAutoCollapseZeroRow.expiresAt) {
+      pendingAutoCollapseZeroRow = null;
+      return false;
+    }
+
+    const editRows = Array.from(document.querySelectorAll("tr.edit_row"));
+    if (editRows.length === 0) return false;
+
+    const editRow = editRows[editRows.length - 1];
+    // Closing via cancelInlineEditLine leaves the already-added $0.00 line item in the cart without an extra save round-trip
+    const closeBtn = findCartRowCancelButton(editRow) || findCartRowSaveButton(editRow);
+    if (closeBtn) {
+      pendingAutoCollapseZeroRow = null;
+      closeBtn.click();
+      setSuppressAutoExpand(true, 2500);
+      setTimeout(sanitizeZeroDollarLineEditors, 150);
+      return true;
+    }
+    return false;
+  }
+
+  function processPendingEditRows() {
+    if (processingPendingEditRow) return;
+    processingPendingEditRow = true;
+    try {
+      applyPendingCustomPriceToCart();
+      collapsePendingZeroEditRow();
+      syncSuppressAutoExpandCleanup();
+    } finally {
+      processingPendingEditRow = false;
+    }
+  }
+
+  // Add item to live Lightspeed cart via single-call window.merchantos.register.addMultipleUserItems bridge when available,
+  // falling back to #add_search_item_text + #registerItemSearch for Tile 5 retail SKUs or local HTML test harnesses.
   function addSkuToLightspeedRegister(code, label, customSku, count, priceDisplay) {
     const qtyCount = parseInt(count || 1, 10) || 1;
     const { input, searchBtn } = findRegisterSearchControls();
     const toast = document.getElementById("bici-qt-toast");
 
-    if (!input) {
-      if (toast) {
-        toast.style.display = "block";
-        toast.textContent = "Could not locate Lightspeed Item input box on this screen.";
+    const internalItemId = SYSTEM_ID_TO_ITEM_ID[code];
+    const registerSearchBtn = document.getElementById("registerItemSearch");
+    const hasMerchantosRegister = Boolean(
+      registerSearchBtn && (registerSearchBtn.getAttribute("onclick") || "").includes("merchantos.register")
+    );
+
+    if (
+      internalItemId &&
+      /^\d+$/.test(String(internalItemId)) &&
+      /^\d+$/.test(String(qtyCount)) &&
+      hasMerchantosRegister
+    ) {
+      const bridgeBtn = document.createElement("button");
+      bridgeBtn.type = "button";
+      bridgeBtn.style.display = "none";
+      bridgeBtn.setAttribute(
+        "onclick",
+        `window.merchantos.register.addMultipleUserItems('${internalItemId}','${qtyCount}'); return false;`
+      );
+      document.body.appendChild(bridgeBtn);
+      bridgeBtn.click();
+      bridgeBtn.remove();
+    } else {
+      if (!input) {
+        if (toast) {
+          toast.style.display = "block";
+          toast.textContent = "Could not locate Lightspeed Item input box on this screen.";
+        }
+        return;
       }
-      return;
+
+      let step = 0;
+      function triggerSingleAdd() {
+        input.focus();
+        input.value = code;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        if (searchBtn) {
+          searchBtn.click();
+        } else {
+          input.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true })
+          );
+        }
+        step++;
+        if (step < qtyCount) {
+          setTimeout(triggerSingleAdd, 650);
+        }
+      }
+      triggerSingleAdd();
     }
 
-    let step = 0;
-    function triggerSingleAdd() {
-      input.focus();
-      input.value = code;
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-      if (searchBtn) {
-        searchBtn.click();
-      } else {
-        input.dispatchEvent(
-          new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true })
-        );
-      }
-      step++;
-      if (step < qtyCount) {
-        setTimeout(triggerSingleAdd, 650);
-      }
+    if (pendingCustomPrice || pendingAutoCollapseZeroRow) {
+      setTimeout(processPendingEditRows, 50);
+      setTimeout(processPendingEditRows, 200);
     }
-    triggerSingleAdd();
-
-    if (priceDisplay) {
-      [200, 450, 800, 1300].forEach((delay) => {
-        setTimeout(applyPendingCustomPriceToCart, delay);
-      });
-    }
-
-    setTimeout(sanitizeZeroDollarLineEditors, 400);
-    setTimeout(sanitizeZeroDollarLineEditors, 1000);
+    setTimeout(sanitizeZeroDollarLineEditors, 200);
 
     if (toast) {
       toast.style.display = "block";
@@ -1396,6 +1523,7 @@
       }
       const priceStr = parsed.toFixed(2);
       const chosen = activePromptItem;
+      pendingAutoCollapseZeroRow = null;
       pendingCustomPrice = {
         code: chosen.code,
         lsMatch: chosen.lsMatch || "",
@@ -1403,6 +1531,7 @@
         priceStr,
         expiresAt: Date.now() + 8000
       };
+      setSuppressAutoExpand(true, 5000);
       activePromptItem = null;
       pendingFlipOpen = null;
       pendingFlipClose = null;
@@ -1484,6 +1613,11 @@
           else if (activeMenu === "diy") count = diyBlockMultiplier;
           else if (activeMenu === "bench") count = benchBlockMultiplier;
         }
+        if (activeMenu === "safety" || activeMenu === "bench") {
+          pendingCustomPrice = null;
+          pendingAutoCollapseZeroRow = { expiresAt: Date.now() + 5000 };
+          setSuppressAutoExpand(true, 5000);
+        }
         addSkuToLightspeedRegister(sku, label, customSku, count);
       });
     });
@@ -1504,9 +1638,12 @@
     renderPanel(root);
   }
 
-  // Wait for Lightspeed Register DOM to finish rendering and keep ZIP selector & legacy buttons synced
-  // Guard with requestAnimationFrame so DOM mutations inside our own callbacks never cause a re-entrant infinite loop!
+  // Wait for Lightspeed Register DOM to finish rendering and keep ZIP selector & legacy buttons synced.
+  // Run pending edit-row handling synchronously inside observer before paint so tr.edit_row never flashes open.
   const observer = new MutationObserver(() => {
+    if (pendingCustomPrice || pendingAutoCollapseZeroRow || (document.body && document.body.classList.contains("bici-suppress-auto-expand"))) {
+      processPendingEditRows();
+    }
     if (observerRafPending) return;
     observerRafPending = true;
     requestAnimationFrame(() => {
@@ -1527,7 +1664,7 @@
           initQuickTileOverlay();
         }
       } else {
-        applyPendingCustomPriceToCart();
+        processPendingEditRows();
         syncZipControlVisibility();
         syncLegacyButtonsVisibility();
         sanitizeZeroDollarLineEditors();
