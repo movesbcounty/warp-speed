@@ -103,6 +103,186 @@
   let pendingFlipOpen = null;
   let pendingFlipClose = null;
 
+  let manualTrackerInstalled = false;
+
+  const MAIN_WORLD_INLINE_EDIT_HOOK_JS = [
+    "(function(){",
+    "  var reg = window.merchantos && window.merchantos.register;",
+    "  if (!reg || typeof reg.inlineEditLine !== 'function') return;",
+    "  var rootEl = document.documentElement;",
+    "  if (reg.inlineEditLine.__biciWrapped) {",
+    "    rootEl.setAttribute('data-bici-inline-hooked', '1');",
+    "    return;",
+    "  }",
+    "  var origInlineEditLine = reg.inlineEditLine;",
+    "  var wrapped = function(type, id, lineId) {",
+    "    if (type !== 'transaction_line') {",
+    "      return origInlineEditLine.apply(this, arguments);",
+    "    }",
+    "    var manualTs = parseInt(rootEl.getAttribute('data-bici-manual-expand-ts') || '0', 10) || 0;",
+    "    var isManualClick = manualTs > 0 && (Date.now() - manualTs) < 900;",
+    "    if (isManualClick) {",
+    "      if (document.body) document.body.classList.remove('bici-suppress-auto-expand');",
+    "      return origInlineEditLine.apply(this, arguments);",
+    "    }",
+    "    var pendingPrice = rootEl.getAttribute('data-bici-pending-price');",
+    "    var rowKey = lineId || id;",
+    "    var rowEl = document.getElementById('line_' + rowKey + '_3') || document.getElementById('line_' + id + '_3');",
+    "    if (!pendingPrice) {",
+    "      if (rowEl) rowEl.style.display = '';",
+    "      if (document.body && !document.querySelector('tr.edit_row')) {",
+    "        document.body.classList.remove('bici-suppress-auto-expand');",
+    "      }",
+    "      rootEl.setAttribute('data-bici-zero-blocked-ts', String(Date.now()));",
+    "      return false;",
+    "    }",
+    "    if (rowEl) {",
+    "      rowEl.style.display = '';",
+    "      var table = rowEl.closest('table');",
+    "      var headerMap = [];",
+    "      if (table) {",
+    "        var headRow = table.querySelector('thead tr');",
+    "        if (headRow) {",
+    "          var rawThs = headRow.children;",
+    "          for (var h = 0; h < rawThs.length; h++) {",
+    "            var span = rawThs[h].colSpan || 1;",
+    "            var hTxt = (rawThs[h].textContent || '').toLowerCase();",
+    "            for (var s = 0; s < span; s++) headerMap.push(hTxt);",
+    "          }",
+    "        }",
+    "      }",
+    "      var cells = rowEl.querySelectorAll('td');",
+    "      var colIdx = 0;",
+    "      for (var i = 0; i < cells.length; i++) {",
+    "        var td = cells[i];",
+    "        var thText = headerMap[colIdx] || '';",
+    "        colIdx += (td.colSpan || 1);",
+    "        var tdIdent = ((td.className || '') + ' ' + (td.id || '') + ' ' + (td.getAttribute('data-automation') || '')).toLowerCase();",
+    "        var txt = (td.textContent || '').trim();",
+    "        var isDiscountOrTax = thText.indexOf('disc') !== -1 || thText.indexOf('tax') !== -1 || tdIdent.indexOf('disc') !== -1 || tdIdent.indexOf('tax') !== -1;",
+    "        var isDescCell = thText.indexOf('desc') !== -1 || !!td.querySelector('a[data-automation=\"saleLineItemDescriptionLink\"]');",
+    "        if (!isDiscountOrTax && !isDescCell && !td.querySelector('input, select, button') && /^\\$?0\\.00$/.test(txt)) {",
+    "          var targetNode = (td.children.length === 1 && (td.firstElementChild.textContent || '').trim() === txt) ? td.firstElementChild : td;",
+    "          targetNode.textContent = '$' + pendingPrice;",
+    "        }",
+    "      }",
+    "    }",
+    "    if (document.body) document.body.classList.add('bici-suppress-auto-expand');",
+    "    return origInlineEditLine.apply(this, arguments);",
+    "  };",
+    "  wrapped.__biciWrapped = true;",
+    "  reg.inlineEditLine = wrapped;",
+    "  rootEl.setAttribute('data-bici-inline-hooked', '1');",
+    "})();"
+  ].join("\n");
+
+  function setPendingCustomPrice(nextVal) {
+    pendingCustomPrice = nextVal || null;
+    if (document.documentElement && typeof document.documentElement.setAttribute === "function") {
+      if (pendingCustomPrice && pendingCustomPrice.priceStr) {
+        document.documentElement.setAttribute("data-bici-pending-price", pendingCustomPrice.priceStr);
+      } else {
+        document.documentElement.removeAttribute("data-bici-pending-price");
+      }
+    }
+  }
+
+  let mainWorldBridgeActive = false;
+
+  function runMainWorldBridge(jsCode) {
+    if (mainWorldBridgeActive || !document.body || typeof document.createElement !== "function") return false;
+    mainWorldBridgeActive = true;
+    const bridgeBtn = document.createElement("button");
+    try {
+      bridgeBtn.type = "button";
+      bridgeBtn.className = "bici-main-world-bridge";
+      bridgeBtn.style.display = "none";
+      bridgeBtn.setAttribute("onclick", jsCode);
+      document.body.appendChild(bridgeBtn);
+      bridgeBtn.click();
+    } finally {
+      bridgeBtn.remove();
+      mainWorldBridgeActive = false;
+    }
+    return true;
+  }
+
+  function ensureMainWorldInlineEditHook() {
+    runMainWorldBridge(MAIN_WORLD_INLINE_EDIT_HOOK_JS);
+  }
+
+  function revealUneditedCollapsedRows() {
+    if (typeof document.querySelectorAll !== "function") return;
+    document
+      .querySelectorAll('tr.popdisplay_line, tr[data-automation="saleLineItem"]')
+      .forEach((tr) => {
+        if (tr.style && tr.style.display === "none") {
+          const m = /^line_(.+)_3$/.exec(tr.id || "");
+          const editRow = m ? document.getElementById(`line_${m[1]}_edit`) : null;
+          if (!editRow) {
+            tr.style.display = "";
+          }
+        }
+      });
+  }
+
+  function isManualCartLineTriggerTarget(target) {
+    if (!target || typeof target.closest !== "function") return false;
+    if (target.closest(".bici-main-world-bridge")) return false;
+    if (target.closest("#bici-quick-tile-root")) return false;
+    if (target.closest("tr.edit_row")) return false;
+    if (
+      target.closest(
+        '[onclick*="inlineEditLine"], [data-automation="saleLineItemDescriptionLink"]'
+      )
+    ) {
+      return true;
+    }
+    const lineRow = target.closest('tr.popdisplay_line, tr[data-automation="saleLineItem"]');
+    if (lineRow && !target.closest("input, select")) return true;
+    return false;
+  }
+
+  function markManualCartExpandIntent() {
+    if (document.documentElement && typeof document.documentElement.setAttribute === "function") {
+      document.documentElement.setAttribute("data-bici-manual-expand-ts", String(Date.now()));
+    }
+    setPendingCustomPrice(null);
+    pendingAutoCollapseZeroRow = null;
+    setSuppressAutoExpand(false);
+  }
+
+  function installManualCartInteractionTracker() {
+    if (manualTrackerInstalled || typeof document.addEventListener !== "function") return;
+    manualTrackerInstalled = true;
+    const onPointerOrClick = (e) => {
+      if (e.target && typeof e.target.closest === "function" && e.target.closest(".bici-main-world-bridge")) {
+        return;
+      }
+      if (
+        document.documentElement &&
+        typeof document.documentElement.hasAttribute === "function" &&
+        !document.documentElement.hasAttribute("data-bici-inline-hooked")
+      ) {
+        ensureMainWorldInlineEditHook();
+      }
+      if (isManualCartLineTriggerTarget(e.target)) {
+        markManualCartExpandIntent();
+      }
+    };
+    document.addEventListener("mousedown", onPointerOrClick, true);
+    document.addEventListener("click", onPointerOrClick, true);
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if ((e.key === "Enter" || e.key === " ") && isManualCartLineTriggerTarget(e.target)) {
+          markManualCartExpandIntent();
+        }
+      },
+      true
+    );
+  }
+
   function setSuppressAutoExpand(enabled, ttlMs = 4500) {
     if (suppressTimerId) {
       clearTimeout(suppressTimerId);
@@ -119,6 +299,7 @@
       if (document.body) {
         document.body.classList.remove("bici-suppress-auto-expand");
       }
+      revealUneditedCollapsedRows();
     }
   }
 
@@ -126,7 +307,7 @@
     if (!document.body || !document.body.classList.contains("bici-suppress-auto-expand")) return;
     const now = Date.now();
     if (pendingCustomPrice && now > pendingCustomPrice.expiresAt) {
-      pendingCustomPrice = null;
+      setPendingCustomPrice(null);
     }
     if (pendingAutoCollapseZeroRow && now > pendingAutoCollapseZeroRow.expiresAt) {
       pendingAutoCollapseZeroRow = null;
@@ -457,12 +638,27 @@
             descLink.addEventListener(
               "click",
               (e) => {
-                // Any explicit cashier click on a cart line immediately lifts auto-expand suppression
-                pendingCustomPrice = null;
-                pendingAutoCollapseZeroRow = null;
-                setSuppressAutoExpand(false);
-                // Check if this row (or its expander sibling row) currently has visible edit inputs (other than the collapsed Qty spinbutton)
                 const nextRow = row.nextElementSibling;
+                const nextIsHiddenEditRow = Boolean(
+                  nextRow &&
+                    nextRow.classList.contains("edit_row") &&
+                    window.getComputedStyle(nextRow).display === "none"
+                );
+                // Any explicit cashier click on a cart line immediately lifts auto-expand suppression
+                if (isManualCartLineTriggerTarget(descLink)) {
+                  markManualCartExpandIntent();
+                } else {
+                  setPendingCustomPrice(null);
+                  pendingAutoCollapseZeroRow = null;
+                  setSuppressAutoExpand(false);
+                }
+                if (
+                  nextIsHiddenEditRow &&
+                  (row.classList.contains("popdisplay_line") || row.getAttribute("data-automation") === "saleLineItem")
+                ) {
+                  return;
+                }
+                // Check if this row (or its expander sibling row) currently has visible edit inputs (other than the collapsed Qty spinbutton)
                 const searchScope =
                   nextRow && (nextRow.innerText || "").toLowerCase().includes("employee") ? nextRow : row;
                 const saveBtn = findCartRowSaveButton(searchScope);
@@ -762,7 +958,7 @@
   function applyPendingCustomPriceToCart() {
     if (!pendingCustomPrice) return false;
     if (Date.now() > pendingCustomPrice.expiresAt) {
-      pendingCustomPrice = null;
+      setPendingCustomPrice(null);
       return false;
     }
 
@@ -772,7 +968,7 @@
     const tryPopulatePriceInput = (priceInput, containerScope) => {
       if (!priceInput) return false;
       const targetPrice = pendingCustomPrice.priceStr;
-      pendingCustomPrice = null;
+      setPendingCustomPrice(null);
       setNativeInputValue(priceInput, targetPrice);
       const saveBtn =
         (containerScope && containerScope.querySelector('button[onclick*="submitInlineEditLine"]')) ||
@@ -902,6 +1098,12 @@
     processingPendingEditRow = true;
     try {
       applyPendingCustomPriceToCart();
+      if (pendingAutoCollapseZeroRow && document.documentElement && typeof document.documentElement.getAttribute === "function") {
+        const blockedTs = parseInt(document.documentElement.getAttribute("data-bici-zero-blocked-ts") || "0", 10) || 0;
+        if (blockedTs >= pendingAutoCollapseZeroRow.startedAt && !document.querySelector("tr.edit_row")) {
+          pendingAutoCollapseZeroRow = null;
+        }
+      }
       collapsePendingZeroEditRow();
       syncSuppressAutoExpandCleanup();
     } finally {
@@ -916,6 +1118,8 @@
     const { input, searchBtn } = findRegisterSearchControls();
     const toast = document.getElementById("bici-qt-toast");
 
+    ensureMainWorldInlineEditHook();
+
     const internalItemId = SYSTEM_ID_TO_ITEM_ID[code];
     const registerSearchBtn = document.getElementById("registerItemSearch");
     const hasMerchantosRegister = Boolean(
@@ -928,16 +1132,9 @@
       /^\d+$/.test(String(qtyCount)) &&
       hasMerchantosRegister
     ) {
-      const bridgeBtn = document.createElement("button");
-      bridgeBtn.type = "button";
-      bridgeBtn.style.display = "none";
-      bridgeBtn.setAttribute(
-        "onclick",
+      runMainWorldBridge(
         `window.merchantos.register.addMultipleUserItems('${internalItemId}','${qtyCount}'); return false;`
       );
-      document.body.appendChild(bridgeBtn);
-      bridgeBtn.click();
-      bridgeBtn.remove();
     } else {
       if (!input) {
         if (toast) {
@@ -1524,13 +1721,13 @@
       const priceStr = parsed.toFixed(2);
       const chosen = activePromptItem;
       pendingAutoCollapseZeroRow = null;
-      pendingCustomPrice = {
+      setPendingCustomPrice({
         code: chosen.code,
         lsMatch: chosen.lsMatch || "",
         label: chosen.name,
         priceStr,
         expiresAt: Date.now() + 8000
-      };
+      });
       setSuppressAutoExpand(true, 5000);
       activePromptItem = null;
       pendingFlipOpen = null;
@@ -1614,8 +1811,9 @@
           else if (activeMenu === "bench") count = benchBlockMultiplier;
         }
         if (activeMenu === "safety" || activeMenu === "bench") {
-          pendingCustomPrice = null;
-          pendingAutoCollapseZeroRow = { expiresAt: Date.now() + 5000 };
+          setPendingCustomPrice(null);
+          const now = Date.now();
+          pendingAutoCollapseZeroRow = { startedAt: now, expiresAt: now + 5000 };
           setSuppressAutoExpand(true, 5000);
         }
         addSkuToLightspeedRegister(sku, label, customSku, count);
@@ -1636,6 +1834,8 @@
     root.id = "bici-quick-tile-root";
     navBar.parentElement.insertBefore(root, navBar);
     renderPanel(root);
+    installManualCartInteractionTracker();
+    ensureMainWorldInlineEditHook();
   }
 
   // Wait for Lightspeed Register DOM to finish rendering and keep ZIP selector & legacy buttons synced.
@@ -1673,6 +1873,8 @@
     });
   });
 
+  installManualCartInteractionTracker();
+  ensureMainWorldInlineEditHook();
   observer.observe(document.documentElement, { childList: true, subtree: true });
   initQuickTileOverlay();
 })();

@@ -11,10 +11,15 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   display: none !important;
 }
 
-/* Keep auto-expanded Lightspeed line editors invisible while Quick-Tile/Warp-Speed fills price or auto-collapses $0 rows */
+/* Keep auto-expanded Lightspeed line editors invisible and keep collapsed cart rows visible while Warp-Speed saves price */
 body.bici-suppress-auto-expand tr.edit_row,
 body.bici-suppress-auto-expand td.line-edit {
   display: none !important;
+}
+
+body.bici-suppress-auto-expand tr.popdisplay_line,
+body.bici-suppress-auto-expand tr[data-automation="saleLineItem"] {
+  display: table-row !important;
 }
 
 .bici-time-calc-badge {
