@@ -104,6 +104,42 @@
   let pendingFlipClose = null;
 
   let manualTrackerInstalled = false;
+  let cachedEmployeeId = "";
+  let employeeIdFetchStarted = false;
+
+  function resolveSessionEmployeeId() {
+    if (cachedEmployeeId) return cachedEmployeeId;
+    if (typeof document.querySelector === "function") {
+      const domEmpSelect = document.querySelector('select[name="employee_id"]');
+      if (domEmpSelect && domEmpSelect.value) {
+        cachedEmployeeId = String(domEmpSelect.value).trim();
+        return cachedEmployeeId;
+      }
+    }
+    return "";
+  }
+
+  function preloadSessionEmployeeId() {
+    if (employeeIdFetchStarted) return;
+    if (
+      typeof fetch !== "function" ||
+      typeof window === "undefined" ||
+      !window.location ||
+      !/^https?:$/.test(window.location.protocol)
+    ) {
+      return;
+    }
+    employeeIdFetchStarted = true;
+    fetch("/API/Session.json", { credentials: "same-origin" })
+      .then((res) => (res && res.ok ? res.json() : null))
+      .then((data) => {
+        const empId = data && (data.employeeID || (data.Employee && data.Employee.employeeID));
+        if (empId) {
+          cachedEmployeeId = String(empId).trim();
+        }
+      })
+      .catch(() => {});
+  }
 
   const MAIN_WORLD_INLINE_EDIT_HOOK_JS = [
     "(function(){",
@@ -167,6 +203,7 @@
     "        }",
     "      }",
     "    }",
+    "    rootEl.setAttribute('data-bici-inline-edit-in-flight', '1');",
     "    if (document.body) document.body.classList.add('bici-suppress-auto-expand');",
     "    return origInlineEditLine.apply(this, arguments);",
     "  };",
@@ -179,6 +216,7 @@
   function setPendingCustomPrice(nextVal) {
     pendingCustomPrice = nextVal || null;
     if (document.documentElement && typeof document.documentElement.setAttribute === "function") {
+      document.documentElement.removeAttribute("data-bici-inline-edit-in-flight");
       if (pendingCustomPrice && pendingCustomPrice.priceStr) {
         document.documentElement.setAttribute("data-bici-pending-price", pendingCustomPrice.priceStr);
       } else {
@@ -955,6 +993,81 @@
     );
   }
 
+  function createHiddenInput(type, name, className, val, extra) {
+    const el = document.createElement("input");
+    el.type = type;
+    el.name = name;
+    el.className = className;
+    if (extra && extra.id) el.id = extra.id;
+    if (type === "checkbox") {
+      el.checked = Boolean(extra && extra.checked);
+      el.defaultChecked = el.checked;
+    } else {
+      el.value = val;
+    }
+    return el;
+  }
+
+  function updateCollapsedRowCellsOptimistically(row, targetPrice) {
+    if (!row) return;
+    row.style.display = "";
+    const directCells = row.querySelectorAll("td.popdisplay_price, td.popdisplay_subtotal");
+    if (directCells.length > 0) {
+      directCells.forEach((td) => {
+        if (/^\$?0\.00$/.test((td.textContent || "").trim())) {
+          td.textContent = "$" + targetPrice;
+        }
+      });
+      return;
+    }
+    const table = row.closest("table");
+    const headerMap = [];
+    if (table) {
+      const headRow = table.querySelector("thead tr");
+      if (headRow) {
+        Array.from(headRow.children).forEach((th) => {
+          const span = th.colSpan || 1;
+          const hTxt = (th.textContent || "").toLowerCase();
+          for (let s = 0; s < span; s++) headerMap.push(hTxt);
+        });
+      }
+    }
+    const cells = row.querySelectorAll("td");
+    let colIdx = 0;
+    cells.forEach((td) => {
+      const thText = headerMap[colIdx] || "";
+      colIdx += td.colSpan || 1;
+      const tdIdent = (
+        (td.className || "") +
+        " " +
+        (td.id || "") +
+        " " +
+        (td.getAttribute("data-automation") || "")
+      ).toLowerCase();
+      const txt = (td.textContent || "").trim();
+      const isDiscountOrTax =
+        thText.includes("disc") ||
+        thText.includes("tax") ||
+        tdIdent.includes("disc") ||
+        tdIdent.includes("tax");
+      const isDescCell =
+        thText.includes("desc") ||
+        Boolean(td.querySelector('a[data-automation="saleLineItemDescriptionLink"]'));
+      if (
+        !isDiscountOrTax &&
+        !isDescCell &&
+        !td.querySelector("input, select, button") &&
+        /^\$?0\.00$/.test(txt)
+      ) {
+        const targetNode =
+          td.children.length === 1 && (td.firstElementChild.textContent || "").trim() === txt
+            ? td.firstElementChild
+            : td;
+        targetNode.textContent = "$" + targetPrice;
+      }
+    });
+  }
+
   function applyPendingCustomPriceToCart() {
     if (!pendingCustomPrice) return false;
     if (Date.now() > pendingCustomPrice.expiresAt) {
@@ -995,6 +1108,105 @@
       );
       if (priceInput && isZeroOrEmptyPriceInput(priceInput)) {
         return tryPopulatePriceInput(priceInput, editRow);
+      }
+    }
+
+    // 0B. Direct collapsed-row price save when addMultipleUserItems inserts <tr id="line_<lineID>_3" class="popdisplay_line">
+    //     at $0.00 without calling inlineEditLine or opening tr.edit_row.
+    const inlineEditInFlight =
+      document.documentElement &&
+      typeof document.documentElement.hasAttribute === "function" &&
+      document.documentElement.hasAttribute("data-bici-inline-edit-in-flight");
+    if (!inlineEditInFlight && editRows.length === 0) {
+      const knownSet = new Set(
+        Array.isArray(pendingCustomPrice.knownRowIds) ? pendingCustomPrice.knownRowIds : []
+      );
+      const pendingItemId = pendingCustomPrice.itemId || "";
+      const collapsedRows = Array.from(
+        document.querySelectorAll('tr.popdisplay_line, tr[id^="line_"][id$="_3"]')
+      );
+      for (let i = collapsedRows.length - 1; i >= 0; i--) {
+        const row = collapsedRows[i];
+        if (row.dataset && row.dataset.biciDirectPriceSaved === "1") continue;
+        const idMatch = /^line_(\d+)_3$/.exec(row.id || "");
+        if (!idMatch) continue;
+        const lineId = idMatch[1];
+        const rowText = (row.innerText || row.textContent || "").toLowerCase();
+        const itemCell = row.querySelector('[class*="sale-line-item-description-"]');
+        const domItemMatch = itemCell
+          ? /sale-line-item-description-(\d+)/.exec(itemCell.className || "")
+          : null;
+        const resolvedItemId = pendingItemId || (domItemMatch ? domItemMatch[1] : "");
+        const hasItemClass = Boolean(
+          pendingItemId && row.querySelector(`.sale-line-item-description-${pendingItemId}`)
+        );
+        const matchesDesc = Boolean((matchKey && rowText.includes(matchKey)) || hasItemClass);
+        const priceCell = row.querySelector("td.popdisplay_price");
+        const hasZeroPrice = priceCell
+          ? /^\$?0\.00$/.test((priceCell.textContent || "").trim())
+          : rowText.includes("$0.00");
+        const isNewRow = !knownSet.has(row.id);
+        if (!isNewRow && !(matchesDesc && hasZeroPrice)) continue;
+        if (isNewRow && !hasZeroPrice && !matchesDesc) continue;
+
+        const targetPrice = pendingCustomPrice.priceStr;
+        const isTaxable = Boolean(pendingCustomPrice.isTaxable);
+        const taxClassId = pendingCustomPrice.taxClassId || "1";
+        const qtyInput = row.querySelector(
+          'input[id^="transaction_line_qout_"], input[data-automation="saleLineItemQuantity"]'
+        );
+        const qtyVal = qtyInput && qtyInput.value ? String(qtyInput.value).trim() : "1";
+
+        updateCollapsedRowCellsOptimistically(row, targetPrice);
+        row.dataset.biciDirectPriceSaved = "1";
+        setPendingCustomPrice(null);
+
+        const existingBox = document.getElementById(`bici-direct-save-${lineId}`);
+        if (existingBox) existingBox.remove();
+
+        const directBox = document.createElement("div");
+        directBox.id = `bici-direct-save-${lineId}`;
+        directBox.style.cssText = "display:none !important;";
+
+        const lineClass = `transaction_line_${lineId}`;
+        directBox.appendChild(createHiddenInput("text", "edit_item_note", lineClass, ""));
+        directBox.appendChild(createHiddenInput("text", "edit_item_quantity", lineClass, qtyVal));
+        directBox.appendChild(
+          createHiddenInput("text", "edit_item_price", `${lineClass} money`, targetPrice, {
+            id: `edit_item_price_${lineId}`
+          })
+        );
+        directBox.appendChild(createHiddenInput("text", "edit_item_class", lineClass, taxClassId));
+        directBox.appendChild(createHiddenInput("text", "edit_item_discount", lineClass, "0"));
+        directBox.appendChild(
+          createHiddenInput("checkbox", "edit_item_tax", lineClass, "on", { checked: isTaxable })
+        );
+
+        const empId = resolveSessionEmployeeId();
+        if (empId) {
+          directBox.appendChild(createHiddenInput("text", "employee_id", lineClass, empId));
+        }
+
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.id = `bici-direct-save-btn-${lineId}`;
+        saveBtn.textContent = "Save";
+        directBox.appendChild(saveBtn);
+
+        if (document.body) {
+          document.body.appendChild(directBox);
+          const safeItemId = /^\d+$/.test(String(resolvedItemId || "")) ? String(resolvedItemId) : "";
+          runMainWorldBridge(
+            `if (window.merchantos && window.merchantos.register && typeof window.merchantos.register.submitInlineEditLine === 'function') { window.merchantos.register.submitInlineEditLine(document.getElementById('bici-direct-save-btn-${lineId}') || document.getElementById('bici-direct-save-${lineId}'),'transaction_line',${lineId},${lineId},'${safeItemId}'); } return false;`
+          );
+          setTimeout(() => {
+            if (directBox.parentNode) directBox.remove();
+          }, 1500);
+        }
+
+        setSuppressAutoExpand(false);
+        setTimeout(sanitizeZeroDollarLineEditors, 250);
+        return true;
       }
     }
 
@@ -1720,12 +1932,20 @@
       }
       const priceStr = parsed.toFixed(2);
       const chosen = activePromptItem;
+      const knownRowIds = Array.from(
+        document.querySelectorAll('tr.popdisplay_line, tr[id^="line_"][id$="_3"]')
+      ).map((r) => r.id);
+      if (!cachedEmployeeId) preloadSessionEmployeeId();
       pendingAutoCollapseZeroRow = null;
       setPendingCustomPrice({
         code: chosen.code,
+        itemId: SYSTEM_ID_TO_ITEM_ID[chosen.code] || "",
         lsMatch: chosen.lsMatch || "",
         label: chosen.name,
+        isTaxable: chosen.tax === "Taxable",
+        taxClassId: chosen.code === "210000008199" ? "4" : "1",
         priceStr,
+        knownRowIds,
         expiresAt: Date.now() + 8000
       });
       setSuppressAutoExpand(true, 5000);
@@ -1754,6 +1974,12 @@
         if (errEl) errEl.style.display = "none";
       });
       customPriceInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.stopPropagation();
+          submitPromptPrice(customPriceInput.value);
+          return;
+        }
         if (e.key === "Escape") {
           e.preventDefault();
           activePromptItem = null;
@@ -1834,6 +2060,7 @@
     root.id = "bici-quick-tile-root";
     navBar.parentElement.insertBefore(root, navBar);
     renderPanel(root);
+    preloadSessionEmployeeId();
     installManualCartInteractionTracker();
     ensureMainWorldInlineEditHook();
   }
