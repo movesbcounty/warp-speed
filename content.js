@@ -13,7 +13,7 @@
   // created and verified on Nov 17, 2026 (210000008162 through 210000008183 + top existing retail SKUs).
   const SUBMENUS = {
     labor: {
-      title: "Service & Repair Labor (10-Min Blocks: $60/hr Acoustic · $90/hr E-Bike — No Tax)",
+      title: "Service & Repair Labor (No Tax)",
       theme: "bici-theme-blue",
       items: [
         { name: "Acoustic Bike Labor — 10 Min ($60/hr)", baseName: "Acoustic Bike Labor", rateSuffix: "($60/hr)", unitPrice: 10, price: "$10.00", tax: "No Tax", code: "210000008163", sku: "SVC-ACOUSTIC-10M", timed: true },
@@ -23,7 +23,7 @@
       ]
     },
     diy: {
-      title: "DIY Stand Time (30-Min Blocks @ $10/hr) & Donations (No Tax)",
+      title: "DIY Stand Time & Donations (No Tax)",
       theme: "bici-theme-green",
       items: [
         { name: "DIY Stand Time — 30 Min ($10/hr)", baseName: "DIY Stand Time", rateSuffix: "($10/hr)", unitPrice: 5, price: "$5.00", tax: "No Tax", code: "210000008168", sku: "DIY-STAND-30M", timed: true },
@@ -65,7 +65,7 @@
       ]
     },
     safety: {
-      title: "Free Community Safety Gear Distribution ($0.00 — No Tax)",
+      title: "Free Community Safety Gear Distribution (No Tax)",
       theme: "bici-theme-teal",
       items: [
         { name: "Free Safety Light Set (Community Dist.)", price: "$0.00", tax: "No Tax", code: "210000008177", sku: "DIST-SAFETY-LIGHTS" },
@@ -73,7 +73,7 @@
       ]
     },
     bench: {
-      title: "Internal Bench & Fleet Work Log ($0.00 — 10-Min Blocks — No Tax)",
+      title: "Internal Bench & Fleet Work Log (No Tax)",
       theme: "bici-theme-slate",
       items: [
         { name: "Floor Bike Refurbishment (10m Block)", baseName: "Floor Bike Refurbishment", unitPrice: 0, price: "$0.00", tax: "No Tax", code: "210000008179", sku: "BENCH-FLOOR-REFURB-10M", timed: true },
@@ -1097,31 +1097,24 @@
         <div class="bici-qt-grid-home">
           <button type="button" class="bici-qt-tile bici-theme-blue" data-menu="labor">
             <div class="bici-qt-tile-title">Service &amp; Repair Labor</div>
-            <div class="bici-qt-tile-desc">10-Min Blocks: Acoustic ($10 = $60/hr) &amp; E-Bike/Cargo ($15 = $90/hr) + Flat Fix</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-green" data-menu="diy">
             <div class="bici-qt-tile-title">DIY Stand Time &amp; Donations</div>
-            <div class="bici-qt-tile-desc">30-Min Stand Time Blocks ($5 = $10/hr) &amp; Cash Donations</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-amber" data-menu="bikes">
             <div class="bici-qt-tile-title">Used &amp; Refurbished Bikes</div>
-            <div class="bici-qt-tile-desc">Adult Refurbished, Youth Refurbished &amp; As-Is Project Bikes</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-purple" data-menu="usedParts">
             <div class="bici-qt-tile-title">Used Parts</div>
-            <div class="bici-qt-tile-desc">Wheels/Tires, Drivetrain/Brakes, Cockpit/Seating, Frames/Forks &amp; Small Bin</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-indigo" data-menu="newParts">
             <div class="bici-qt-tile-title">Quick New Parts</div>
-            <div class="bici-qt-tile-desc">Top Unboxed Counter Staples: Tubes, Patch Kits, U-Locks, Retail Lights &amp; Cables</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-teal" data-menu="safety">
             <div class="bici-qt-tile-title">Community Safety Gear</div>
-            <div class="bici-qt-tile-desc">Free Safety Helmet &amp; Light Set Distribution</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-slate" data-menu="bench">
             <div class="bici-qt-tile-title">Bench &amp; Fleet Work Log</div>
-            <div class="bici-qt-tile-desc">10-Min Blocks: Floor Bike Refurbishment, Edu Fleets (South/North/SYV), CWA Trishaws &amp; Bike Valet</div>
           </button>
         </div>
       `;

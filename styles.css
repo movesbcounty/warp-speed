@@ -342,7 +342,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
   gap: 6px;
   padding: 13px 14px;
   border-radius: 10px;
@@ -351,7 +351,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   text-align: left;
   transform-origin: top left;
   transition: transform 0.1s ease, box-shadow 0.15s ease;
-  min-height: 76px;
+  min-height: 54px;
 }
 
 .bici-qt-tile:hover {
