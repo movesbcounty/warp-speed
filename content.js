@@ -86,18 +86,48 @@
     }
   };
 
+  const DEFAULT_LABOR_MULT = 1; // 10 Min ($10.00 Acoustic / $15.00 E-Bike)
+  const DEFAULT_DIY_MULT = 2;   // 1 Hour ($10.00 = 2 x 30m blocks)
+  const DEFAULT_BENCH_MULT = 6; // 1 Hour (6 x 10m blocks)
+
   let activeMenu = null;
   let activePromptItem = null;
   let pendingCustomPrice = null;
   let isCollapsed = false;
-  let laborBlockMultiplier = 1;
-  let diyBlockMultiplier = 1;
-  let benchBlockMultiplier = 1;
+  let laborBlockMultiplier = DEFAULT_LABOR_MULT;
+  let diyBlockMultiplier = DEFAULT_DIY_MULT;
+  let benchBlockMultiplier = DEFAULT_BENCH_MULT;
   let autoDiscountInFlight = false;
   let lastAutoDiscountSig = "";
   let observerRafPending = false;
   let pendingFlipOpen = null;
   let pendingFlipClose = null;
+  let toastTimerId = null;
+
+  function resetDurationMultipliers() {
+    laborBlockMultiplier = DEFAULT_LABOR_MULT;
+    diyBlockMultiplier = DEFAULT_DIY_MULT;
+    benchBlockMultiplier = DEFAULT_BENCH_MULT;
+  }
+
+  function showHeaderToast(msg, durationMs = 3500) {
+    if (toastTimerId) {
+      clearTimeout(toastTimerId);
+      toastTimerId = null;
+    }
+    const toast = document.getElementById("bici-qt-toast");
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.title = msg;
+    toast.style.display = "inline-flex";
+    toastTimerId = setTimeout(() => {
+      toastTimerId = null;
+      const currentToast = document.getElementById("bici-qt-toast");
+      if (currentToast) {
+        currentToast.style.display = "none";
+      }
+    }, durationMs);
+  }
 
   function runMainWorldBridge(jsCode) {
     if (!document.body || typeof document.createElement !== "function") return false;
@@ -834,7 +864,6 @@
   function addSkuToLightspeedRegister(code, label, customSku, count, priceDisplay) {
     const qtyCount = parseInt(count || 1, 10) || 1;
     const { input, searchBtn } = findRegisterSearchControls();
-    const toast = document.getElementById("bici-qt-toast");
 
     const internalItemId = SYSTEM_ID_TO_ITEM_ID[code];
     const registerSearchBtn = document.getElementById("registerItemSearch");
@@ -854,10 +883,7 @@
       );
     } else {
       if (!input) {
-        if (toast) {
-          toast.style.display = "block";
-          toast.textContent = "Could not locate Lightspeed Item input box on this screen.";
-        }
+        showHeaderToast("Could not locate Lightspeed Item input box on this screen.");
         return;
       }
 
@@ -888,17 +914,6 @@
       });
     }
     setTimeout(sanitizeZeroDollarLineEditors, 200);
-
-    if (toast) {
-      toast.style.display = "block";
-      const unitMins = activeMenu === "diy" ? 30 : 10;
-      const qtyMsg = qtyCount > 1 ? ` (Qty ${qtyCount} = ${qtyCount * unitMins} mins)` : "";
-      const priceMsg = priceDisplay ? ` @ $${priceDisplay}` : "";
-      toast.textContent = `Added "${label}"${priceMsg}${qtyMsg} (System ID ${code} · ${customSku}) to Register.`;
-      setTimeout(() => {
-        toast.style.display = "none";
-      }, 3500);
-    }
   }
 
   // Locate Lightspeed Register's Customer search box and Search button
@@ -927,22 +942,16 @@
   // Attach Walk-In ZIP Customer Profile to the current sale (if No Customer Selected)
   function attachZipCustomerToSale(rawZip) {
     const zip = (rawZip || "").trim().replace(/[^0-9]/g, "");
-    const toast = document.getElementById("bici-qt-toast");
     if (zip.length !== 5) {
-      if (toast) {
-        toast.style.display = "block";
-        toast.textContent = "Please enter a 5-digit ZIP code (e.g., 93101, 93109, or 93454).";
-      }
+      showHeaderToast("Please enter a 5-digit ZIP code (e.g., 93101, 93109, or 93454).");
       return;
     }
 
     const { input, searchBtn } = findCustomerSearchControls();
     if (!input) {
-      if (toast) {
-        toast.style.display = "block";
-        toast.textContent =
-          "A customer is already attached to this sale (click 'Remove' next to the customer name first if you want to change it).";
-      }
+      showHeaderToast(
+        "A customer is already attached to this sale (click 'Remove' next to the customer name first if you want to change it)."
+      );
       return;
     }
 
@@ -960,13 +969,7 @@
       );
     }
 
-    if (toast) {
-      toast.style.display = "block";
-      toast.textContent = `Attached anonymous demographic profile "Walk-In, ZIP ${zip}" to this sale.`;
-      setTimeout(() => {
-        toast.style.display = "none";
-      }, 4000);
-    }
+    showHeaderToast(`Attached anonymous demographic profile "Walk-In, ZIP ${zip}" to this sale.`, 4000);
   }
 
   // Sync visibility of the Anonymous Customer ZIP dropdown based on whether a customer is already selected
@@ -1328,6 +1331,7 @@
             ${isCollapsed ? '<div class="bici-qt-subtitle">Collapsed — Standard Lightspeed View Active (Click bar to expand)</div>' : ""}
           </div>
         </div>
+        <div class="bici-qt-status-toast" id="bici-qt-toast"></div>
         <div class="bici-qt-controls">
           <div class="bici-qt-zip-group" title="Select Anonymous Customer ZIP to attach the matching Walk-In, ZIP 93xxx demographic profile" style="${isCollapsed ? "display:none;" : ""}">
             <label for="bici-qt-zip">Anonymous customer ZIP:</label>
@@ -1352,7 +1356,6 @@
         </div>
       </div>
       ${bodyHtml}
-      <div class="bici-qt-status-toast" id="bici-qt-toast"></div>
     `;
 
     // Wire events
@@ -1549,6 +1552,7 @@
         pendingFlipOpen = { menu: menuKey, rect: tile.getBoundingClientRect() };
         pendingFlipClose = null;
         activePromptItem = null;
+        resetDurationMultipliers();
         activeMenu = menuKey;
         renderPanel(container);
       });
@@ -1579,6 +1583,12 @@
         }
         pendingCustomPrice = null;
         addSkuToLightspeedRegister(sku, label, customSku, count);
+        if (isTimed) {
+          resetDurationMultipliers();
+          pendingFlipOpen = null;
+          pendingFlipClose = null;
+          renderPanel(container);
+        }
       });
     });
 

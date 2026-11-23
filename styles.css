@@ -620,13 +620,21 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
 }
 
 .bici-qt-status-toast {
-  margin-top: 8px;
-  padding: 6px 10px;
+  display: none;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0 8px;
+  padding: 3px 10px;
   border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  max-width: 460px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: #ecfdf5;
   border: 1px solid #6ee7b7;
   color: #065f46;
-  display: none;
 }
