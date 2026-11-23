@@ -1028,8 +1028,13 @@
         }
       }
     } else if (closeInfo && closeInfo.rect && closeInfo.rect.width > 0) {
-      const allTiles = Array.from(container.querySelectorAll(".bici-qt-tile"));
-      const targetTile = closeInfo.menu
+      const isPromptClose = Boolean(closeInfo.sku);
+      const allTiles = Array.from(
+        container.querySelectorAll(isPromptClose ? ".bici-qt-item-btn" : ".bici-qt-tile")
+      );
+      const targetTile = isPromptClose
+        ? allTiles.find((el) => el.getAttribute("data-sku") === closeInfo.sku) || null
+        : closeInfo.menu
         ? container.querySelector(`.bici-qt-tile[data-menu="${closeInfo.menu}"]`)
         : null;
       if (targetTile && typeof targetTile.animate === "function") {
@@ -1405,14 +1410,22 @@
       });
     }
 
+    const closeActivePromptToSubmenu = () => {
+      const subpane = container.querySelector(".bici-qt-subpane");
+      pendingFlipClose =
+        subpane && activePromptItem
+          ? { sku: activePromptItem.code, rect: subpane.getBoundingClientRect() }
+          : null;
+      pendingFlipOpen = null;
+      activePromptItem = null;
+      renderPanel(container);
+    };
+
     const backBtn = container.querySelector("#bici-qt-back-btn");
     if (backBtn) {
       backBtn.addEventListener("click", () => {
         if (activePromptItem) {
-          activePromptItem = null;
-          pendingFlipOpen = null;
-          pendingFlipClose = null;
-          renderPanel(container);
+          closeActivePromptToSubmenu();
           return;
         }
         const subpane = container.querySelector(".bici-qt-subpane");
@@ -1445,10 +1458,7 @@
         priceStr,
         expiresAt: Date.now() + 8000
       };
-      activePromptItem = null;
-      pendingFlipOpen = null;
-      pendingFlipClose = null;
-      renderPanel(container);
+      closeActivePromptToSubmenu();
       addSkuToLightspeedRegister(chosen.code, chosen.name, chosen.sku, 1, priceStr);
     };
 
@@ -1466,6 +1476,18 @@
         submitPromptPrice(customPriceInput.value);
       });
       customPriceInput.addEventListener("input", () => {
+        const raw = customPriceInput.value || "";
+        let sanitized = raw.replace(/[^0-9.]/g, "");
+        const firstDot = sanitized.indexOf(".");
+        if (firstDot !== -1) {
+          sanitized =
+            sanitized.slice(0, firstDot) +
+            "." +
+            sanitized.slice(firstDot + 1).replace(/\./g, "").slice(0, 2);
+        }
+        if (sanitized !== raw) {
+          customPriceInput.value = sanitized;
+        }
         const errEl = container.querySelector("#bici-qt-price-error");
         if (errEl) errEl.style.display = "none";
       });
@@ -1478,10 +1500,33 @@
         }
         if (e.key === "Escape") {
           e.preventDefault();
-          activePromptItem = null;
-          pendingFlipOpen = null;
-          pendingFlipClose = null;
-          renderPanel(container);
+          closeActivePromptToSubmenu();
+          return;
+        }
+        if (e.metaKey || e.ctrlKey || e.altKey || !e.key || e.key.length > 1) {
+          return;
+        }
+        if (!/^[0-9.]$/.test(e.key)) {
+          e.preventDefault();
+          return;
+        }
+        const val = customPriceInput.value || "";
+        const start =
+          typeof customPriceInput.selectionStart === "number"
+            ? customPriceInput.selectionStart
+            : val.length;
+        const end =
+          typeof customPriceInput.selectionEnd === "number"
+            ? customPriceInput.selectionEnd
+            : val.length;
+        const nextVal = val.slice(0, start) + e.key + val.slice(end);
+        if ((nextVal.match(/\./g) || []).length > 1) {
+          e.preventDefault();
+          return;
+        }
+        const dotIdx = nextVal.indexOf(".");
+        if (dotIdx !== -1 && nextVal.length - dotIdx - 1 > 2) {
+          e.preventDefault();
         }
       });
       requestAnimationFrame(() => customPriceInput.focus());
@@ -1518,9 +1563,9 @@
         if (isPrompt && activeMenu && SUBMENUS[activeMenu]) {
           const itemObj = SUBMENUS[activeMenu].items.find((it) => it.code === sku);
           if (itemObj) {
-            activePromptItem = itemObj;
-            pendingFlipOpen = null;
+            pendingFlipOpen = { sku: sku, rect: btn.getBoundingClientRect() };
             pendingFlipClose = null;
+            activePromptItem = itemObj;
             renderPanel(container);
             return;
           }
