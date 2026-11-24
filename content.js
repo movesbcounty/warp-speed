@@ -90,8 +90,37 @@
   const DEFAULT_DIY_MULT = 2;   // 1 Hour ($10.00 = 2 x 30m blocks)
   const DEFAULT_BENCH_MULT = 6; // 1 Hour (6 x 10m blocks)
 
+  const SOUTH_COUNTY_ZIPS = [
+    { zip: "93101", label: "SB Downtown / East / West" },
+    { zip: "93103", label: "SB Eastside / Riviera" },
+    { zip: "93105", label: "SB Midtown / San Roque" },
+    { zip: "93108", label: "Montecito" },
+    { zip: "93109", label: "SB Mesa / SBCC" },
+    { zip: "93110", label: "SB Outer State / Hope" },
+    { zip: "93111", label: "Goleta East" },
+    { zip: "93117", label: "Goleta / Isla Vista / UCSB" },
+    { zip: "93013", label: "Carpinteria" }
+  ];
+
+  const NORTH_COUNTY_ZIPS = [
+    { zip: "93454", label: "Santa Maria (South / East)" },
+    { zip: "93455", label: "Orcutt / SM South" },
+    { zip: "93458", label: "Santa Maria (North / West)" },
+    { zip: "93434", label: "Guadalupe" },
+    { zip: "93436", label: "Lompoc" },
+    { zip: "93427", label: "Buellton" },
+    { zip: "93463", label: "Solvang" },
+    { zip: "93460", label: "Santa Ynez" }
+  ];
+
+  const OUT_OF_AREA_ZIP = { zip: "00000", label: "Out of Area / Visitor" };
+
   let activeMenu = null;
   let activePromptItem = null;
+  let activeZipGatePrompt = false;
+  let pendingPaymentAction = null;
+  let allowPaymentBypassUntil = 0;
+  let zipGatePollTimer = null;
   let pendingCustomPrice = null;
   let isCollapsed = false;
   let laborBlockMultiplier = DEFAULT_LABOR_MULT;
@@ -169,6 +198,82 @@
     });
   }
 
+  function getCartSummary() {
+    const tables = Array.from(document.querySelectorAll("table")).filter(
+      (t) => !t.closest("#bici-quick-tile-root") && !t.closest(".totals, #totals")
+    );
+    const itemRows = [];
+    tables.forEach((t) => {
+      const trs = Array.from(t.querySelectorAll("tr"));
+      trs.forEach((tr) => {
+        if (tr.closest("thead, tfoot")) return;
+        if (tr.classList.contains("edit_row")) return;
+        const isLightspeedLineRow =
+          tr.classList.contains("popdisplay_line") ||
+          tr.getAttribute("data-automation") === "saleLineItem" ||
+          /^line_\d+_3$/i.test(tr.id || "") ||
+          Boolean(
+            tr.querySelector('a[data-automation="saleLineItemDescriptionLink"], a[data-automation="trashBinButton"]')
+          );
+        if (isLightspeedLineRow) {
+          itemRows.push(tr);
+          return;
+        }
+        // Fallback for minimal mock tables without Lightspeed line classes
+        const tds = tr.querySelectorAll("td");
+        const txt = (tr.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+        if (
+          tds.length >= 3 &&
+          txt.length > 0 &&
+          !txt.includes("apply discount") &&
+          !txt.includes("set tax") &&
+          !txt.includes("show notes") &&
+          !/^(subtotal|fees|discounts|tax|total)\b/.test(txt)
+        ) {
+          itemRows.push(tr);
+        }
+      });
+    });
+
+    const hasBenchFleetItem = itemRows.some((tr) => {
+      const rowTxt = (tr.textContent || "").toLowerCase();
+      return BENCH_FLEET_DESCRIPTIONS.some((desc) => rowTxt.includes(desc));
+    });
+    const hasSafetyGearItem = itemRows.some((tr) => {
+      const rowTxt = (tr.textContent || "").toLowerCase();
+      return SAFETY_GEAR_DESCRIPTIONS.some((desc) => rowTxt.includes(desc));
+    });
+
+    let currentTotal = 0;
+    let foundTotalsPanel = false;
+    const totalContainers = document.querySelectorAll("complementary, .totals, #totals, table");
+    totalContainers.forEach((tc) => {
+      if (tc.closest("#bici-quick-tile-root")) return;
+      const txt = tc.textContent || "";
+      const m = txt.match(/Total\s+\$([0-9,]+\.[0-9]{2})/i);
+      if (m) {
+        foundTotalsPanel = true;
+        currentTotal = parseFloat(m[1].replace(/,/g, "")) || 0;
+      }
+    });
+
+    if (!foundTotalsPanel && itemRows.length > 0) {
+      currentTotal = itemRows.reduce((sum, tr) => {
+        const subCell = tr.querySelector(".popdisplay_subtotal, td:last-child");
+        const raw = subCell ? subCell.textContent || "" : "";
+        const m = raw.match(/\$([0-9,]+\.[0-9]{2})/);
+        return sum + (m ? parseFloat(m[1].replace(/,/g, "")) || 0 : 0);
+      }, 0);
+    }
+
+    return {
+      itemCount: itemRows.length,
+      hasBenchFleetItem,
+      hasSafetyGearItem,
+      currentTotal
+    };
+  }
+
   // Check whether the current cart has any Tile 7 (Bench & Fleet Work Log) items and whether any paid parts
   // in that cart still carry a non-zero subtotal (needing Discount ID 19: "Shop / Fleet Use - 100%").
   function checkAndApplyBenchFleetDiscount() {
@@ -212,17 +317,7 @@
     }
 
     // 2. On the main register cart view, check if any Tile 7 Bench & Fleet item or Tile 6 Safety Gear item is in the cart table
-    const cartRows = Array.from(document.querySelectorAll("table tr")).filter(
-      (tr) => !tr.closest("#bici-quick-tile-root")
-    );
-    const hasBenchFleetItem = cartRows.some((tr) => {
-      const rowTxt = (tr.textContent || "").toLowerCase();
-      return BENCH_FLEET_DESCRIPTIONS.some((desc) => rowTxt.includes(desc));
-    });
-    const hasSafetyGearItem = cartRows.some((tr) => {
-      const rowTxt = (tr.textContent || "").toLowerCase();
-      return SAFETY_GEAR_DESCRIPTIONS.some((desc) => rowTxt.includes(desc));
-    });
+    const { hasBenchFleetItem, hasSafetyGearItem, currentTotal } = getCartSummary();
     const banner = document.getElementById("bici-bench-mode-banner");
 
     if (!hasBenchFleetItem && !hasSafetyGearItem) {
@@ -232,18 +327,6 @@
       }
       return;
     }
-
-    // Parse current Sale Subtotal / Total from the right-hand summary panel
-    let currentTotal = 0;
-    const totalContainers = document.querySelectorAll("complementary, .totals, #totals, table");
-    totalContainers.forEach((tc) => {
-      if (tc.closest("#bici-quick-tile-root")) return;
-      const txt = tc.textContent || "";
-      const m = txt.match(/Total\s+\$([0-9,]+\.[0-9]{2})/i);
-      if (m) {
-        currentTotal = parseFloat(m[1].replace(/,/g, "")) || 0;
-      }
-    });
 
     if (banner) {
       const msgSpan = banner.querySelector("#bici-bench-mode-msg");
@@ -284,7 +367,7 @@
           banner.style.display = desiredDisplay;
         }
         if (!banner.classList.contains("is-zeroed")) banner.classList.add("is-zeroed");
-        const nextHtml = `✅ <strong>COMMUNITY SAFETY GEAR DISTRIBUTION ($0.00 Total Due):</strong> Select Anonymous customer ZIP above (if known), or click <strong>Complete $0.00 Distribution Now</strong> on the right.`;
+        const nextHtml = `✅ <strong>COMMUNITY SAFETY GEAR DISTRIBUTION ($0.00 Total Due):</strong> Click <strong>Complete $0.00 Distribution Now</strong> on the right (prompts for Customer ZIP if not yet set).`;
         if (msgSpan && msgSpan.innerHTML !== nextHtml) {
           msgSpan.innerHTML = nextHtml;
         }
@@ -939,20 +1022,229 @@
     return { input, searchBtn };
   }
 
+  function isElementRendered(el) {
+    if (!el || !el.isConnected) return false;
+    if (el.offsetParent !== null) return true;
+    const style = window.getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden" && el.getClientRects().length > 0;
+  }
+
+  function isCustomerMissingFromSale() {
+    const { input } = findCustomerSearchControls();
+    return isElementRendered(input);
+  }
+
+  function doesCartRequireCustomerZip() {
+    if (Date.now() < allowPaymentBypassUntil) return false;
+    if (!isCustomerMissingFromSale()) return false;
+    const { itemCount, hasBenchFleetItem, hasSafetyGearItem, currentTotal } = getCartSummary();
+    if (itemCount === 0) return false;
+    // Exempt strictly internal Tile 7 Bench & Fleet $0.00 logs (when no Safety Gear or paid balance remains)
+    if (hasBenchFleetItem && !hasSafetyGearItem && currentTotal <= 0.001) return false;
+    return true;
+  }
+
+  function isRegisterPaymentTrigger(btn) {
+    if (!btn || btn.disabled) return false;
+    if (btn.closest("#bici-quick-tile-root")) return false;
+    // Only intercept on the main Register Cart screen (never on Payment screen or BackOffice)
+    const { input } = findRegisterSearchControls();
+    if (!input) return false;
+
+    const rawText = (btn.textContent || btn.value || "").replace(/\s+/g, " ").trim().toLowerCase();
+    const excludedTexts = [
+      "save as quote",
+      "cancel sale",
+      "apply discount",
+      "set tax",
+      "show notes",
+      "search",
+      "save",
+      "cancel",
+      "new",
+      "+ new",
+      "gift card",
+      "misc.",
+      "labor",
+      "stand time",
+      "remove",
+      "learn more"
+    ];
+    if (excludedTexts.includes(rawText)) return false;
+
+    const id = (btn.id || "").toLowerCase();
+    const autoAttr = (btn.getAttribute("data-automation") || "").toLowerCase();
+    const onclickAttr = (btn.getAttribute("onclick") || "").toLowerCase();
+    const hrefAttr = (btn.getAttribute("href") || "").toLowerCase();
+
+    if (
+      id === "paymentbutton" ||
+      id === "cardpaymentbutton" ||
+      id === "otherpaymentsbutton" ||
+      autoAttr === "paymentbutton" ||
+      autoAttr.includes("payment") ||
+      onclickAttr.includes("form_name=payment") ||
+      hrefAttr.includes("form_name=payment")
+    ) {
+      return true;
+    }
+
+    return (
+      /^card(?:\s+\d+\s+items?)?$/i.test(rawText) ||
+      /^other payments?$/i.test(rawText) ||
+      /^request payment$/i.test(rawText) ||
+      /^payment$/i.test(rawText)
+    );
+  }
+
+  function findPaymentButtonFallback(savedId, savedText) {
+    if (savedId) {
+      const byId = document.getElementById(savedId);
+      if (byId && !byId.disabled) return byId;
+    }
+    const candidates = Array.from(
+      document.querySelectorAll("button, a, input[type='button'], input[type='submit']")
+    ).filter((el) => isRegisterPaymentTrigger(el));
+    if (savedText) {
+      const exact = candidates.find(
+        (el) => (el.textContent || el.value || "").replace(/\s+/g, " ").trim().toLowerCase() === savedText
+      );
+      if (exact) return exact;
+    }
+    return candidates[0] || null;
+  }
+
+  function openMandatoryZipGate(paymentAction) {
+    const root = document.getElementById("bici-quick-tile-root");
+    if (!root) return false;
+    activePromptItem = null;
+    activeZipGatePrompt = true;
+    pendingPaymentAction = paymentAction;
+    isCollapsed = false;
+    pendingFlipOpen = null;
+    pendingFlipClose = null;
+    syncLegacyButtonsVisibility();
+    renderPanel(root);
+    if (typeof root.scrollIntoView === "function") {
+      root.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    return true;
+  }
+
+  function completeMandatoryZipGate(rawZip) {
+    const root = document.getElementById("bici-quick-tile-root");
+    const zip = (rawZip || "").trim().replace(/[^0-9]/g, "");
+    if (zip.length !== 5) {
+      if (root) {
+        const errEl = root.querySelector("#bici-qt-gate-error");
+        if (errEl) errEl.style.display = "block";
+        const inp = root.querySelector("#bici-qt-gate-zip-input");
+        if (inp) inp.focus();
+      }
+      return false;
+    }
+
+    const actionToResume = pendingPaymentAction;
+    pendingPaymentAction = null;
+    activeZipGatePrompt = false;
+    pendingFlipOpen = null;
+    pendingFlipClose = null;
+
+    if (root) {
+      root.dataset.zip = zip;
+      renderPanel(root);
+    }
+
+    const attached = attachZipCustomerToSale(zip);
+    if (!attached) return false;
+
+    if (zipGatePollTimer) {
+      clearInterval(zipGatePollTimer);
+      zipGatePollTimer = null;
+    }
+
+    const resumeAction = () => {
+      allowPaymentBypassUntil = Date.now() + 4000;
+      if (!actionToResume) return;
+      if (actionToResume.type === "safety_zero_sale") {
+        triggerCompleteZeroDollarSale();
+      } else if (actionToResume.type === "element") {
+        const targetBtn =
+          actionToResume.el && actionToResume.el.isConnected
+            ? actionToResume.el
+            : findPaymentButtonFallback(actionToResume.id, actionToResume.label);
+        if (targetBtn && !targetBtn.disabled) {
+          targetBtn.click();
+        }
+      }
+    };
+
+    const startedAt = Date.now();
+    zipGatePollTimer = setInterval(() => {
+      if (!isCustomerMissingFromSale()) {
+        clearInterval(zipGatePollTimer);
+        zipGatePollTimer = null;
+        resumeAction();
+        return;
+      }
+      if (Date.now() - startedAt >= 1200) {
+        clearInterval(zipGatePollTimer);
+        zipGatePollTimer = null;
+        showHeaderToast(
+          `ZIP ${zip} was not attached automatically — choose a listed local ZIP (or 00000) or select a Customer before Payment.`,
+          5000
+        );
+      }
+    }, 60);
+
+    return true;
+  }
+
+  function installPaymentGateListener() {
+    if (window.__biciZipGateListenerInstalled) return;
+    window.__biciZipGateListenerInstalled = true;
+    document.addEventListener(
+      "click",
+      (e) => {
+        const rawTarget = e.target;
+        const btn =
+          rawTarget && typeof rawTarget.closest === "function"
+            ? rawTarget.closest("button, a, input[type='button'], input[type='submit']")
+            : null;
+        if (!btn || !isRegisterPaymentTrigger(btn)) return;
+        if (!doesCartRequireCustomerZip()) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof e.stopImmediatePropagation === "function") {
+          e.stopImmediatePropagation();
+        }
+        const normalizedLabel = (btn.textContent || btn.value || "").replace(/\s+/g, " ").trim().toLowerCase();
+        openMandatoryZipGate({
+          type: "element",
+          el: btn,
+          id: btn.id || "",
+          label: normalizedLabel
+        });
+      },
+      true
+    );
+  }
+
   // Attach Walk-In ZIP Customer Profile to the current sale (if No Customer Selected)
   function attachZipCustomerToSale(rawZip) {
     const zip = (rawZip || "").trim().replace(/[^0-9]/g, "");
     if (zip.length !== 5) {
       showHeaderToast("Please enter a 5-digit ZIP code (e.g., 93101, 93109, or 93454).");
-      return;
+      return false;
     }
 
     const { input, searchBtn } = findCustomerSearchControls();
-    if (!input) {
+    if (!input || !isElementRendered(input)) {
       showHeaderToast(
         "A customer is already attached to this sale (click 'Remove' next to the customer name first if you want to change it)."
       );
-      return;
+      return false;
     }
 
     const query = `ZIP ${zip}`;
@@ -970,14 +1262,14 @@
     }
 
     showHeaderToast(`Attached anonymous demographic profile "Walk-In, ZIP ${zip}" to this sale.`, 4000);
+    return true;
   }
 
   // Sync visibility of the Anonymous Customer ZIP dropdown based on whether a customer is already selected
   function syncZipControlVisibility() {
     const zipGroup = document.querySelector(".bici-qt-zip-group");
     if (!zipGroup) return;
-    const { input } = findCustomerSearchControls();
-    const isCustomerSearchVisible = Boolean(input && input.offsetParent !== null);
+    const isCustomerSearchVisible = isCustomerMissingFromSale();
     if (isCollapsed || !isCustomerSearchVisible) {
       zipGroup.style.display = "none";
     } else {
@@ -1086,12 +1378,83 @@
   }
 
   function renderPanel(container) {
-    const zipValue = container.dataset.zip || "";
     container.classList.toggle("bici-collapsed", isCollapsed);
+
+    const isSMShop = isSantaMariaActiveShop();
+    const zipGroupDefs = isSMShop
+      ? [
+          { title: "North County &amp; Santa Ynez Valley", items: NORTH_COUNTY_ZIPS },
+          { title: "South County (SB / Goleta / Carp)", items: SOUTH_COUNTY_ZIPS }
+        ]
+      : [
+          { title: "South County (SB / Goleta / Carp)", items: SOUTH_COUNTY_ZIPS },
+          { title: "North County &amp; Santa Ynez Valley", items: NORTH_COUNTY_ZIPS }
+        ];
+
+    const orderedZipGroupsHtml = zipGroupDefs
+      .map(
+        (g) => `
+      <optgroup label="${g.title}">
+        ${g.items.map((z) => `<option value="${z.zip}">${z.zip} — ${z.label}</option>`).join("")}
+      </optgroup>
+    `
+      )
+      .join("");
 
     let bodyHtml = "";
     if (isCollapsed) {
       bodyHtml = "";
+    } else if (activeZipGatePrompt) {
+      const zipGateSectionsHtml = zipGroupDefs
+        .map(
+          (g) => `
+            <div class="bici-zip-gate-group-title">${g.title}</div>
+            <div class="bici-zip-gate-grid">
+              ${g.items
+                .map(
+                  (z) => `
+                <button type="button" class="bici-zip-gate-btn" data-zip="${z.zip}">
+                  <span class="bici-zip-gate-code">${z.zip}</span>
+                  <span class="bici-zip-gate-label">${z.label}</span>
+                </button>`
+                )
+                .join("")}
+            </div>
+          `
+        )
+        .join("");
+
+      bodyHtml = `
+        <div class="bici-qt-subpane bici-zip-gate-pane" id="bici-zip-gate-box">
+          <div class="bici-qt-submenu-header">
+            <div class="bici-qt-submenu-title">Customer ZIP Required Before Payment — Tap Customer's 5-Digit ZIP to Continue</div>
+            <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" title="Cancel Payment Prompt &amp; Return to Cart" aria-label="Cancel Payment Prompt">
+              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+                <path d="M10 4L2 11l8 7v-4.2c5.6 0 9.5 1.9 12 6.2-1-6.4-4.5-11.2-12-11.8V4z" fill="currentColor" />
+              </svg>
+            </button>
+          </div>
+          <div class="bici-zip-gate-banner">
+            Tapping any ZIP attaches <strong>Walk-In, ZIP 93xxx</strong> for impact reporting and automatically continues to Payment.
+          </div>
+          ${zipGateSectionsHtml}
+          <div class="bici-zip-gate-group-title">Outside SB County / Other ZIP</div>
+          <div class="bici-zip-gate-custom-row">
+            <button type="button" class="bici-zip-gate-btn bici-zip-gate-btn-visitor" data-zip="${OUT_OF_AREA_ZIP.zip}">
+              <span class="bici-zip-gate-code">${OUT_OF_AREA_ZIP.zip}</span>
+              <span class="bici-zip-gate-label">${OUT_OF_AREA_ZIP.label}</span>
+            </button>
+            <form class="bici-zip-gate-form" id="bici-qt-gate-zip-form">
+              <label class="bici-zip-gate-input-wrap" for="bici-qt-gate-zip-input">
+                <span class="bici-zip-gate-input-prefix">ZIP</span>
+                <input type="text" inputmode="numeric" maxlength="5" id="bici-qt-gate-zip-input" placeholder="93xxx" autocomplete="off" />
+              </label>
+              <button type="submit" class="bici-price-submit-btn" id="bici-qt-gate-zip-submit">Attach ZIP &amp; Continue ↵</button>
+            </form>
+          </div>
+          <div class="bici-price-error" id="bici-qt-gate-error" style="display:none;">Enter a valid 5-digit ZIP code.</div>
+        </div>
+      `;
     } else if (!activeMenu) {
       bodyHtml = `
         <div class="bici-qt-grid-home">
@@ -1270,41 +1633,6 @@
       }
     }
 
-    const southGroupHtml = `
-      <optgroup label="South County (SB / Goleta / Carp)">
-        <option value="93101">93101 — SB Downtown / East / West</option>
-        <option value="93103">93103 — SB Eastside / Riviera</option>
-        <option value="93105">93105 — SB Midtown / San Roque</option>
-        <option value="93108">93108 — Montecito</option>
-        <option value="93109">93109 — SB Mesa / SBCC</option>
-        <option value="93110">93110 — SB Outer State / Hope</option>
-        <option value="93111">93111 — Goleta East</option>
-        <option value="93117">93117 — Goleta / Isla Vista / UCSB</option>
-        <option value="93013">93013 — Carpinteria</option>
-      </optgroup>
-    `;
-
-    const northGroupHtml = `
-      <optgroup label="North County &amp; Santa Ynez Valley">
-        <option value="93454">93454 — Santa Maria (South / East)</option>
-        <option value="93455">93455 — Orcutt / SM South</option>
-        <option value="93458">93458 — Santa Maria (North / West)</option>
-        <option value="93434">93434 — Guadalupe</option>
-        <option value="93436">93436 — Lompoc</option>
-        <option value="93427">93427 — Buellton</option>
-        <option value="93463">93463 — Solvang</option>
-        <option value="93460">93460 — Santa Ynez</option>
-      </optgroup>
-    `;
-
-    const isSantaMariaShop =
-      (document.title || "").toLowerCase().includes("santa maria") ||
-      (document.body && (document.body.innerText || "").slice(0, 300).toLowerCase().includes("santa maria"));
-
-    const orderedZipGroupsHtml = isSantaMariaShop
-      ? `${northGroupHtml}${southGroupHtml}`
-      : `${southGroupHtml}${northGroupHtml}`;
-
     const collapseTooltip = isCollapsed
       ? "Expand MOVE Warp-Speed Panel"
       : "Collapse MOVE Warp-Speed Panel (Show Standard Lightspeed View)";
@@ -1332,7 +1660,7 @@
               <option value="">— Select ZIP —</option>
               ${orderedZipGroupsHtml}
               <optgroup label="Outside SB County">
-                <option value="00000">00000 — Out of Area / Visitor</option>
+                <option value="${OUT_OF_AREA_ZIP.zip}">${OUT_OF_AREA_ZIP.zip} — ${OUT_OF_AREA_ZIP.label}</option>
               </optgroup>
             </select>
           </div>
@@ -1368,6 +1696,8 @@
       toggleCollapseBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         activePromptItem = null;
+        activeZipGatePrompt = false;
+        pendingPaymentAction = null;
         isCollapsed = !isCollapsed;
         syncLegacyButtonsVisibility();
         renderPanel(container);
@@ -1379,6 +1709,8 @@
       headerBar.addEventListener("click", (e) => {
         if (e.target.closest("#bici-qt-toggle-collapse")) return;
         activePromptItem = null;
+        activeZipGatePrompt = false;
+        pendingPaymentAction = null;
         isCollapsed = false;
         syncLegacyButtonsVisibility();
         renderPanel(container);
@@ -1402,6 +1734,11 @@
     const benchFinishBtn = container.querySelector("#bici-bench-finish-btn");
     if (benchFinishBtn) {
       benchFinishBtn.addEventListener("click", () => {
+        const summary = getCartSummary();
+        if (summary.hasSafetyGearItem && !summary.hasBenchFleetItem && doesCartRequireCustomerZip()) {
+          openMandatoryZipGate({ type: "safety_zero_sale" });
+          return;
+        }
         triggerCompleteZeroDollarSale();
       });
     }
@@ -1420,6 +1757,14 @@
     const backBtn = container.querySelector("#bici-qt-back-btn");
     if (backBtn) {
       backBtn.addEventListener("click", () => {
+        if (activeZipGatePrompt) {
+          activeZipGatePrompt = false;
+          pendingPaymentAction = null;
+          pendingFlipOpen = null;
+          pendingFlipClose = null;
+          renderPanel(container);
+          return;
+        }
         if (activePromptItem) {
           closeActivePromptToSubmenu();
           return;
@@ -1432,6 +1777,52 @@
         activeMenu = null;
         renderPanel(container);
       });
+    }
+
+    container.querySelectorAll(".bici-zip-gate-btn").forEach((zipBtn) => {
+      zipBtn.addEventListener("click", () => {
+        completeMandatoryZipGate(zipBtn.getAttribute("data-zip"));
+      });
+    });
+
+    const gateZipForm = container.querySelector("#bici-qt-gate-zip-form");
+    const gateZipInput = container.querySelector("#bici-qt-gate-zip-input");
+    if (gateZipForm && gateZipInput) {
+      gateZipForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        completeMandatoryZipGate(gateZipInput.value);
+      });
+      gateZipInput.addEventListener("input", () => {
+        const raw = gateZipInput.value || "";
+        const sanitized = raw.replace(/[^0-9]/g, "").slice(0, 5);
+        if (sanitized !== raw) {
+          gateZipInput.value = sanitized;
+        }
+        const errEl = container.querySelector("#bici-qt-gate-error");
+        if (errEl) errEl.style.display = "none";
+      });
+      gateZipInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.stopPropagation();
+          completeMandatoryZipGate(gateZipInput.value);
+          return;
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          activeZipGatePrompt = false;
+          pendingPaymentAction = null;
+          renderPanel(container);
+          return;
+        }
+        if (e.metaKey || e.ctrlKey || e.altKey || !e.key || e.key.length > 1) {
+          return;
+        }
+        if (!/^[0-9]$/.test(e.key)) {
+          e.preventDefault();
+        }
+      });
+      requestAnimationFrame(() => gateZipInput.focus());
     }
 
     const submitPromptPrice = (rawVal) => {
@@ -1591,6 +1982,8 @@
   function initQuickTileOverlay() {
     const { input } = findRegisterSearchControls();
     if (!input) return;
+
+    installPaymentGateListener();
 
     const navBar = input.closest("nav, .register-nav, div") || input.parentElement;
     if (!navBar || !navBar.parentElement) return;

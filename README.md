@@ -19,6 +19,7 @@ Because this system depends on **both** the browser extension code and specific 
 Lightspeed `register.php` uses two built-in item-add paths with distinct behavior:
 1. **Non-Prompt Mapped Items (`Fixed Labor`, `DIY Stand Time`, `$5 Donation`, `Safety Gear`, `Bench & Fleet Work Log`):** Added in a single request via Lightspeed's native `window.merchantos.register.addMultipleUserItems(itemId, qty)`. These always land **already collapsed** in the cart at their preset catalog price (or `$0.00` for Tiles 6–7).
 2. **All 10 `$0.00` Price-Prompt Items (`Custom Repair Labor`, `Custom Donation`, `Used Bikes`, `Used Parts`) & Unmapped Retail SKUs (`Tile 5`):** Routed through Lightspeed's native `#add_search_item_text` + `#registerItemSearch` (`addItemSearch`). For `$0.00` SKUs, Lightspeed's backend automatically opens the line editor (`tr.edit_row`), and `content.js` fills `#edit_item_price_<lineId>` with the cashier's entered/preset dollar amount and clicks Lightspeed's native `Save` (`submitInlineEditLine`).
+3. **Payment-Time Mandatory Customer ZIP Gate:** If the cashier clicks `Card`, `Other payments`, `Request payment`, `Payment`, or the Tile 6 `$0.00` Safety Gear completion button while no customer profile is attached (`NO CUSTOMER SELECTED`), `content.js` intercepts the click and displays an in-panel 1-click ZIP selector (`93101`–`93013`, `93454`–`93460`, `00000`, or manual 5-digit entry). Tapping any ZIP attaches the matching `Walk-In, ZIP <zip>` profile and automatically continues into Lightspeed's Payment flow. Empty carts and strictly internal `Tile 7 (Bench & Fleet Work Log)` `$0.00` entries are automatically exempt.
 
 ---
 
@@ -132,9 +133,9 @@ Every Lightspeed account assigns its own `itemID`s, `systemSku`s (`2100...`), an
    - Enable `separate_sale_lines` (`true`) and keep `separate_sale_lines_quantity_adjustments` (`false`) in `Settings -> General Options`.
    - Create the Tax Classes, Discount rules, `Non-Inventory` SKUs, and `Walk-In, ZIP <zip>` customer profiles, recording the newly assigned `System ID`, internal `Item ID`, and `Discount ID` values.
 2. **Update Account-Specific IDs in [`content.js`](content.js):**
-   - `SUBMENUS` (lines 14–87): `code` (`System ID`), `sku`, prices, and labels.
+   - `SUBMENUS`: `code` (`System ID`), `sku`, prices, and labels.
    - `SYSTEM_ID_TO_ITEM_ID`: mapping from each `System ID` to the target account's internal `Item ID`.
    - `isSantaMariaActiveShop()` & `filterLocationSpecificTaxDiscounts()`: shop location names and location-specific tax-offset Discount IDs (`13` and `20` in MOVE's account).
    - `checkAndApplyBenchFleetDiscount()`: internal 100% write-off Discount ID (`19` in MOVE's account).
-   - ZIP `<optgroup>` options in `renderPanel()`: target organization's local service-area ZIP codes.
+   - `SOUTH_COUNTY_ZIPS`, `NORTH_COUNTY_ZIPS`, and `OUT_OF_AREA_ZIP`: target organization's local service-area ZIP codes (powers both the header selector and the payment-time mandatory ZIP gate).
 3. **Future Installer Path:** [`lightspeed-config.json`](lightspeed-config.json) is structured so a standalone setup/verification script (using Lightspeed's Retail API + BackOffice form endpoints) can automatically check and provision these General Options, Tax Classes, Discounts, SKUs, and ZIP Customers against a new account and generate the matching ID map for `content.js`.

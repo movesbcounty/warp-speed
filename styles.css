@@ -638,3 +638,133 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   border: 1px solid #6ee7b7;
   color: #065f46;
 }
+
+/* Mandatory Payment-Time Customer ZIP Gate */
+.bici-zip-gate-pane {
+  background: #fffbeb;
+  border-color: #d97706;
+  color: #78350f;
+}
+
+.bici-zip-gate-banner {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #78350f;
+}
+
+.bici-zip-gate-group-title {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #92400e;
+  margin: 8px 0 6px 2px;
+}
+
+.bici-zip-gate-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+#bici-quick-tile-root button.bici-zip-gate-btn {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  min-height: 48px !important;
+  height: auto !important;
+  padding: 7px 10px !important;
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 8px !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+  transition: border-color 0.12s ease, background 0.12s ease, transform 0.08s ease !important;
+}
+
+#bici-quick-tile-root button.bici-zip-gate-btn:hover {
+  border-color: #2563eb !important;
+  background: #eff6ff !important;
+  transform: translateY(-1px);
+}
+
+.bici-zip-gate-code {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.15;
+}
+
+.bici-zip-gate-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1.2;
+}
+
+.bici-zip-gate-custom-row {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+#bici-quick-tile-root button.bici-zip-gate-btn-visitor {
+  flex: 1 1 210px !important;
+  max-width: 280px !important;
+  background: #f8fafc !important;
+}
+
+.bici-zip-gate-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 280px;
+}
+
+.bici-zip-gate-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  background: #ffffff;
+  border: 2px solid #94a3b8;
+  border-radius: 8px;
+  padding: 0 10px;
+  height: 42px;
+  margin: 0;
+}
+
+.bici-zip-gate-input-wrap:focus-within {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+.bici-zip-gate-input-prefix {
+  font-size: 12px;
+  font-weight: 800;
+  color: #64748b;
+  margin-right: 6px;
+}
+
+#bici-quick-tile-root #bici-qt-gate-zip-input {
+  width: 82px !important;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  color: #0f172a !important;
+  height: auto !important;
+}
