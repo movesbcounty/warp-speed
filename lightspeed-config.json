@@ -389,7 +389,7 @@
       {
         "tile": "bench",
         "description": "Fleet Maint - Education South County",
-        "customSku": "FLEET-EDU-SOUTH-10M",
+        "customSku": "FLEET-EDU-SOUTH",
         "systemId": "210000008180",
         "itemId": "7873",
         "defaultPrice": 0.0,
@@ -402,7 +402,7 @@
       {
         "tile": "bench",
         "description": "Fleet Maint - Education North County",
-        "customSku": "FLEET-EDU-NORTH-10M",
+        "customSku": "FLEET-EDU-NORTH",
         "systemId": "210000008181",
         "itemId": "7874",
         "defaultPrice": 0.0,
@@ -415,7 +415,7 @@
       {
         "tile": "bench",
         "description": "Fleet Maint - Education SYV",
-        "customSku": "FLEET-EDU-SYV-10M",
+        "customSku": "FLEET-EDU-SYV",
         "systemId": "210000008182",
         "itemId": "7875",
         "defaultPrice": 0.0,
@@ -428,7 +428,7 @@
       {
         "tile": "bench",
         "description": "Fleet Maint - CWA Trishaw Fleet",
-        "customSku": "FLEET-CWA-TRISHAW-10M",
+        "customSku": "FLEET-CWA-TRISHAW",
         "systemId": "210000008183",
         "itemId": "7876",
         "defaultPrice": 0.0,
@@ -441,7 +441,7 @@
       {
         "tile": "bench",
         "description": "Fleet Maint - Bike Valet & Events",
-        "customSku": "FLEET-BIKE-VALET-10M",
+        "customSku": "FLEET-VALET-EVENTS",
         "systemId": "210000008200",
         "itemId": "7893",
         "defaultPrice": 0.0,

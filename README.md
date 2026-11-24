@@ -85,11 +85,11 @@ Dormant legacy discount rules were archived, leaving these **8 active rules**:
 | **4: Used Parts** | `Used Part - Small / Bin Hardware` *(Prompt)* | `USED-SMALL-BIN` | \$0.00 | Yes | `Item` (`1`) | `Used Parts and Accessories` | `210000008176` | `7869` |
 | **6: Free Safety Gear** | `Safety Light Set - Community Distribution` | `DIST-SAFETY-LIGHTS` | \$0.00 | No | `Item` (`1`) | `Donations` | `210000008177` | `7870` |
 | **6: Free Safety Gear** | `Safety Helmet - Community Distribution` | `DIST-SAFETY-HELMET` | \$0.00 | No | `Item` (`1`) | `Donations` | `210000008178` | `7871` |
-| **7: Fleet Parts** | `Fleet Maint - Education South County` | `FLEET-EDU-SOUTH-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008180` | `7873` |
-| **7: Fleet Parts** | `Fleet Maint - Education North County` | `FLEET-EDU-NORTH-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008181` | `7874` |
-| **7: Fleet Parts** | `Fleet Maint - Education SYV` | `FLEET-EDU-SYV-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008182` | `7875` |
-| **7: Fleet Parts** | `Fleet Maint - CWA Trishaw Fleet` | `FLEET-CWA-TRISHAW-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008183` | `7876` |
-| **7: Fleet Parts** | `Fleet Maint - Bike Valet & Events` | `FLEET-BIKE-VALET-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008200` | `7893` |
+| **7: Fleet Parts** | `Fleet Maint - Education South County` | `FLEET-EDU-SOUTH` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008180` | `7873` |
+| **7: Fleet Parts** | `Fleet Maint - Education North County` | `FLEET-EDU-NORTH` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008181` | `7874` |
+| **7: Fleet Parts** | `Fleet Maint - Education SYV` | `FLEET-EDU-SYV` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008182` | `7875` |
+| **7: Fleet Parts** | `Fleet Maint - CWA Trishaw Fleet` | `FLEET-CWA-TRISHAW` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008183` | `7876` |
+| **7: Fleet Parts** | `Fleet Maint - Bike Valet & Events` | `FLEET-VALET-EVENTS` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008200` | `7893` |
 
 #### 2. Tile 5 Counter Staples (`New Parts & Accessories` Inventory SKUs)
 

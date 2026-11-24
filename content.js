@@ -76,11 +76,11 @@
       title: "Fleet Parts",
       theme: "bici-theme-slate",
       items: [
-        { name: "Education Fleet — South County", price: "$0.00", tax: "No Tax", code: "210000008180", sku: "FLEET-EDU-SOUTH-10M", timed: false },
-        { name: "Education Fleet — North County", price: "$0.00", tax: "No Tax", code: "210000008181", sku: "FLEET-EDU-NORTH-10M", timed: false },
-        { name: "Education Fleet — Santa Ynez Valley", price: "$0.00", tax: "No Tax", code: "210000008182", sku: "FLEET-EDU-SYV-10M", timed: false },
-        { name: "Cycling Without Age — Trishaw Fleet", price: "$0.00", tax: "No Tax", code: "210000008183", sku: "FLEET-CWA-TRISHAW-10M", timed: false },
-        { name: "Bike Valet & Events Fleet", price: "$0.00", tax: "No Tax", code: "210000008200", sku: "FLEET-BIKE-VALET-10M", timed: false }
+        { name: "Education Fleet — South County", price: "$0.00", tax: "No Tax", code: "210000008180", sku: "FLEET-EDU-SOUTH", timed: false },
+        { name: "Education Fleet — North County", price: "$0.00", tax: "No Tax", code: "210000008181", sku: "FLEET-EDU-NORTH", timed: false },
+        { name: "Education Fleet — Santa Ynez Valley", price: "$0.00", tax: "No Tax", code: "210000008182", sku: "FLEET-EDU-SYV", timed: false },
+        { name: "Cycling Without Age — Trishaw Fleet", price: "$0.00", tax: "No Tax", code: "210000008183", sku: "FLEET-CWA-TRISHAW", timed: false },
+        { name: "Bike Valet & Events Fleet", price: "$0.00", tax: "No Tax", code: "210000008200", sku: "FLEET-VALET-EVENTS", timed: false }
       ]
     }
   };
