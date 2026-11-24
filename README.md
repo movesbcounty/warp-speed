@@ -17,7 +17,7 @@ Because this system depends on **both** the browser extension code and specific 
 
 ### How `content.js` Drives Lightspeed Safely
 Lightspeed `register.php` uses two built-in item-add paths with distinct behavior:
-1. **Non-Prompt Mapped Items (`Fixed Labor`, `DIY Stand Time`, `$5 Donation`, `Free Safety Gear`, `Fleet Parts`):** Added in a single request via Lightspeed's native `window.merchantos.register.addMultipleUserItems(itemId, qty)`. These normally land collapsed in the cart at their preset catalog price (or `$0.00` for Tiles 6–7); when Lightspeed auto-opens a `$0.00` line-item editor (`tr.edit_row`) on **Free Light Set** (`210000008177`), **Free Helmet** (`210000008178`), or **Fleet Parts**, `content.js` automatically saves/collapses that editor row in-place.
+1. **Non-Prompt Mapped Items (`Fixed Labor`, `DIY Stand Time`, `$5 Donation`, `Free Safety Gear`, `Fleet Parts`):** Added in a single request via Lightspeed's native `window.merchantos.register.addMultipleUserItems(itemId, qty)` at their preset catalog price (or `$0.00` for Tiles 6–7), keeping line additions simple and free of background `submitInlineEditLine` retries.
 2. **All 10 `$0.00` Price-Prompt Items (`Custom Repair Labor`, `Custom Donation`, `Used Bikes`, `Used Parts`) & Unmapped Retail SKUs (`Tile 5`):** Routed through Lightspeed's native `#add_search_item_text` + `#registerItemSearch` (`addItemSearch`). For `$0.00` SKUs, Lightspeed's backend automatically opens the line editor (`tr.edit_row`), and `content.js` fills `#edit_item_price_<lineId>` with the cashier's entered/preset dollar amount and clicks Lightspeed's native `Save` (`submitInlineEditLine`).
 3. **Stateless Right-Sidebar `Select ZIP` & Payment Lock:** On the main register cart screen, `content.js` injects a **`Select ZIP`** button directly above **`Card`** / **`Other payments`** and keeps all payment buttons (plus the Tile 6 `$0.00` distribution completion button) locked (`.bici-payment-locked`) whenever `NO CUSTOMER SELECTED` (`#find_customer_text`) is active. Clicking **`Select ZIP`** opens the in-panel 1-click ZIP selector (`93101`–`93013`, `93454`–`93460`, `00000`, or manual 5-digit entry) to attach `Walk-In, ZIP <zip>` (or staff may select a named customer in Lightspeed's top bar). Once *any* customer is attached, `Select ZIP` automatically disables and Lightspeed's native `Card` and `Other payments` flows unlock. Strictly internal `Tile 7 (Fleet Parts)` `$0.00` checkouts automatically unlock without requiring a Customer ZIP.
 
@@ -64,7 +64,7 @@ Dormant legacy discount rules were archived, leaving these **8 active rules**:
 
 ### D. Catalog Items (`Inventory -> Item Search`)
 
-#### 1. Custom `Type = Non-Inventory` SKUs (23 Active Items Across Tiles 1–4, 6 & 7)
+#### 1. Custom `Type = Non-Inventory` SKUs (22 Active Items Across Tiles 1–4, 6 & 7)
 
 | Tile | Description | Custom SKU | Default Price | Tax | Tax Class | Category | System ID | Item ID |
 | :--- | :--- | :--- | :-: | :-: | :-: | :--- | :--- | :-: |

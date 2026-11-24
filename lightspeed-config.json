@@ -388,20 +388,7 @@
       },
       {
         "tile": "bench",
-        "description": "Bench Work - Floor Bike Refurbishment (10m)",
-        "customSku": "BENCH-FLOOR-REFURB-10M",
-        "systemId": "210000008179",
-        "itemId": "7872",
-        "defaultPrice": 0.0,
-        "promptPrice": false,
-        "taxable": false,
-        "taxClassId": "4",
-        "category": "None",
-        "unitMinutes": 10
-      },
-      {
-        "tile": "bench",
-        "description": "Fleet Maint - Education South County (10m)",
+        "description": "Fleet Maint - Education South County",
         "customSku": "FLEET-EDU-SOUTH-10M",
         "systemId": "210000008180",
         "itemId": "7873",
@@ -410,11 +397,11 @@
         "taxable": false,
         "taxClassId": "4",
         "category": "None",
-        "unitMinutes": 10
+        "unitMinutes": null
       },
       {
         "tile": "bench",
-        "description": "Fleet Maint - Education North County (10m)",
+        "description": "Fleet Maint - Education North County",
         "customSku": "FLEET-EDU-NORTH-10M",
         "systemId": "210000008181",
         "itemId": "7874",
@@ -423,11 +410,11 @@
         "taxable": false,
         "taxClassId": "4",
         "category": "None",
-        "unitMinutes": 10
+        "unitMinutes": null
       },
       {
         "tile": "bench",
-        "description": "Fleet Maint - Education SYV (10m)",
+        "description": "Fleet Maint - Education SYV",
         "customSku": "FLEET-EDU-SYV-10M",
         "systemId": "210000008182",
         "itemId": "7875",
@@ -436,11 +423,11 @@
         "taxable": false,
         "taxClassId": "4",
         "category": "None",
-        "unitMinutes": 10
+        "unitMinutes": null
       },
       {
         "tile": "bench",
-        "description": "Fleet Maint - CWA Trishaw Fleet (10m)",
+        "description": "Fleet Maint - CWA Trishaw Fleet",
         "customSku": "FLEET-CWA-TRISHAW-10M",
         "systemId": "210000008183",
         "itemId": "7876",
@@ -449,11 +436,11 @@
         "taxable": false,
         "taxClassId": "4",
         "category": "None",
-        "unitMinutes": 10
+        "unitMinutes": null
       },
       {
         "tile": "bench",
-        "description": "Fleet Maint - Bike Valet & Events (10m)",
+        "description": "Fleet Maint - Bike Valet & Events",
         "customSku": "FLEET-BIKE-VALET-10M",
         "systemId": "210000008200",
         "itemId": "7893",
@@ -462,7 +449,7 @@
         "taxable": false,
         "taxClassId": "4",
         "category": "None",
-        "unitMinutes": 10
+        "unitMinutes": null
       }
     ],
     "tile5NewParts": [

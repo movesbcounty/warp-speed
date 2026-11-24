@@ -117,7 +117,6 @@
   let activePromptItem = null;
   let activeZipGatePrompt = false;
   let pendingCustomPrice = null;
-  let autoCollapseZeroRowUntil = 0;
   let isCollapsed = false;
   let laborBlockMultiplier = DEFAULT_LABOR_MULT;
   let diyBlockMultiplier = DEFAULT_DIY_MULT;
@@ -431,13 +430,11 @@
   ];
 
   const BENCH_FLEET_DESCRIPTIONS = [
-    "bench work - floor bike refurbishment",
     "fleet maint - education south county",
     "fleet maint - education north county",
     "fleet maint - education syv",
     "fleet maint - cwa trishaw fleet",
-    "fleet maint - bike valet & events",
-    "fleet maint - trishaw & valet fleet"
+    "fleet maint - bike valet & events"
   ];
 
   const TILE_5_NEW_PART_DESCRIPTIONS = [
@@ -480,7 +477,6 @@
     { match: "labor - acoustic bike", mins: 10, unitLabel: "10m" },
     { match: "labor - e-bike / cargo bike", mins: 10, unitLabel: "10m" },
     { match: "diy stand time - 30 min", mins: 30, unitLabel: "30m" },
-    { match: "diy stand time - 1 hour", mins: 60, unitLabel: "1 hr" },
     { match: "stand time (labor)", mins: 60, unitLabel: "1 hr" }
   ];
 
@@ -542,7 +538,6 @@
               "click",
               (e) => {
                 pendingCustomPrice = null;
-                autoCollapseZeroRowUntil = 0;
                 // Check if this row (or its expander sibling row) currently has visible edit inputs (other than the collapsed Qty spinbutton)
                 const nextRow = row.nextElementSibling;
                 const searchScope =
@@ -764,14 +759,11 @@
     return { input, searchBtn };
   }
 
-  // Map System ID -> internal Lightspeed Item ID for the 22 Non-Inventory Quick-Tile SKUs
+  // Map System ID -> internal Lightspeed Item ID for the 22 active Non-Inventory Quick-Tile SKUs
   const SYSTEM_ID_TO_ITEM_ID = {
-    "210000008162": "7855",
     "210000008163": "7856",
     "210000008164": "7857",
-    "210000008165": "7858",
     "210000008166": "7859",
-    "210000008167": "7860",
     "210000008168": "7861",
     "210000008169": "7862",
     "210000008170": "7863",
@@ -783,7 +775,6 @@
     "210000008176": "7869",
     "210000008177": "7870",
     "210000008178": "7871",
-    "210000008179": "7872",
     "210000008180": "7873",
     "210000008181": "7874",
     "210000008182": "7875",
@@ -943,70 +934,11 @@
     return false;
   }
 
-  const AUTO_COLLAPSE_ZERO_CODES = new Set([
-    "210000008177", // Free Light Set
-    "210000008178", // Free Helmet
-    "210000008180", // Education Fleet — South County
-    "210000008181", // Education Fleet — North County
-    "210000008182", // Education Fleet — Santa Ynez Valley
-    "210000008183", // Cycling Without Age — Trishaw Fleet
-    "210000008200"  // Bike Valet & Events Fleet
-  ]);
-
-  function applyPendingZeroCollapseToCart() {
-    if (pendingCustomPrice || Date.now() > autoCollapseZeroRowUntil) return false;
-
-    const editRows = Array.from(document.querySelectorAll("tr.edit_row"));
-    let collapsedAny = false;
-    for (let i = editRows.length - 1; i >= 0; i--) {
-      const editRow = editRows[i];
-      if (editRow.dataset.biciAutoCollapsed === "1") continue;
-      const pairedId = (editRow.id || "").replace(/_edit$/i, "_3");
-      const pairedRow =
-        pairedId && pairedId !== editRow.id ? document.getElementById(pairedId) : null;
-      const candidateRow =
-        pairedRow ||
-        (editRow.previousElementSibling && editRow.previousElementSibling.tagName === "TR"
-          ? editRow.previousElementSibling
-          : null);
-      const rowText = (
-        (editRow.textContent || "") +
-        " " +
-        (candidateRow ? candidateRow.textContent || "" : "")
-      ).toLowerCase();
-      if (!ZERO_DOLLAR_LOG_DESCRIPTIONS.some((desc) => rowText.includes(desc))) continue;
-
-      editRow.dataset.biciAutoCollapsed = "1";
-      const priceInput = editRow.querySelector(
-        'input[name="edit_item_price"], input[id^="edit_item_price_"], input[name*="price"]'
-      );
-      const saveBtn =
-        editRow.querySelector('button[onclick*="submitInlineEditLine"]') ||
-        findCartRowSaveButton(editRow);
-      if (saveBtn) {
-        saveBtn.click();
-      } else if (priceInput) {
-        dispatchEnterToSaveInput(priceInput);
-      }
-      collapsedAny = true;
-    }
-    if (collapsedAny) {
-      setTimeout(sanitizeZeroDollarLineEditors, 200);
-    }
-    return collapsedAny;
-  }
-
   // Add non-Prompt mapped items via single-call window.merchantos.register.addMultipleUserItems;
   // route Prompt items (where Lightspeed opens tr.edit_row for price entry) and unmapped Tile 5 SKUs via native search.
   function addSkuToLightspeedRegister(code, label, customSku, count, priceDisplay) {
     const qtyCount = parseInt(count || 1, 10) || 1;
     const { input, searchBtn } = findRegisterSearchControls();
-    const shouldAutoCollapseZero = !priceDisplay && AUTO_COLLAPSE_ZERO_CODES.has(code);
-    if (shouldAutoCollapseZero) {
-      autoCollapseZeroRowUntil = Date.now() + 6000;
-    } else {
-      autoCollapseZeroRowUntil = 0;
-    }
 
     const internalItemId = SYSTEM_ID_TO_ITEM_ID[code];
     const registerSearchBtn = document.getElementById("registerItemSearch");
@@ -1054,10 +986,6 @@
     if (pendingCustomPrice) {
       [50, 150, 300, 500, 800, 1200].forEach((ms) => {
         setTimeout(applyPendingCustomPriceToCart, ms);
-      });
-    } else if (shouldAutoCollapseZero) {
-      [50, 150, 300, 500, 800, 1200].forEach((ms) => {
-        setTimeout(applyPendingZeroCollapseToCart, ms);
       });
     }
     setTimeout(sanitizeZeroDollarLineEditors, 200);
@@ -2008,8 +1936,6 @@
   const observer = new MutationObserver(() => {
     if (pendingCustomPrice) {
       applyPendingCustomPriceToCart();
-    } else if (Date.now() <= autoCollapseZeroRowUntil) {
-      applyPendingZeroCollapseToCart();
     }
     if (observerSyncPending) return;
     observerSyncPending = true;
@@ -2033,8 +1959,6 @@
       } else {
         if (pendingCustomPrice) {
           applyPendingCustomPriceToCart();
-        } else if (Date.now() <= autoCollapseZeroRowUntil) {
-          applyPendingZeroCollapseToCart();
         }
         syncLegacyButtonsVisibility();
         sanitizeZeroDollarLineEditors();
