@@ -1036,8 +1036,6 @@
   }
 
   function isCustomerMissingFromSale() {
-    const customerInfo = document.querySelector('#customerInfo, [data-test="register-customer"]');
-    if (isElementRendered(customerInfo)) return false;
     const { input } = findCustomerSearchControls();
     return isElementRendered(input);
   }
