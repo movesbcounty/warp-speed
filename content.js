@@ -19,7 +19,7 @@
         { name: "Acoustic Bike Labor — 10 Min ($60/hr)", baseName: "Acoustic Bike Labor", rateSuffix: "($60/hr)", unitPrice: 10, price: "$10.00", tax: "No Tax", code: "210000008163", sku: "SVC-ACOUSTIC-10M", timed: true },
         { name: "E-Bike / Cargo Bike Labor — 10 Min ($90/hr)", baseName: "E-Bike / Cargo Bike Labor", rateSuffix: "($90/hr)", unitPrice: 15, price: "$15.00", tax: "No Tax", code: "210000008166", sku: "SVC-EBIKE-10M", timed: true },
         { name: "Flat Fix Labor", price: "$15.00", tax: "No Tax", code: "210000008164", sku: "SVC-FLAT-FIX", timed: false },
-        { name: "Custom Repair Labor (Enter $ Amount)", price: "Prompt", tax: "No Tax", code: "210000008199", sku: "SVC-CUSTOM-LABOR", timed: false, promptPrice: true, lsMatch: "labor - custom repair amount", presets: [5, 10, 15, 20, 25, 35, 50, 75] }
+        { name: "Custom Repair Labor (Enter $ Amount)", price: "$____", tax: "No Tax", code: "210000008199", sku: "SVC-CUSTOM-LABOR", timed: false, promptPrice: true, lsMatch: "labor - custom repair amount", presets: [5, 10, 15, 20, 25, 35, 50, 75] }
       ]
     },
     diy: {
@@ -28,27 +28,27 @@
       items: [
         { name: "DIY Stand Time — 30 Min ($10/hr)", baseName: "DIY Stand Time", rateSuffix: "($10/hr)", unitPrice: 5, price: "$5.00", tax: "No Tax", code: "210000008168", sku: "DIY-STAND-30M", timed: true },
         { name: "Cash / Register Donation — $5.00 Block", price: "$5.00", tax: "No Tax", code: "210000008197", sku: "DONATION-5", timed: false },
-        { name: "Cash / Register Donation — Custom $ Amount", price: "Prompt", tax: "No Tax", code: "210000008196", sku: "DONATION-CUSTOM", timed: false, promptPrice: true, lsMatch: "cash / register donation (custom amount)", presets: [1, 2, 5, 10, 15, 20, 25, 50] }
+        { name: "Cash / Register Donation — Custom $ Amount", price: "$____", tax: "No Tax", code: "210000008196", sku: "DONATION-CUSTOM", timed: false, promptPrice: true, lsMatch: "cash / register donation (custom amount)", presets: [1, 2, 5, 10, 15, 20, 25, 50] }
       ]
     },
     bikes: {
       title: "Used & Refurbished Bikes (Taxable)",
       theme: "bici-theme-amber",
       items: [
-        { name: "Refurbished Adult Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008169", sku: "BIKE-USED-ADULT", promptPrice: true, lsMatch: "used bike - refurbished adult", presets: [100, 125, 150, 175, 200, 225, 250, 275, 300, 350] },
-        { name: "Refurbished Youth Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008170", sku: "BIKE-USED-YOUTH", promptPrice: true, lsMatch: "used bike - refurbished youth", presets: [35, 40, 50, 60, 75, 100, 125, 150] },
-        { name: "As-Is Project Bike (Custom Price)", price: "Prompt", tax: "Taxable", code: "210000008171", sku: "BIKE-AS-IS", promptPrice: true, lsMatch: "used bike - as-is project", presets: [25, 40, 50, 75, 100, 125, 150, 200] }
+        { name: "Refurbished Adult Bike (Custom Price)", price: "$____", tax: "Taxable", code: "210000008169", sku: "BIKE-USED-ADULT", promptPrice: true, lsMatch: "used bike - refurbished adult", presets: [100, 125, 150, 175, 200, 225, 250, 275, 300, 350] },
+        { name: "Refurbished Youth Bike (Custom Price)", price: "$____", tax: "Taxable", code: "210000008170", sku: "BIKE-USED-YOUTH", promptPrice: true, lsMatch: "used bike - refurbished youth", presets: [35, 40, 50, 60, 75, 100, 125, 150] },
+        { name: "As-Is Project Bike (Custom Price)", price: "$____", tax: "Taxable", code: "210000008171", sku: "BIKE-AS-IS", promptPrice: true, lsMatch: "used bike - as-is project", presets: [25, 40, 50, 75, 100, 125, 150, 200] }
       ]
     },
     usedParts: {
       title: "Used Parts (Taxable)",
       theme: "bici-theme-purple",
       items: [
-        { name: "Used Wheels, Tires & Tubes", price: "Prompt", tax: "Taxable", code: "210000008172", sku: "USED-WHEELS-TIRES", promptPrice: true, lsMatch: "used part - wheels, tires & tubes", presets: [5, 10, 15, 20, 25, 30, 40, 50] },
-        { name: "Used Drivetrain & Brakes", price: "Prompt", tax: "Taxable", code: "210000008173", sku: "USED-DRIVETRAIN-BRAKES", promptPrice: true, lsMatch: "used part - drivetrain & brakes", presets: [5, 8, 10, 12, 15, 20, 25, 30] },
-        { name: "Used Cockpit & Seating", price: "Prompt", tax: "Taxable", code: "210000008174", sku: "USED-COCKPIT-SEATING", promptPrice: true, lsMatch: "used part - cockpit & seating", presets: [5, 10, 15, 20, 25, 30, 40] },
-        { name: "Used Frames & Forks", price: "Prompt", tax: "Taxable", code: "210000008175", sku: "USED-FRAMES-FORKS", promptPrice: true, lsMatch: "used part - frames & forks", presets: [10, 15, 20, 35, 40, 50, 75, 100] },
-        { name: "Small / Bin Hardware", price: "Prompt", tax: "Taxable", code: "210000008176", sku: "USED-SMALL-BIN", promptPrice: true, lsMatch: "used part - small / bin hardware", presets: [1, 2, 3, 5, 8, 10, 15, 20] }
+        { name: "Used Wheels, Tires & Tubes", price: "$____", tax: "Taxable", code: "210000008172", sku: "USED-WHEELS-TIRES", promptPrice: true, lsMatch: "used part - wheels, tires & tubes", presets: [5, 10, 15, 20, 25, 30, 40, 50] },
+        { name: "Used Drivetrain & Brakes", price: "$____", tax: "Taxable", code: "210000008173", sku: "USED-DRIVETRAIN-BRAKES", promptPrice: true, lsMatch: "used part - drivetrain & brakes", presets: [5, 8, 10, 12, 15, 20, 25, 30] },
+        { name: "Used Cockpit & Seating", price: "$____", tax: "Taxable", code: "210000008174", sku: "USED-COCKPIT-SEATING", promptPrice: true, lsMatch: "used part - cockpit & seating", presets: [5, 10, 15, 20, 25, 30, 40] },
+        { name: "Used Frames & Forks", price: "$____", tax: "Taxable", code: "210000008175", sku: "USED-FRAMES-FORKS", promptPrice: true, lsMatch: "used part - frames & forks", presets: [10, 15, 20, 35, 40, 50, 75, 100] },
+        { name: "Small / Bin Hardware", price: "$____", tax: "Taxable", code: "210000008176", sku: "USED-SMALL-BIN", promptPrice: true, lsMatch: "used part - small / bin hardware", presets: [1, 2, 3, 5, 8, 10, 15, 20] }
       ]
     },
     newParts: {
@@ -999,17 +999,23 @@
     setTimeout(sanitizeZeroDollarLineEditors, 200);
   }
 
+  const PENDING_PAYMENT_STORAGE_KEY = "bici_pending_payment_after_zip";
+
   // Locate Lightspeed Register's Customer search box and Search button
   function findCustomerSearchControls() {
     const input =
+      document.querySelector("#find_customer_text") ||
+      document.querySelector('input[data-test="register-customer-search-input"]') ||
       document.querySelector('input[placeholder="Search Customers"]') ||
       document.querySelector("#customer_search") ||
       document.querySelector("#add_search_customer_text") ||
       Array.from(document.querySelectorAll("input[type='text'], input[type='search']")).find((el) =>
         (el.getAttribute("placeholder") || "").toLowerCase().includes("customer")
       );
-    let searchBtn = null;
-    if (input && input.closest("form, div")) {
+    let searchBtn =
+      document.querySelector("#searchCustomerButton") ||
+      document.querySelector('button[data-test="register-customer-search-button"]');
+    if (!searchBtn && input && input.closest("form, div")) {
       const parent = input.closest("form, div");
       const btns = parent.querySelectorAll("button, input[type='submit']");
       for (const b of btns) {
@@ -1030,6 +1036,8 @@
   }
 
   function isCustomerMissingFromSale() {
+    const customerInfo = document.querySelector('#customerInfo, [data-test="register-customer"]');
+    if (isElementRendered(customerInfo)) return false;
     const { input } = findCustomerSearchControls();
     return isElementRendered(input);
   }
@@ -1042,6 +1050,22 @@
     // Exempt strictly internal Tile 7 Bench & Fleet $0.00 logs (when no Safety Gear or paid balance remains)
     if (hasBenchFleetItem && !hasSafetyGearItem && currentTotal <= 0.001) return false;
     return true;
+  }
+
+  function classifyPaymentTriggerKind(btn) {
+    if (!btn) return "generic_payment";
+    const id = (btn.id || "").toLowerCase();
+    const rawText = (btn.textContent || btn.value || "").replace(/\s+/g, " ").trim().toLowerCase();
+    if (id === "cardpaymentbutton" || /^card(?:\s+\d+\s+items?)?$/i.test(rawText)) {
+      return "card";
+    }
+    if (id === "otherpaymentsbutton" || /^other payments?$/i.test(rawText)) {
+      return "other_payments";
+    }
+    if (/^request payment$/i.test(rawText)) {
+      return "request_payment";
+    }
+    return "generic_payment";
   }
 
   function isRegisterPaymentTrigger(btn) {
@@ -1097,7 +1121,7 @@
     );
   }
 
-  function findPaymentButtonFallback(savedId, savedText) {
+  function findPaymentButtonByKind(kind, savedId, savedText) {
     if (savedId) {
       const byId = document.getElementById(savedId);
       if (byId && !byId.disabled) return byId;
@@ -1105,6 +1129,10 @@
     const candidates = Array.from(
       document.querySelectorAll("button, a, input[type='button'], input[type='submit']")
     ).filter((el) => isRegisterPaymentTrigger(el));
+    if (kind && kind !== "generic_payment") {
+      const byKind = candidates.find((el) => classifyPaymentTriggerKind(el) === kind);
+      if (byKind) return byKind;
+    }
     if (savedText) {
       const exact = candidates.find(
         (el) => (el.textContent || el.value || "").replace(/\s+/g, " ").trim().toLowerCase() === savedText
@@ -1131,6 +1159,78 @@
     return true;
   }
 
+  function checkAndResumePendingPaymentAfterZip() {
+    let raw = null;
+    try {
+      raw = sessionStorage.getItem(PENDING_PAYMENT_STORAGE_KEY);
+    } catch (_err) {
+      return false;
+    }
+    if (!raw) return false;
+
+    let pending = null;
+    try {
+      pending = JSON.parse(raw);
+    } catch (_err) {
+      try {
+        sessionStorage.removeItem(PENDING_PAYMENT_STORAGE_KEY);
+      } catch (_ignore) {}
+      return false;
+    }
+
+    if (!pending || Date.now() > (pending.expiresAt || 0)) {
+      try {
+        sessionStorage.removeItem(PENDING_PAYMENT_STORAGE_KEY);
+      } catch (_ignore) {}
+      if (zipGatePollTimer) {
+        clearInterval(zipGatePollTimer);
+        zipGatePollTimer = null;
+      }
+      pendingPaymentAction = null;
+      return false;
+    }
+
+    if (isCustomerMissingFromSale()) return false;
+
+    if (pending.type === "safety_zero_sale") {
+      try {
+        sessionStorage.removeItem(PENDING_PAYMENT_STORAGE_KEY);
+      } catch (_ignore) {}
+      if (zipGatePollTimer) {
+        clearInterval(zipGatePollTimer);
+        zipGatePollTimer = null;
+      }
+      pendingPaymentAction = null;
+      allowPaymentBypassUntil = Date.now() + 5000;
+      triggerCompleteZeroDollarSale();
+      return true;
+    }
+
+    if (pending.type === "element") {
+      const memEl = pendingPaymentAction && pendingPaymentAction.el;
+      const targetBtn =
+        memEl && memEl.isConnected && !memEl.disabled
+          ? memEl
+          : findPaymentButtonByKind(pending.kind, pending.id, pending.label);
+      if (!targetBtn || targetBtn.disabled) {
+        return false;
+      }
+      try {
+        sessionStorage.removeItem(PENDING_PAYMENT_STORAGE_KEY);
+      } catch (_ignore) {}
+      if (zipGatePollTimer) {
+        clearInterval(zipGatePollTimer);
+        zipGatePollTimer = null;
+      }
+      pendingPaymentAction = null;
+      allowPaymentBypassUntil = Date.now() + 5000;
+      targetBtn.click();
+      return true;
+    }
+
+    return false;
+  }
+
   function completeMandatoryZipGate(rawZip) {
     const root = document.getElementById("bici-quick-tile-root");
     const zip = (rawZip || "").trim().replace(/[^0-9]/g, "");
@@ -1145,10 +1245,25 @@
     }
 
     const actionToResume = pendingPaymentAction;
-    pendingPaymentAction = null;
     activeZipGatePrompt = false;
     pendingFlipOpen = null;
     pendingFlipClose = null;
+
+    if (actionToResume) {
+      try {
+        sessionStorage.setItem(
+          PENDING_PAYMENT_STORAGE_KEY,
+          JSON.stringify({
+            type: actionToResume.type,
+            kind: actionToResume.kind || "",
+            id: actionToResume.id || "",
+            label: actionToResume.label || "",
+            zip,
+            expiresAt: Date.now() + 15000
+          })
+        );
+      } catch (_ignore) {}
+    }
 
     if (root) {
       root.dataset.zip = zip;
@@ -1156,40 +1271,31 @@
     }
 
     const attached = attachZipCustomerToSale(zip);
-    if (!attached) return false;
+    if (!attached) {
+      try {
+        sessionStorage.removeItem(PENDING_PAYMENT_STORAGE_KEY);
+      } catch (_ignore) {}
+      pendingPaymentAction = null;
+      return false;
+    }
 
     if (zipGatePollTimer) {
       clearInterval(zipGatePollTimer);
       zipGatePollTimer = null;
     }
 
-    const resumeAction = () => {
-      allowPaymentBypassUntil = Date.now() + 4000;
-      if (!actionToResume) return;
-      if (actionToResume.type === "safety_zero_sale") {
-        triggerCompleteZeroDollarSale();
-      } else if (actionToResume.type === "element") {
-        const targetBtn =
-          actionToResume.el && actionToResume.el.isConnected
-            ? actionToResume.el
-            : findPaymentButtonFallback(actionToResume.id, actionToResume.label);
-        if (targetBtn && !targetBtn.disabled) {
-          targetBtn.click();
-        }
-      }
-    };
-
     const startedAt = Date.now();
     zipGatePollTimer = setInterval(() => {
-      if (!isCustomerMissingFromSale()) {
-        clearInterval(zipGatePollTimer);
-        zipGatePollTimer = null;
-        resumeAction();
+      if (checkAndResumePendingPaymentAfterZip()) {
         return;
       }
-      if (Date.now() - startedAt >= 1200) {
+      if (Date.now() - startedAt >= 8000) {
         clearInterval(zipGatePollTimer);
         zipGatePollTimer = null;
+        try {
+          sessionStorage.removeItem(PENDING_PAYMENT_STORAGE_KEY);
+        } catch (_ignore) {}
+        pendingPaymentAction = null;
         showHeaderToast(
           `ZIP ${zip} was not attached automatically — choose a listed local ZIP (or 00000) or select a Customer before Payment.`,
           5000
@@ -1222,6 +1328,7 @@
         const normalizedLabel = (btn.textContent || btn.value || "").replace(/\s+/g, " ").trim().toLowerCase();
         openMandatoryZipGate({
           type: "element",
+          kind: classifyPaymentTriggerKind(btn),
           el: btn,
           id: btn.id || "",
           label: normalizedLabel
@@ -1543,7 +1650,7 @@
         <button type="button" class="bici-qt-item-btn" data-sku="${item.code}" data-custom="${item.sku}" data-label="${displayName}" data-timed="${item.timed ? "1" : "0"}" data-prompt="${item.promptPrice ? "1" : "0"}">
           <div class="bici-qt-item-name">${displayName}</div>
           <div class="bici-qt-item-meta">
-            <span class="bici-qt-price">${displayPrice}</span>
+            <span class="bici-qt-price${item.promptPrice ? " bici-qt-price-prompt" : ""}">${displayPrice}</span>
           </div>
         </button>
       `;
@@ -1992,6 +2099,15 @@
     root.id = "bici-quick-tile-root";
     navBar.parentElement.insertBefore(root, navBar);
     renderPanel(root);
+
+    checkAndResumePendingPaymentAfterZip();
+    try {
+      if (sessionStorage.getItem(PENDING_PAYMENT_STORAGE_KEY)) {
+        [50, 150, 300, 600, 1000].forEach((ms) => {
+          setTimeout(checkAndResumePendingPaymentAfterZip, ms);
+        });
+      }
+    } catch (_ignore) {}
   }
 
   // Wait for Lightspeed Register DOM to finish rendering and keep ZIP selector & legacy buttons synced.
@@ -2026,6 +2142,7 @@
         syncLegacyButtonsVisibility();
         sanitizeZeroDollarLineEditors();
         checkAndApplyBenchFleetDiscount();
+        checkAndResumePendingPaymentAfterZip();
       }
     });
   });

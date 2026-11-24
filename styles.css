@@ -497,6 +497,16 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   border-radius: 4px;
 }
 
+.bici-qt-price.bici-qt-price-prompt {
+  color: #1e3a8a;
+  background: #eff6ff;
+  border: 1.5px dashed #3b82f6;
+  padding: 1.5px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.03em;
+  font-weight: 800;
+}
+
 .bici-qt-tax-tag {
   color: #475569;
   font-weight: 600;
