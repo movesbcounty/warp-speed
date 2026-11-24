@@ -73,22 +73,20 @@
       ]
     },
     bench: {
-      title: "Internal Bench & Fleet Work Log (No Tax)",
+      title: "Internal Program & Fleet Parts Checkout (No Tax)",
       theme: "bici-theme-slate",
       items: [
-        { name: "Floor Bike Refurbishment (10m Block)", baseName: "Floor Bike Refurbishment", unitPrice: 0, price: "$0.00", tax: "No Tax", code: "210000008179", sku: "BENCH-FLOOR-REFURB-10M", timed: true },
-        { name: "Fleet Maint — Education South County (10m)", baseName: "Fleet Maint — Education South County", unitPrice: 0, price: "$0.00", tax: "No Tax", code: "210000008180", sku: "FLEET-EDU-SOUTH-10M", timed: true },
-        { name: "Fleet Maint — Education North County (10m)", baseName: "Fleet Maint — Education North County", unitPrice: 0, price: "$0.00", tax: "No Tax", code: "210000008181", sku: "FLEET-EDU-NORTH-10M", timed: true },
-        { name: "Fleet Maint — Education SYV (10m)", baseName: "Fleet Maint — Education SYV", unitPrice: 0, price: "$0.00", tax: "No Tax", code: "210000008182", sku: "FLEET-EDU-SYV-10M", timed: true },
-        { name: "Fleet Maint — CWA Trishaw Fleet (10m)", baseName: "Fleet Maint — CWA Trishaw Fleet", unitPrice: 0, price: "$0.00", tax: "No Tax", code: "210000008183", sku: "FLEET-CWA-TRISHAW-10M", timed: true },
-        { name: "Fleet Maint — Bike Valet & Events (10m)", baseName: "Fleet Maint — Bike Valet & Events", unitPrice: 0, price: "$0.00", tax: "No Tax", code: "210000008200", sku: "FLEET-BIKE-VALET-10M", timed: true }
+        { name: "Education Fleet — South County", price: "$0.00", tax: "No Tax", code: "210000008180", sku: "FLEET-EDU-SOUTH-10M", timed: false },
+        { name: "Education Fleet — North County", price: "$0.00", tax: "No Tax", code: "210000008181", sku: "FLEET-EDU-NORTH-10M", timed: false },
+        { name: "Education Fleet — Santa Ynez Valley", price: "$0.00", tax: "No Tax", code: "210000008182", sku: "FLEET-EDU-SYV-10M", timed: false },
+        { name: "Cycling Without Age — Trishaw Fleet", price: "$0.00", tax: "No Tax", code: "210000008183", sku: "FLEET-CWA-TRISHAW-10M", timed: false },
+        { name: "Bike Valet & Events Fleet", price: "$0.00", tax: "No Tax", code: "210000008200", sku: "FLEET-BIKE-VALET-10M", timed: false }
       ]
     }
   };
 
   const DEFAULT_LABOR_MULT = 1; // 10 Min ($10.00 Acoustic / $15.00 E-Bike)
   const DEFAULT_DIY_MULT = 2;   // 1 Hour ($10.00 = 2 x 30m blocks)
-  const DEFAULT_BENCH_MULT = 6; // 1 Hour (6 x 10m blocks)
 
   const SOUTH_COUNTY_ZIPS = [
     { zip: "93101", label: "SB Downtown / East / West" },
@@ -118,17 +116,13 @@
   let activeMenu = null;
   let activePromptItem = null;
   let activeZipGatePrompt = false;
-  let pendingPaymentAction = null;
-  let allowPaymentBypassUntil = 0;
-  let zipGatePollTimer = null;
   let pendingCustomPrice = null;
   let isCollapsed = false;
   let laborBlockMultiplier = DEFAULT_LABOR_MULT;
   let diyBlockMultiplier = DEFAULT_DIY_MULT;
-  let benchBlockMultiplier = DEFAULT_BENCH_MULT;
   let autoDiscountInFlight = false;
   let lastAutoDiscountSig = "";
-  let observerRafPending = false;
+  let observerSyncPending = false;
   let pendingFlipOpen = null;
   let pendingFlipClose = null;
   let toastTimerId = null;
@@ -136,7 +130,6 @@
   function resetDurationMultipliers() {
     laborBlockMultiplier = DEFAULT_LABOR_MULT;
     diyBlockMultiplier = DEFAULT_DIY_MULT;
-    benchBlockMultiplier = DEFAULT_BENCH_MULT;
   }
 
   function showHeaderToast(msg, durationMs = 3500) {
@@ -184,7 +177,6 @@
     const isSM = isSantaMariaActiveShop();
     const selects = document.querySelectorAll("select");
     selects.forEach((sel) => {
-      if (sel.id === "bici-qt-zip") return;
       Array.from(sel.options || []).forEach((opt) => {
         const txt = (opt.textContent || "").toLowerCase();
         if (txt.includes("exact amount - tax discount (sb)") || opt.value === "13") {
@@ -340,7 +332,7 @@
         }
         if (currentTotal > 0.001) {
           if (banner.classList.contains("is-zeroed")) banner.classList.remove("is-zeroed");
-          const nextHtml = `🔧 <strong>BENCH &amp; FLEET LOG MODE ACTIVE:</strong> Cart has <strong>$${currentTotal.toFixed(
+          const nextHtml = `🔧 <strong>PROGRAM FLEET PARTS CHECKOUT:</strong> Cart has <strong>$${currentTotal.toFixed(
             2
           )}</strong> in parts — click button on right to zero out via <strong>100% Shop / Fleet Use Discount ($0.00 Due)</strong>.`;
           if (msgSpan && msgSpan.innerHTML !== nextHtml) {
@@ -350,30 +342,45 @@
           if (finishZeroBtn && finishZeroBtn.style.display !== "none") finishZeroBtn.style.display = "none";
         } else {
           if (!banner.classList.contains("is-zeroed")) banner.classList.add("is-zeroed");
-          const nextHtml = `✅ <strong>BENCH &amp; FLEET LOG MODE ACTIVE ($0.00 Total Due):</strong> Ready to record! Add any parts used, or click <strong>Complete $0.00 Log Now</strong> on the right.`;
+          const nextHtml = `✅ <strong>PROGRAM FLEET PARTS CHECKOUT ($0.00 Total Due):</strong> Ready to record! Add any parts used, or click <strong>Complete $0.00 Checkout →</strong> on the right.`;
           if (msgSpan && msgSpan.innerHTML !== nextHtml) {
             msgSpan.innerHTML = nextHtml;
           }
           if (zeroBtn && zeroBtn.style.display !== "none") zeroBtn.style.display = "none";
           if (finishZeroBtn) {
-            finishZeroBtn.textContent = "✓ Complete $0.00 Log Now →";
+            const finishLabel = "✓ Complete $0.00 Checkout →";
+            if (finishZeroBtn.textContent !== finishLabel) finishZeroBtn.textContent = finishLabel;
+            finishZeroBtn.disabled = false;
+            finishZeroBtn.classList.remove("bici-payment-locked");
+            finishZeroBtn.removeAttribute("title");
             if (finishZeroBtn.style.display !== "inline-block") finishZeroBtn.style.display = "inline-block";
           }
         }
       } else if (hasSafetyGearItem && currentTotal <= 0.001) {
-        // Tile 6 Safety Gear in cart with $0.00 Total Due (no paid items in cart) -> offer 1-click $0.00 completion!
+        // Tile 6 Safety Gear in cart with $0.00 Total Due (no paid items in cart) -> require Customer/ZIP before 1-click completion!
         const desiredDisplay = isCollapsed ? "none" : "flex";
         if (banner.style.display !== desiredDisplay) {
           banner.style.display = desiredDisplay;
         }
-        if (!banner.classList.contains("is-zeroed")) banner.classList.add("is-zeroed");
-        const nextHtml = `✅ <strong>COMMUNITY SAFETY GEAR DISTRIBUTION ($0.00 Total Due):</strong> Click <strong>Complete $0.00 Distribution Now</strong> on the right (prompts for Customer ZIP if not yet set).`;
+        const needsCustomerZip = isCustomerMissingFromSale();
+        banner.classList.toggle("is-zeroed", !needsCustomerZip);
+        const nextHtml = needsCustomerZip
+          ? `⚠️ <strong>COMMUNITY SAFETY GEAR DISTRIBUTION ($0.00 Total Due):</strong> Click <strong>Select ZIP</strong> on the right first, then click <strong>Complete $0.00 Distribution Now</strong>.`
+          : `✅ <strong>COMMUNITY SAFETY GEAR DISTRIBUTION ($0.00 Total Due):</strong> Customer/ZIP attached — click <strong>Complete $0.00 Distribution Now</strong> on the right.`;
         if (msgSpan && msgSpan.innerHTML !== nextHtml) {
           msgSpan.innerHTML = nextHtml;
         }
         if (zeroBtn && zeroBtn.style.display !== "none") zeroBtn.style.display = "none";
         if (finishZeroBtn) {
-          finishZeroBtn.textContent = "✓ Complete $0.00 Distribution Now →";
+          const finishLabel = "✓ Complete $0.00 Distribution Now →";
+          if (finishZeroBtn.textContent !== finishLabel) finishZeroBtn.textContent = finishLabel;
+          finishZeroBtn.disabled = needsCustomerZip;
+          finishZeroBtn.classList.toggle("bici-payment-locked", needsCustomerZip);
+          if (needsCustomerZip) {
+            finishZeroBtn.title = "Select a Customer or click 'Select ZIP' first";
+          } else {
+            finishZeroBtn.removeAttribute("title");
+          }
           if (finishZeroBtn.style.display !== "inline-block") finishZeroBtn.style.display = "inline-block";
         }
       } else {
@@ -464,21 +471,14 @@
 
   const ZERO_DOLLAR_LOG_DESCRIPTIONS = [...SAFETY_GEAR_DESCRIPTIONS, ...BENCH_FLEET_DESCRIPTIONS];
 
-  // Map timed item descriptions (across Tile 1 Repair Labor [10m], Tile 2 DIY Stand Time [30m], and Tile 7 Bench & Fleet Work Log [10m])
+  // Map timed item descriptions (Tile 1 Repair Labor [10m] and Tile 2 DIY Stand Time [30m])
   // to their per-unit duration in minutes so we can render a live calculated duration badge next to Qty.
   const TIMED_ITEM_MINUTES_BY_DESC = [
     { match: "labor - acoustic bike", mins: 10, unitLabel: "10m" },
     { match: "labor - e-bike / cargo bike", mins: 10, unitLabel: "10m" },
     { match: "diy stand time - 30 min", mins: 30, unitLabel: "30m" },
     { match: "diy stand time - 1 hour", mins: 60, unitLabel: "1 hr" },
-    { match: "stand time (labor)", mins: 60, unitLabel: "1 hr" },
-    { match: "bench work - floor bike refurbishment", mins: 10, unitLabel: "10m" },
-    { match: "fleet maint - education south county", mins: 10, unitLabel: "10m" },
-    { match: "fleet maint - education north county", mins: 10, unitLabel: "10m" },
-    { match: "fleet maint - education syv", mins: 10, unitLabel: "10m" },
-    { match: "fleet maint - cwa trishaw fleet", mins: 10, unitLabel: "10m" },
-    { match: "fleet maint - bike valet & events", mins: 10, unitLabel: "10m" },
-    { match: "fleet maint - trishaw & valet fleet", mins: 10, unitLabel: "10m" }
+    { match: "stand time (labor)", mins: 60, unitLabel: "1 hr" }
   ];
 
   // Format total minutes into a human-readable string (e.g., "× 15m = 45 mins", "× 15m = 1 hr (60 mins)", "× 1 hr = 2 hrs (120 mins)")
@@ -496,27 +496,24 @@
       : `× ${unitLabel} = ${hrLabel} ${rem}m (${totalMins} mins)`;
   }
 
-  // Clean up Lightspeed's expanded line-item editor, normalize legacy "(10 Min Min)" / "(15m)" labels,
+  // Clean up Lightspeed's expanded line-item editor, normalize legacy "(10 Min Min)" and "Fleet Maint - ... (10m/15m)" labels,
   // allow clicking an expanded row's description link to collapse/save it, and inject live time badges:
   // - On Tile 6 & Tile 7 ($0.00 items): Hide Price, Discount, Tax, and Tax Class ("Item/Labor/Nutrition" select).
   // - On Tile 6 (Safety Gear): ALSO hide the Employee dropdown.
   // - On Tiles 1–5 (Labor, DIY/Donations, Used Bikes, Used Parts, Quick New Parts): Hide Tax and Tax Class ("Item/Labor/Nutrition" select).
-  // - On ALL Timed Items (Tile 1 Labor, Tile 2 DIY Stand Time, and Tile 7 Bench & Fleet): Inject a live time-logged badge next to Qty.
+  // - On ALL Timed Items (Tile 1 Labor & Tile 2 DIY Stand Time): Inject a live time-logged badge next to Qty.
   function sanitizeZeroDollarLineEditors() {
     const tables = document.querySelectorAll("table");
     tables.forEach((table) => {
-      // 0. Normalize any cart description text still showing "(10 Min Min)" or Bench/Fleet "(15m)" prior to DB rename,
+      // 0. Normalize "(10 Min Min)" -> "(10 Min)" and strip trailing "(10m)" / "(15m)" from Fleet Maint descriptions,
       //    and wire description links so clicking an already-expanded row collapses (Saves) it.
       table.querySelectorAll("a, span, td").forEach((el) => {
         if (el.children.length === 0 && el.textContent) {
           if (el.textContent.includes("(10 Min Min)")) {
             el.textContent = el.textContent.replace("(10 Min Min)", "(10 Min)");
           }
-          if (
-            (el.textContent.includes("Bench Work -") || el.textContent.includes("Fleet Maint -")) &&
-            el.textContent.includes("(15m)")
-          ) {
-            el.textContent = el.textContent.replace("(15m)", "(10m)");
+          if (el.textContent.includes("Fleet Maint -") && /\((?:10m|15m)\)/.test(el.textContent)) {
+            el.textContent = el.textContent.replace(/\s*\((?:10m|15m)\)/g, "");
           }
         }
       });
@@ -695,7 +692,7 @@
                 !idStr.includes("price") &&
                 !idStr.includes("discount") &&
                 !inp.classList.contains("bici-hidden-zero-dollar-field") &&
-                inp.id !== "bici-qt-zip"
+                inp.id !== "bici-qt-gate-zip-input"
               );
             });
 
@@ -999,8 +996,6 @@
     setTimeout(sanitizeZeroDollarLineEditors, 200);
   }
 
-  const PENDING_PAYMENT_STORAGE_KEY = "bici_pending_payment_after_zip";
-
   // Locate Lightspeed Register's Customer search box and Search button
   function findCustomerSearchControls() {
     const input =
@@ -1040,36 +1035,20 @@
     return isElementRendered(input);
   }
 
-  function doesCartRequireCustomerZip() {
-    if (Date.now() < allowPaymentBypassUntil) return false;
+  function shouldLockPaymentButtons() {
+    if (isCollapsed) return false;
     if (!isCustomerMissingFromSale()) return false;
     const { itemCount, hasBenchFleetItem, hasSafetyGearItem, currentTotal } = getCartSummary();
-    if (itemCount === 0) return false;
-    // Exempt strictly internal Tile 7 Bench & Fleet $0.00 logs (when no Safety Gear or paid balance remains)
-    if (hasBenchFleetItem && !hasSafetyGearItem && currentTotal <= 0.001) return false;
+    if (itemCount > 0 && hasBenchFleetItem && !hasSafetyGearItem && currentTotal <= 0.001) {
+      return false;
+    }
     return true;
   }
 
-  function classifyPaymentTriggerKind(btn) {
-    if (!btn) return "generic_payment";
-    const id = (btn.id || "").toLowerCase();
-    const rawText = (btn.textContent || btn.value || "").replace(/\s+/g, " ").trim().toLowerCase();
-    if (id === "cardpaymentbutton" || /^card(?:\s+\d+\s+items?)?$/i.test(rawText)) {
-      return "card";
-    }
-    if (id === "otherpaymentsbutton" || /^other payments?$/i.test(rawText)) {
-      return "other_payments";
-    }
-    if (/^request payment$/i.test(rawText)) {
-      return "request_payment";
-    }
-    return "generic_payment";
-  }
-
-  function isRegisterPaymentTrigger(btn) {
-    if (!btn || btn.disabled) return false;
-    if (btn.closest("#bici-quick-tile-root")) return false;
-    // Only intercept on the main Register Cart screen (never on Payment screen or BackOffice)
+  function isRegisterPaymentElement(btn) {
+    if (!btn) return false;
+    if (btn.id === "bici-sidebar-select-zip-btn" || btn.closest("#bici-quick-tile-root")) return false;
+    // Only match on the main Register Cart screen (never on Payment screen or BackOffice)
     const { input } = findRegisterSearchControls();
     if (!input) return false;
 
@@ -1090,7 +1069,8 @@
       "labor",
       "stand time",
       "remove",
-      "learn more"
+      "learn more",
+      "select zip"
     ];
     if (excludedTexts.includes(rawText)) return false;
 
@@ -1119,33 +1099,19 @@
     );
   }
 
-  function findPaymentButtonByKind(kind, savedId, savedText) {
-    if (savedId) {
-      const byId = document.getElementById(savedId);
-      if (byId && !byId.disabled) return byId;
-    }
-    const candidates = Array.from(
-      document.querySelectorAll("button, a, input[type='button'], input[type='submit']")
-    ).filter((el) => isRegisterPaymentTrigger(el));
-    if (kind && kind !== "generic_payment") {
-      const byKind = candidates.find((el) => classifyPaymentTriggerKind(el) === kind);
-      if (byKind) return byKind;
-    }
-    if (savedText) {
-      const exact = candidates.find(
-        (el) => (el.textContent || el.value || "").replace(/\s+/g, " ").trim().toLowerCase() === savedText
-      );
-      if (exact) return exact;
-    }
-    return candidates[0] || null;
+  function findRegisterPaymentElements() {
+    const { input } = findRegisterSearchControls();
+    if (!input) return [];
+    return Array.from(document.querySelectorAll("button, a, input[type='button'], input[type='submit']")).filter(
+      (el) => isRegisterPaymentElement(el)
+    );
   }
 
-  function openMandatoryZipGate(paymentAction) {
+  function openZipPaneFromSidebar() {
     const root = document.getElementById("bici-quick-tile-root");
     if (!root) return false;
     activePromptItem = null;
     activeZipGatePrompt = true;
-    pendingPaymentAction = paymentAction;
     isCollapsed = false;
     pendingFlipOpen = null;
     pendingFlipClose = null;
@@ -1157,79 +1123,79 @@
     return true;
   }
 
-  function checkAndResumePendingPaymentAfterZip() {
-    let raw = null;
-    try {
-      raw = sessionStorage.getItem(PENDING_PAYMENT_STORAGE_KEY);
-    } catch (_err) {
-      return false;
-    }
-    if (!raw) return false;
+  function syncSidebarZipAndPaymentState() {
+    const customerMissing = isCustomerMissingFromSale();
 
-    let pending = null;
-    try {
-      pending = JSON.parse(raw);
-    } catch (_err) {
-      try {
-        sessionStorage.removeItem(PENDING_PAYMENT_STORAGE_KEY);
-      } catch (_ignore) {}
-      return false;
-    }
-
-    if (!pending || Date.now() > (pending.expiresAt || 0)) {
-      try {
-        sessionStorage.removeItem(PENDING_PAYMENT_STORAGE_KEY);
-      } catch (_ignore) {}
-      if (zipGatePollTimer) {
-        clearInterval(zipGatePollTimer);
-        zipGatePollTimer = null;
+    // Auto-close anonymous ZIP pane if a customer was attached via Lightspeed's native Search Customers bar
+    if (activeZipGatePrompt && !customerMissing) {
+      activeZipGatePrompt = false;
+      const root = document.getElementById("bici-quick-tile-root");
+      if (root) {
+        renderPanel(root);
+        return;
       }
-      pendingPaymentAction = null;
-      return false;
     }
 
-    if (isCustomerMissingFromSale()) return false;
+    const paymentBtns = findRegisterPaymentElements();
+    let wrap = document.getElementById("bici-sidebar-select-zip-wrap");
 
-    if (pending.type === "safety_zero_sale") {
-      try {
-        sessionStorage.removeItem(PENDING_PAYMENT_STORAGE_KEY);
-      } catch (_ignore) {}
-      if (zipGatePollTimer) {
-        clearInterval(zipGatePollTimer);
-        zipGatePollTimer = null;
+    if (paymentBtns.length > 0) {
+      const firstPayBtn = paymentBtns[0];
+      const insertAnchor = firstPayBtn.closest("[data-react-root]") || firstPayBtn;
+      const sidebarParent = insertAnchor ? insertAnchor.parentElement : null;
+
+      if (sidebarParent) {
+        if (!wrap) {
+          wrap = document.createElement("div");
+          wrap.id = "bici-sidebar-select-zip-wrap";
+          wrap.className = "bici-sidebar-zip-wrap";
+          const zipBtn = document.createElement("button");
+          zipBtn.type = "button";
+          zipBtn.id = "bici-sidebar-select-zip-btn";
+          zipBtn.className = "bici-sidebar-zip-btn";
+          zipBtn.textContent = "Select ZIP";
+          zipBtn.addEventListener("click", () => {
+            if (!isCustomerMissingFromSale()) return;
+            openZipPaneFromSidebar();
+          });
+          wrap.appendChild(zipBtn);
+        }
+        if (!wrap.isConnected || wrap.nextElementSibling !== insertAnchor) {
+          sidebarParent.insertBefore(wrap, insertAnchor);
+        }
       }
-      pendingPaymentAction = null;
-      allowPaymentBypassUntil = Date.now() + 5000;
-      triggerCompleteZeroDollarSale();
-      return true;
     }
 
-    if (pending.type === "element") {
-      const memEl = pendingPaymentAction && pendingPaymentAction.el;
-      const targetBtn =
-        memEl && memEl.isConnected && !memEl.disabled
-          ? memEl
-          : findPaymentButtonByKind(pending.kind, pending.id, pending.label);
-      if (!targetBtn || targetBtn.disabled) {
-        return false;
+    if (wrap) {
+      wrap.style.display = isCollapsed ? "none" : "block";
+      const zipBtn = wrap.querySelector("#bici-sidebar-select-zip-btn");
+      if (zipBtn) {
+        if (zipBtn.textContent !== "Select ZIP") zipBtn.textContent = "Select ZIP";
+        zipBtn.disabled = !customerMissing;
+        zipBtn.classList.toggle("is-active", Boolean(customerMissing && activeZipGatePrompt));
+        zipBtn.title = customerMissing
+          ? "Select Anonymous Customer ZIP (Walk-In ZIP 93xxx) to unlock Payment"
+          : "Customer already attached to this sale";
       }
-      try {
-        sessionStorage.removeItem(PENDING_PAYMENT_STORAGE_KEY);
-      } catch (_ignore) {}
-      if (zipGatePollTimer) {
-        clearInterval(zipGatePollTimer);
-        zipGatePollTimer = null;
-      }
-      pendingPaymentAction = null;
-      allowPaymentBypassUntil = Date.now() + 5000;
-      targetBtn.click();
-      return true;
     }
 
-    return false;
+    const lockPayments = shouldLockPaymentButtons();
+    paymentBtns.forEach((btn) => {
+      if (lockPayments) {
+        btn.classList.add("bici-payment-locked");
+        btn.dataset.biciLocked = "1";
+        btn.title = "Select a Customer or click 'Select ZIP' above to enable payment";
+      } else {
+        btn.classList.remove("bici-payment-locked");
+        delete btn.dataset.biciLocked;
+        if (btn.title === "Select a Customer or click 'Select ZIP' above to enable payment") {
+          btn.removeAttribute("title");
+        }
+      }
+    });
   }
 
-  function completeMandatoryZipGate(rawZip) {
+  function selectZipFromPane(rawZip) {
     const root = document.getElementById("bici-quick-tile-root");
     const zip = (rawZip || "").trim().replace(/[^0-9]/g, "");
     if (zip.length !== 5) {
@@ -1242,65 +1208,15 @@
       return false;
     }
 
-    const actionToResume = pendingPaymentAction;
     activeZipGatePrompt = false;
     pendingFlipOpen = null;
     pendingFlipClose = null;
-
-    if (actionToResume) {
-      try {
-        sessionStorage.setItem(
-          PENDING_PAYMENT_STORAGE_KEY,
-          JSON.stringify({
-            type: actionToResume.type,
-            kind: actionToResume.kind || "",
-            id: actionToResume.id || "",
-            label: actionToResume.label || "",
-            zip,
-            expiresAt: Date.now() + 15000
-          })
-        );
-      } catch (_ignore) {}
-    }
-
     if (root) {
       root.dataset.zip = zip;
       renderPanel(root);
     }
 
-    const attached = attachZipCustomerToSale(zip);
-    if (!attached) {
-      try {
-        sessionStorage.removeItem(PENDING_PAYMENT_STORAGE_KEY);
-      } catch (_ignore) {}
-      pendingPaymentAction = null;
-      return false;
-    }
-
-    if (zipGatePollTimer) {
-      clearInterval(zipGatePollTimer);
-      zipGatePollTimer = null;
-    }
-
-    const startedAt = Date.now();
-    zipGatePollTimer = setInterval(() => {
-      if (checkAndResumePendingPaymentAfterZip()) {
-        return;
-      }
-      if (Date.now() - startedAt >= 8000) {
-        clearInterval(zipGatePollTimer);
-        zipGatePollTimer = null;
-        try {
-          sessionStorage.removeItem(PENDING_PAYMENT_STORAGE_KEY);
-        } catch (_ignore) {}
-        pendingPaymentAction = null;
-        showHeaderToast(
-          `ZIP ${zip} was not attached automatically — choose a listed local ZIP (or 00000) or select a Customer before Payment.`,
-          5000
-        );
-      }
-    }, 60);
-
+    attachZipCustomerToSale(zip);
     return true;
   }
 
@@ -1315,22 +1231,15 @@
           rawTarget && typeof rawTarget.closest === "function"
             ? rawTarget.closest("button, a, input[type='button'], input[type='submit']")
             : null;
-        if (!btn || !isRegisterPaymentTrigger(btn)) return;
-        if (!doesCartRequireCustomerZip()) return;
+        if (!btn || !isRegisterPaymentElement(btn)) return;
+        if (btn.dataset.biciLocked !== "1" && !shouldLockPaymentButtons()) return;
 
         e.preventDefault();
         e.stopPropagation();
         if (typeof e.stopImmediatePropagation === "function") {
           e.stopImmediatePropagation();
         }
-        const normalizedLabel = (btn.textContent || btn.value || "").replace(/\s+/g, " ").trim().toLowerCase();
-        openMandatoryZipGate({
-          type: "element",
-          kind: classifyPaymentTriggerKind(btn),
-          el: btn,
-          id: btn.id || "",
-          label: normalizedLabel
-        });
+        showHeaderToast("Click 'Select ZIP' above Payment (or attach a Customer) first.", 3500);
       },
       true
     );
@@ -1368,22 +1277,6 @@
 
     showHeaderToast(`Attached anonymous demographic profile "Walk-In, ZIP ${zip}" to this sale.`, 4000);
     return true;
-  }
-
-  // Sync visibility of the Anonymous Customer ZIP dropdown based on whether a customer is already selected
-  function syncZipControlVisibility() {
-    const zipGroup = document.querySelector(".bici-qt-zip-group");
-    if (!zipGroup) return;
-    const isCustomerSearchVisible = isCustomerMissingFromSale();
-    if (isCollapsed || !isCustomerSearchVisible) {
-      zipGroup.style.display = "none";
-    } else {
-      zipGroup.style.display = "flex";
-      const zipSelect = zipGroup.querySelector("#bici-qt-zip");
-      if (zipSelect && zipSelect.value !== "") {
-        zipSelect.value = "";
-      }
-    }
   }
 
   // Non-blocking GPU FLIP transition when opening a tile or returning to tile home
@@ -1496,16 +1389,6 @@
           { title: "North County &amp; Santa Ynez Valley", items: NORTH_COUNTY_ZIPS }
         ];
 
-    const orderedZipGroupsHtml = zipGroupDefs
-      .map(
-        (g) => `
-      <optgroup label="${g.title}">
-        ${g.items.map((z) => `<option value="${z.zip}">${z.zip} — ${z.label}</option>`).join("")}
-      </optgroup>
-    `
-      )
-      .join("");
-
     let bodyHtml = "";
     if (isCollapsed) {
       bodyHtml = "";
@@ -1532,15 +1415,15 @@
       bodyHtml = `
         <div class="bici-qt-subpane bici-zip-gate-pane" id="bici-zip-gate-box">
           <div class="bici-qt-submenu-header">
-            <div class="bici-qt-submenu-title">Customer ZIP Required Before Payment — Tap Customer's 5-Digit ZIP to Continue</div>
-            <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" title="Cancel Payment Prompt &amp; Return to Cart" aria-label="Cancel Payment Prompt">
+            <div class="bici-qt-submenu-title">Select Anonymous Customer ZIP</div>
+            <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" title="Back to Register" aria-label="Back to Register">
               <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
                 <path d="M10 4L2 11l8 7v-4.2c5.6 0 9.5 1.9 12 6.2-1-6.4-4.5-11.2-12-11.8V4z" fill="currentColor" />
               </svg>
             </button>
           </div>
           <div class="bici-zip-gate-banner">
-            Tapping any ZIP attaches <strong>Walk-In, ZIP 93xxx</strong> for impact reporting and automatically continues to Payment.
+            Tap customer's 5-digit ZIP to attach <strong>Walk-In, ZIP 93xxx</strong> and unlock Payment.
           </div>
           ${zipGateSectionsHtml}
           <div class="bici-zip-gate-group-title">Outside SB County / Other ZIP</div>
@@ -1554,7 +1437,7 @@
                 <span class="bici-zip-gate-input-prefix">ZIP</span>
                 <input type="text" inputmode="numeric" maxlength="5" id="bici-qt-gate-zip-input" placeholder="93xxx" autocomplete="off" />
               </label>
-              <button type="submit" class="bici-price-submit-btn" id="bici-qt-gate-zip-submit">Attach ZIP &amp; Continue ↵</button>
+              <button type="submit" class="bici-price-submit-btn" id="bici-qt-gate-zip-submit">Attach ZIP ↵</button>
             </form>
           </div>
           <div class="bici-price-error" id="bici-qt-gate-error" style="display:none;">Enter a valid 5-digit ZIP code.</div>
@@ -1582,7 +1465,7 @@
             <div class="bici-qt-tile-title">Community Safety Gear</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-slate" data-menu="bench">
-            <div class="bici-qt-tile-title">Bench &amp; Fleet Work Log</div>
+            <div class="bici-qt-tile-title">Program &amp; Fleet Parts</div>
           </button>
         </div>
       `;
@@ -1632,16 +1515,10 @@
 
           if (item.timed) {
             const isDiy = activeMenu === "diy";
-            const m = activeMenu === "labor" ? laborBlockMultiplier : isDiy ? diyBlockMultiplier : benchBlockMultiplier;
+            const m = isDiy ? diyBlockMultiplier : laborBlockMultiplier;
             const durLabel = formatSelectedDuration(m, isDiy ? 30 : 10);
-
-            if (activeMenu === "bench") {
-              displayName = `${item.baseName} (${durLabel})`;
-              displayPrice = `$0.00 · ${durLabel}`;
-            } else {
-              displayName = `${item.baseName} — ${durLabel} ${item.rateSuffix}`;
-              displayPrice = `$${(item.unitPrice * m).toFixed(2)}`;
-            }
+            displayName = `${item.baseName} — ${durLabel} ${item.rateSuffix}`;
+            displayPrice = `$${(item.unitPrice * m).toFixed(2)}`;
           }
 
           return `
@@ -1673,21 +1550,11 @@
             [3, "1.5 Hours"],
             [4, "2 Hours"],
             [6, "3 Hours"]
-          ],
-          bench: [
-            [1, "10 Min"],
-            [2, "20 Min"],
-            [3, "30 Min"],
-            [4, "40 Min"],
-            [6, "1 Hour"],
-            [9, "1.5 Hours"],
-            [12, "2 Hours"]
           ]
         };
         const durationMultMap = {
           labor: laborBlockMultiplier,
-          diy: diyBlockMultiplier,
-          bench: benchBlockMultiplier
+          diy: diyBlockMultiplier
         };
         const barOptions = durationBarConfigs[activeMenu];
         const currentMult = durationMultMap[activeMenu];
@@ -1759,42 +1626,20 @@
         </div>
         <div class="bici-qt-status-toast" id="bici-qt-toast"></div>
         <div class="bici-qt-controls">
-          <div class="bici-qt-zip-group" title="Select Anonymous Customer ZIP to attach the matching Walk-In, ZIP 93xxx demographic profile" style="${isCollapsed ? "display:none;" : ""}">
-            <label for="bici-qt-zip">Anonymous customer ZIP:</label>
-            <select id="bici-qt-zip" class="bici-qt-zip-select">
-              <option value="">— Select ZIP —</option>
-              ${orderedZipGroupsHtml}
-              <optgroup label="Outside SB County">
-                <option value="${OUT_OF_AREA_ZIP.zip}">${OUT_OF_AREA_ZIP.zip} — ${OUT_OF_AREA_ZIP.label}</option>
-              </optgroup>
-            </select>
-          </div>
           <button type="button" class="bici-qt-btn-collapse ${isCollapsed ? "is-collapsed" : ""}" id="bici-qt-toggle-collapse" title="${collapseTooltip}" aria-label="${collapseTooltip}">
             ${collapseSvg}
           </button>
         </div>
       </div>
       <div class="bici-bench-mode-banner" id="bici-bench-mode-banner">
-        <span id="bici-bench-mode-msg">🔧 <strong>BENCH &amp; FLEET LOG MODE ACTIVE</strong></span>
+        <span id="bici-bench-mode-msg">🔧 <strong>PROGRAM FLEET PARTS CHECKOUT</strong></span>
         <div style="display:flex;gap:8px;align-items:center;">
           <button type="button" class="bici-bench-zero-btn" id="bici-bench-zero-btn" style="display:none;">Apply 100% Shop / Fleet Use ($0.00)</button>
-          <button type="button" class="bici-bench-zero-btn" id="bici-bench-finish-btn" style="display:none;">✓ Complete $0.00 Log Now →</button>
+          <button type="button" class="bici-bench-zero-btn" id="bici-bench-finish-btn" style="display:none;">✓ Complete $0.00 Checkout →</button>
         </div>
       </div>
       ${bodyHtml}
     `;
-
-    // Wire events
-    const zipSelect = container.querySelector("#bici-qt-zip");
-    if (zipSelect) {
-      zipSelect.addEventListener("change", (e) => {
-        const selectedZip = e.target.value;
-        container.dataset.zip = selectedZip;
-        if (selectedZip) {
-          attachZipCustomerToSale(selectedZip);
-        }
-      });
-    }
 
     const toggleCollapseBtn = container.querySelector("#bici-qt-toggle-collapse");
     if (toggleCollapseBtn) {
@@ -1802,7 +1647,6 @@
         e.stopPropagation();
         activePromptItem = null;
         activeZipGatePrompt = false;
-        pendingPaymentAction = null;
         isCollapsed = !isCollapsed;
         syncLegacyButtonsVisibility();
         renderPanel(container);
@@ -1815,7 +1659,6 @@
         if (e.target.closest("#bici-qt-toggle-collapse")) return;
         activePromptItem = null;
         activeZipGatePrompt = false;
-        pendingPaymentAction = null;
         isCollapsed = false;
         syncLegacyButtonsVisibility();
         renderPanel(container);
@@ -1823,10 +1666,10 @@
     }
 
     syncLegacyButtonsVisibility();
-    syncZipControlVisibility();
     sanitizeZeroDollarLineEditors();
     filterLocationSpecificTaxDiscounts();
     checkAndApplyBenchFleetDiscount();
+    syncSidebarZipAndPaymentState();
 
     const benchZeroBtn = container.querySelector("#bici-bench-zero-btn");
     if (benchZeroBtn) {
@@ -1839,9 +1682,8 @@
     const benchFinishBtn = container.querySelector("#bici-bench-finish-btn");
     if (benchFinishBtn) {
       benchFinishBtn.addEventListener("click", () => {
-        const summary = getCartSummary();
-        if (summary.hasSafetyGearItem && !summary.hasBenchFleetItem && doesCartRequireCustomerZip()) {
-          openMandatoryZipGate({ type: "safety_zero_sale" });
+        if (benchFinishBtn.disabled || benchFinishBtn.classList.contains("bici-payment-locked")) {
+          showHeaderToast("Click 'Select ZIP' above Payment (or attach a Customer) first.", 3500);
           return;
         }
         triggerCompleteZeroDollarSale();
@@ -1864,7 +1706,6 @@
       backBtn.addEventListener("click", () => {
         if (activeZipGatePrompt) {
           activeZipGatePrompt = false;
-          pendingPaymentAction = null;
           pendingFlipOpen = null;
           pendingFlipClose = null;
           renderPanel(container);
@@ -1886,7 +1727,7 @@
 
     container.querySelectorAll(".bici-zip-gate-btn").forEach((zipBtn) => {
       zipBtn.addEventListener("click", () => {
-        completeMandatoryZipGate(zipBtn.getAttribute("data-zip"));
+        selectZipFromPane(zipBtn.getAttribute("data-zip"));
       });
     });
 
@@ -1895,7 +1736,7 @@
     if (gateZipForm && gateZipInput) {
       gateZipForm.addEventListener("submit", (e) => {
         e.preventDefault();
-        completeMandatoryZipGate(gateZipInput.value);
+        selectZipFromPane(gateZipInput.value);
       });
       gateZipInput.addEventListener("input", () => {
         const raw = gateZipInput.value || "";
@@ -1910,13 +1751,12 @@
         if (e.key === "Enter") {
           e.preventDefault();
           e.stopPropagation();
-          completeMandatoryZipGate(gateZipInput.value);
+          selectZipFromPane(gateZipInput.value);
           return;
         }
         if (e.key === "Escape") {
           e.preventDefault();
           activeZipGatePrompt = false;
-          pendingPaymentAction = null;
           renderPanel(container);
           return;
         }
@@ -2030,7 +1870,6 @@
         const target = durBtn.getAttribute("data-target");
         if (target === "labor") laborBlockMultiplier = mult;
         else if (target === "diy") diyBlockMultiplier = mult;
-        else if (target === "bench") benchBlockMultiplier = mult;
         renderPanel(container);
       });
     });
@@ -2068,7 +1907,6 @@
         if (isTimed) {
           if (activeMenu === "labor") count = laborBlockMultiplier;
           else if (activeMenu === "diy") count = diyBlockMultiplier;
-          else if (activeMenu === "bench") count = benchBlockMultiplier;
         }
         pendingCustomPrice = null;
         addSkuToLightspeedRegister(sku, label, customSku, count);
@@ -2097,26 +1935,17 @@
     root.id = "bici-quick-tile-root";
     navBar.parentElement.insertBefore(root, navBar);
     renderPanel(root);
-
-    checkAndResumePendingPaymentAfterZip();
-    try {
-      if (sessionStorage.getItem(PENDING_PAYMENT_STORAGE_KEY)) {
-        [50, 150, 300, 600, 1000].forEach((ms) => {
-          setTimeout(checkAndResumePendingPaymentAfterZip, ms);
-        });
-      }
-    } catch (_ignore) {}
   }
 
-  // Wait for Lightspeed Register DOM to finish rendering and keep ZIP selector & legacy buttons synced.
+  // Wait for Lightspeed Register DOM to finish rendering and keep sidebar Select ZIP & legacy buttons synced.
   const observer = new MutationObserver(() => {
     if (pendingCustomPrice) {
       applyPendingCustomPriceToCart();
     }
-    if (observerRafPending) return;
-    observerRafPending = true;
-    requestAnimationFrame(() => {
-      observerRafPending = false;
+    if (observerSyncPending) return;
+    observerSyncPending = true;
+    setTimeout(() => {
+      observerSyncPending = false;
       filterLocationSpecificTaxDiscounts();
       if (document.getElementById("transaction_discount_select")) {
         if (sessionStorage.getItem("bici_auto_apply_shop_use_19") === "1") {
@@ -2136,13 +1965,12 @@
         if (pendingCustomPrice) {
           applyPendingCustomPriceToCart();
         }
-        syncZipControlVisibility();
         syncLegacyButtonsVisibility();
         sanitizeZeroDollarLineEditors();
         checkAndApplyBenchFleetDiscount();
-        checkAndResumePendingPaymentAfterZip();
+        syncSidebarZipAndPaymentState();
       }
-    });
+    }, 0);
   });
 
   observer.observe(document.documentElement, { childList: true, subtree: true });

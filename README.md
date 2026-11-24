@@ -17,9 +17,9 @@ Because this system depends on **both** the browser extension code and specific 
 
 ### How `content.js` Drives Lightspeed Safely
 Lightspeed `register.php` uses two built-in item-add paths with distinct behavior:
-1. **Non-Prompt Mapped Items (`Fixed Labor`, `DIY Stand Time`, `$5 Donation`, `Safety Gear`, `Bench & Fleet Work Log`):** Added in a single request via Lightspeed's native `window.merchantos.register.addMultipleUserItems(itemId, qty)`. These always land **already collapsed** in the cart at their preset catalog price (or `$0.00` for Tiles 6–7).
+1. **Non-Prompt Mapped Items (`Fixed Labor`, `DIY Stand Time`, `$5 Donation`, `Safety Gear`, `Program & Fleet Parts`):** Added in a single request via Lightspeed's native `window.merchantos.register.addMultipleUserItems(itemId, qty)`. These always land **already collapsed** in the cart at their preset catalog price (or `$0.00` for Tiles 6–7).
 2. **All 10 `$0.00` Price-Prompt Items (`Custom Repair Labor`, `Custom Donation`, `Used Bikes`, `Used Parts`) & Unmapped Retail SKUs (`Tile 5`):** Routed through Lightspeed's native `#add_search_item_text` + `#registerItemSearch` (`addItemSearch`). For `$0.00` SKUs, Lightspeed's backend automatically opens the line editor (`tr.edit_row`), and `content.js` fills `#edit_item_price_<lineId>` with the cashier's entered/preset dollar amount and clicks Lightspeed's native `Save` (`submitInlineEditLine`).
-3. **Payment-Time Mandatory Customer ZIP Gate:** If the cashier clicks `Card`, `Other payments`, `Request payment`, `Payment`, or the Tile 6 `$0.00` Safety Gear completion button while no customer profile is attached (`NO CUSTOMER SELECTED`), `content.js` intercepts the click and displays an in-panel 1-click ZIP selector (`93101`–`93013`, `93454`–`93460`, `00000`, or manual 5-digit entry). Tapping any ZIP attaches the matching `Walk-In, ZIP <zip>` profile and automatically continues into Lightspeed's Payment flow. Empty carts and strictly internal `Tile 7 (Bench & Fleet Work Log)` `$0.00` entries are automatically exempt.
+3. **Stateless Right-Sidebar `Select ZIP` & Payment Lock:** On the main register cart screen, `content.js` injects a **`Select ZIP`** button directly above **`Card`** / **`Other payments`** and keeps all payment buttons (plus the Tile 6 `$0.00` distribution completion button) locked (`.bici-payment-locked`) whenever `NO CUSTOMER SELECTED` (`#find_customer_text`) is active. Clicking **`Select ZIP`** opens the in-panel 1-click ZIP selector (`93101`–`93013`, `93454`–`93460`, `00000`, or manual 5-digit entry) to attach `Walk-In, ZIP <zip>` (or staff may select a named customer in Lightspeed's top bar). Once *any* customer is attached, `Select ZIP` automatically disables and Lightspeed's native `Card` and `Other payments` flows unlock. Strictly internal `Tile 7 (Program & Fleet Parts)` `$0.00` checkouts automatically unlock without requiring a Customer ZIP.
 
 ---
 
@@ -85,12 +85,11 @@ Dormant legacy discount rules were archived, leaving these **8 active rules**:
 | **4: Used Parts** | `Used Part - Small / Bin Hardware` *(Prompt)* | `USED-SMALL-BIN` | \$0.00 | Yes | `Item` (`1`) | `Used Parts and Accessories` | `210000008176` | `7869` |
 | **6: Safety Gear** | `Safety Light Set - Community Distribution` | `DIST-SAFETY-LIGHTS` | \$0.00 | No | `Item` (`1`) | `Donations` | `210000008177` | `7870` |
 | **6: Safety Gear** | `Safety Helmet - Community Distribution` | `DIST-SAFETY-HELMET` | \$0.00 | No | `Item` (`1`) | `Donations` | `210000008178` | `7871` |
-| **7: Bench/Fleet** | `Bench Work - Floor Bike Refurbishment (10m)` | `BENCH-FLOOR-REFURB-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008179` | `7872` |
-| **7: Bench/Fleet** | `Fleet Maint - Education South County (10m)` | `FLEET-EDU-SOUTH-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008180` | `7873` |
-| **7: Bench/Fleet** | `Fleet Maint - Education North County (10m)` | `FLEET-EDU-NORTH-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008181` | `7874` |
-| **7: Bench/Fleet** | `Fleet Maint - Education SYV (10m)` | `FLEET-EDU-SYV-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008182` | `7875` |
-| **7: Bench/Fleet** | `Fleet Maint - CWA Trishaw Fleet (10m)` | `FLEET-CWA-TRISHAW-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008183` | `7876` |
-| **7: Bench/Fleet** | `Fleet Maint - Bike Valet & Events (10m)` | `FLEET-BIKE-VALET-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008200` | `7893` |
+| **7: Program & Fleet Parts** | `Fleet Maint - Education South County` | `FLEET-EDU-SOUTH-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008180` | `7873` |
+| **7: Program & Fleet Parts** | `Fleet Maint - Education North County` | `FLEET-EDU-NORTH-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008181` | `7874` |
+| **7: Program & Fleet Parts** | `Fleet Maint - Education SYV` | `FLEET-EDU-SYV-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008182` | `7875` |
+| **7: Program & Fleet Parts** | `Fleet Maint - CWA Trishaw Fleet` | `FLEET-CWA-TRISHAW-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008183` | `7876` |
+| **7: Program & Fleet Parts** | `Fleet Maint - Bike Valet & Events` | `FLEET-BIKE-VALET-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008200` | `7893` |
 
 #### 2. Tile 5 Counter Staples (`New Parts & Accessories` Inventory SKUs)
 
@@ -137,5 +136,5 @@ Every Lightspeed account assigns its own `itemID`s, `systemSku`s (`2100...`), an
    - `SYSTEM_ID_TO_ITEM_ID`: mapping from each `System ID` to the target account's internal `Item ID`.
    - `isSantaMariaActiveShop()` & `filterLocationSpecificTaxDiscounts()`: shop location names and location-specific tax-offset Discount IDs (`13` and `20` in MOVE's account).
    - `checkAndApplyBenchFleetDiscount()`: internal 100% write-off Discount ID (`19` in MOVE's account).
-   - `SOUTH_COUNTY_ZIPS`, `NORTH_COUNTY_ZIPS`, and `OUT_OF_AREA_ZIP`: target organization's local service-area ZIP codes (powers both the header selector and the payment-time mandatory ZIP gate).
+   - `SOUTH_COUNTY_ZIPS`, `NORTH_COUNTY_ZIPS`, and `OUT_OF_AREA_ZIP`: target organization's local service-area ZIP codes (powers the right-sidebar `Select ZIP` pane).
 3. **Future Installer Path:** [`lightspeed-config.json`](lightspeed-config.json) is structured so a standalone setup/verification script (using Lightspeed's Retail API + BackOffice form endpoints) can automatically check and provision these General Options, Tax Classes, Discounts, SKUs, and ZIP Customers against a new account and generate the matching ID map for `content.js`.
