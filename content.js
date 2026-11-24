@@ -13,35 +13,35 @@
   // created and verified on Nov 17, 2026 (210000008162 through 210000008183 + top existing retail SKUs).
   const SUBMENUS = {
     labor: {
-      title: "Service & Repair Labor (No Tax)",
+      title: "Service & Repair Labor",
       theme: "bici-theme-blue",
       items: [
         { name: "Acoustic Bike Labor — 10 Min ($60/hr)", baseName: "Acoustic Bike Labor", rateSuffix: "($60/hr)", unitPrice: 10, price: "$10.00", tax: "No Tax", code: "210000008163", sku: "SVC-ACOUSTIC-10M", timed: true },
         { name: "E-Bike / Cargo Bike Labor — 10 Min ($90/hr)", baseName: "E-Bike / Cargo Bike Labor", rateSuffix: "($90/hr)", unitPrice: 15, price: "$15.00", tax: "No Tax", code: "210000008166", sku: "SVC-EBIKE-10M", timed: true },
         { name: "Flat Fix Labor", price: "$15.00", tax: "No Tax", code: "210000008164", sku: "SVC-FLAT-FIX", timed: false },
-        { name: "Custom Repair Labor (Enter $ Amount)", price: "$____", tax: "No Tax", code: "210000008199", sku: "SVC-CUSTOM-LABOR", timed: false, promptPrice: true, lsMatch: "labor - custom repair amount", presets: [5, 10, 15, 20, 25, 35, 50, 75] }
+        { name: "Custom Repair Labor", price: "$____", tax: "No Tax", code: "210000008199", sku: "SVC-CUSTOM-LABOR", timed: false, promptPrice: true, lsMatch: "labor - custom repair amount", presets: [5, 10, 15, 20, 25, 35, 50, 75] }
       ]
     },
     diy: {
-      title: "DIY Stand Time & Donations (No Tax)",
+      title: "DIY Stand Time & Donations",
       theme: "bici-theme-green",
       items: [
         { name: "DIY Stand Time — 30 Min ($10/hr)", baseName: "DIY Stand Time", rateSuffix: "($10/hr)", unitPrice: 5, price: "$5.00", tax: "No Tax", code: "210000008168", sku: "DIY-STAND-30M", timed: true },
         { name: "Cash / Register Donation — $5.00 Block", price: "$5.00", tax: "No Tax", code: "210000008197", sku: "DONATION-5", timed: false },
-        { name: "Cash / Register Donation — Custom $ Amount", price: "$____", tax: "No Tax", code: "210000008196", sku: "DONATION-CUSTOM", timed: false, promptPrice: true, lsMatch: "cash / register donation (custom amount)", presets: [1, 2, 5, 10, 15, 20, 25, 50] }
+        { name: "Cash / Register Donation", price: "$____", tax: "No Tax", code: "210000008196", sku: "DONATION-CUSTOM", timed: false, promptPrice: true, lsMatch: "cash / register donation (custom amount)", presets: [1, 2, 5, 10, 15, 20, 25, 50] }
       ]
     },
     bikes: {
-      title: "Used & Refurbished Bikes (Taxable)",
+      title: "Used & Refurbished Bikes",
       theme: "bici-theme-amber",
       items: [
-        { name: "Refurbished Adult Bike (Custom Price)", price: "$____", tax: "Taxable", code: "210000008169", sku: "BIKE-USED-ADULT", promptPrice: true, lsMatch: "used bike - refurbished adult", presets: [100, 125, 150, 175, 200, 225, 250, 275, 300, 350] },
-        { name: "Refurbished Youth Bike (Custom Price)", price: "$____", tax: "Taxable", code: "210000008170", sku: "BIKE-USED-YOUTH", promptPrice: true, lsMatch: "used bike - refurbished youth", presets: [35, 40, 50, 60, 75, 100, 125, 150] },
-        { name: "As-Is Project Bike (Custom Price)", price: "$____", tax: "Taxable", code: "210000008171", sku: "BIKE-AS-IS", promptPrice: true, lsMatch: "used bike - as-is project", presets: [25, 40, 50, 75, 100, 125, 150, 200] }
+        { name: "Refurbished Adult Bike", price: "$____", tax: "Taxable", code: "210000008169", sku: "BIKE-USED-ADULT", promptPrice: true, lsMatch: "used bike - refurbished adult", presets: [100, 125, 150, 175, 200, 225, 250, 275, 300, 350] },
+        { name: "Refurbished Youth Bike", price: "$____", tax: "Taxable", code: "210000008170", sku: "BIKE-USED-YOUTH", promptPrice: true, lsMatch: "used bike - refurbished youth", presets: [35, 40, 50, 60, 75, 100, 125, 150] },
+        { name: "As-Is Project Bike", price: "$____", tax: "Taxable", code: "210000008171", sku: "BIKE-AS-IS", promptPrice: true, lsMatch: "used bike - as-is project", presets: [25, 40, 50, 75, 100, 125, 150, 200] }
       ]
     },
     usedParts: {
-      title: "Used Parts (Taxable)",
+      title: "Used Parts",
       theme: "bici-theme-purple",
       items: [
         { name: "Used Wheels, Tires & Tubes", price: "$____", tax: "Taxable", code: "210000008172", sku: "USED-WHEELS-TIRES", promptPrice: true, lsMatch: "used part - wheels, tires & tubes", presets: [5, 10, 15, 20, 25, 30, 40, 50] },
@@ -52,28 +52,28 @@
       ]
     },
     newParts: {
-      title: "Quick Unboxed New Parts (Taxable)",
+      title: "New Parts",
       theme: "bici-theme-indigo",
       items: [
         { name: "New Tube 26x1.95-2.125 Schrader", price: "$5.98", tax: "Taxable", code: "210000000183", sku: "Tube 26 SV" },
         { name: "New Tube 700x35-40 Schrader", price: "$5.98", tax: "Taxable", code: "210000005101", sku: "Tube 700 SV" },
         { name: "Park VP-1 Vulcanized Patch Kit", price: "$4.00", tax: "Taxable", code: "210000000799", sku: "VP-1" },
         { name: "Sunlite Standard U-Lock 4x7.75", price: "$25.00", tax: "Taxable", code: "210000000108", sku: "U-Lock" },
-        { name: "Retail SBBike Lights Front/Rear Pair", price: "$10.00", tax: "Taxable", code: "210000000736", sku: "Retail Lights" },
+        { name: "Lights Front/Rear Pair", price: "$10.00", tax: "Taxable", code: "210000000736", sku: "Retail Lights" },
         { name: "Shift Cable (Standard)", price: "$3.75", tax: "Taxable", code: "210000000013", sku: "Shift Cable" },
         { name: "Brake Housing (per ft)", price: "$3.00", tax: "Taxable", code: "210000000745", sku: "Brake Housing" }
       ]
     },
     safety: {
-      title: "Free Community Safety Gear Distribution (No Tax)",
+      title: "Free Safety Gear",
       theme: "bici-theme-teal",
       items: [
-        { name: "Free Safety Light Set (Community Dist.)", price: "$0.00", tax: "No Tax", code: "210000008177", sku: "DIST-SAFETY-LIGHTS" },
-        { name: "Free Safety Helmet (Community Dist.)", price: "$0.00", tax: "No Tax", code: "210000008178", sku: "DIST-SAFETY-HELMET" }
+        { name: "Free Light Set", price: "$0.00", tax: "No Tax", code: "210000008177", sku: "DIST-SAFETY-LIGHTS" },
+        { name: "Free Helmet", price: "$0.00", tax: "No Tax", code: "210000008178", sku: "DIST-SAFETY-HELMET" }
       ]
     },
     bench: {
-      title: "Internal Program & Fleet Parts Checkout (No Tax)",
+      title: "Fleet Parts",
       theme: "bici-theme-slate",
       items: [
         { name: "Education Fleet — South County", price: "$0.00", tax: "No Tax", code: "210000008180", sku: "FLEET-EDU-SOUTH-10M", timed: false },
@@ -117,6 +117,7 @@
   let activePromptItem = null;
   let activeZipGatePrompt = false;
   let pendingCustomPrice = null;
+  let autoCollapseZeroRowUntil = 0;
   let isCollapsed = false;
   let laborBlockMultiplier = DEFAULT_LABOR_MULT;
   let diyBlockMultiplier = DEFAULT_DIY_MULT;
@@ -332,7 +333,7 @@
         }
         if (currentTotal > 0.001) {
           if (banner.classList.contains("is-zeroed")) banner.classList.remove("is-zeroed");
-          const nextHtml = `🔧 <strong>PROGRAM FLEET PARTS CHECKOUT:</strong> Cart has <strong>$${currentTotal.toFixed(
+          const nextHtml = `🔧 <strong>FLEET PARTS CHECKOUT:</strong> Cart has <strong>$${currentTotal.toFixed(
             2
           )}</strong> in parts — click button on right to zero out via <strong>100% Shop / Fleet Use Discount ($0.00 Due)</strong>.`;
           if (msgSpan && msgSpan.innerHTML !== nextHtml) {
@@ -342,7 +343,7 @@
           if (finishZeroBtn && finishZeroBtn.style.display !== "none") finishZeroBtn.style.display = "none";
         } else {
           if (!banner.classList.contains("is-zeroed")) banner.classList.add("is-zeroed");
-          const nextHtml = `✅ <strong>PROGRAM FLEET PARTS CHECKOUT ($0.00 Total Due):</strong> Ready to record! Add any parts used, or click <strong>Complete $0.00 Checkout →</strong> on the right.`;
+          const nextHtml = `✅ <strong>FLEET PARTS CHECKOUT ($0.00 Total Due):</strong> Ready to record! Add any parts used, or click <strong>Complete $0.00 Checkout →</strong> on the right.`;
           if (msgSpan && msgSpan.innerHTML !== nextHtml) {
             msgSpan.innerHTML = nextHtml;
           }
@@ -357,7 +358,7 @@
           }
         }
       } else if (hasSafetyGearItem && currentTotal <= 0.001) {
-        // Tile 6 Safety Gear in cart with $0.00 Total Due (no paid items in cart) -> require Customer/ZIP before 1-click completion!
+        // Tile 6 Free Safety Gear in cart with $0.00 Total Due (no paid items in cart) -> require Customer/ZIP before 1-click completion!
         const desiredDisplay = isCollapsed ? "none" : "flex";
         if (banner.style.display !== desiredDisplay) {
           banner.style.display = desiredDisplay;
@@ -365,8 +366,8 @@
         const needsCustomerZip = isCustomerMissingFromSale();
         banner.classList.toggle("is-zeroed", !needsCustomerZip);
         const nextHtml = needsCustomerZip
-          ? `⚠️ <strong>COMMUNITY SAFETY GEAR DISTRIBUTION ($0.00 Total Due):</strong> Click <strong>Select ZIP</strong> on the right first, then click <strong>Complete $0.00 Distribution Now</strong>.`
-          : `✅ <strong>COMMUNITY SAFETY GEAR DISTRIBUTION ($0.00 Total Due):</strong> Customer/ZIP attached — click <strong>Complete $0.00 Distribution Now</strong> on the right.`;
+          ? `⚠️ <strong>FREE SAFETY GEAR ($0.00 Total Due):</strong> Click <strong>Select ZIP</strong> on the right first, then click <strong>Complete $0.00 Distribution Now</strong>.`
+          : `✅ <strong>FREE SAFETY GEAR ($0.00 Total Due):</strong> Customer/ZIP attached — click <strong>Complete $0.00 Distribution Now</strong> on the right.`;
         if (msgSpan && msgSpan.innerHTML !== nextHtml) {
           msgSpan.innerHTML = nextHtml;
         }
@@ -421,10 +422,12 @@
     }, 2500);
   }
 
-  // Descriptions of always-$0.00 items split between Tile 6 (Community Safety Gear) and Tile 7 (Bench & Fleet Work Log)
+  // Descriptions of always-$0.00 items split between Tile 6 (Free Safety Gear) and Tile 7 (Fleet Parts)
   const SAFETY_GEAR_DESCRIPTIONS = [
     "safety light set - community distribution",
-    "safety helmet - community distribution"
+    "safety helmet - community distribution",
+    "free light set",
+    "free helmet"
   ];
 
   const BENCH_FLEET_DESCRIPTIONS = [
@@ -442,7 +445,7 @@
     "tubes sunlt utilit 700x35-40",
     "tire part park vp-1",
     "lock sunlt u std",
-    "sbbike lights front/rear pair",
+    "lights front/rear pair",
     "shift cable",
     "brake housing /ft"
   ];
@@ -539,6 +542,7 @@
               "click",
               (e) => {
                 pendingCustomPrice = null;
+                autoCollapseZeroRowUntil = 0;
                 // Check if this row (or its expander sibling row) currently has visible edit inputs (other than the collapsed Qty spinbutton)
                 const nextRow = row.nextElementSibling;
                 const searchScope =
@@ -939,11 +943,70 @@
     return false;
   }
 
-  // Add non-Prompt mapped items via single-call window.merchantos.register.addMultipleUserItems (lands collapsed);
+  const AUTO_COLLAPSE_ZERO_CODES = new Set([
+    "210000008177", // Free Light Set
+    "210000008178", // Free Helmet
+    "210000008180", // Education Fleet — South County
+    "210000008181", // Education Fleet — North County
+    "210000008182", // Education Fleet — Santa Ynez Valley
+    "210000008183", // Cycling Without Age — Trishaw Fleet
+    "210000008200"  // Bike Valet & Events Fleet
+  ]);
+
+  function applyPendingZeroCollapseToCart() {
+    if (pendingCustomPrice || Date.now() > autoCollapseZeroRowUntil) return false;
+
+    const editRows = Array.from(document.querySelectorAll("tr.edit_row"));
+    let collapsedAny = false;
+    for (let i = editRows.length - 1; i >= 0; i--) {
+      const editRow = editRows[i];
+      if (editRow.dataset.biciAutoCollapsed === "1") continue;
+      const pairedId = (editRow.id || "").replace(/_edit$/i, "_3");
+      const pairedRow =
+        pairedId && pairedId !== editRow.id ? document.getElementById(pairedId) : null;
+      const candidateRow =
+        pairedRow ||
+        (editRow.previousElementSibling && editRow.previousElementSibling.tagName === "TR"
+          ? editRow.previousElementSibling
+          : null);
+      const rowText = (
+        (editRow.textContent || "") +
+        " " +
+        (candidateRow ? candidateRow.textContent || "" : "")
+      ).toLowerCase();
+      if (!ZERO_DOLLAR_LOG_DESCRIPTIONS.some((desc) => rowText.includes(desc))) continue;
+
+      editRow.dataset.biciAutoCollapsed = "1";
+      const priceInput = editRow.querySelector(
+        'input[name="edit_item_price"], input[id^="edit_item_price_"], input[name*="price"]'
+      );
+      const saveBtn =
+        editRow.querySelector('button[onclick*="submitInlineEditLine"]') ||
+        findCartRowSaveButton(editRow);
+      if (saveBtn) {
+        saveBtn.click();
+      } else if (priceInput) {
+        dispatchEnterToSaveInput(priceInput);
+      }
+      collapsedAny = true;
+    }
+    if (collapsedAny) {
+      setTimeout(sanitizeZeroDollarLineEditors, 200);
+    }
+    return collapsedAny;
+  }
+
+  // Add non-Prompt mapped items via single-call window.merchantos.register.addMultipleUserItems;
   // route Prompt items (where Lightspeed opens tr.edit_row for price entry) and unmapped Tile 5 SKUs via native search.
   function addSkuToLightspeedRegister(code, label, customSku, count, priceDisplay) {
     const qtyCount = parseInt(count || 1, 10) || 1;
     const { input, searchBtn } = findRegisterSearchControls();
+    const shouldAutoCollapseZero = !priceDisplay && AUTO_COLLAPSE_ZERO_CODES.has(code);
+    if (shouldAutoCollapseZero) {
+      autoCollapseZeroRowUntil = Date.now() + 6000;
+    } else {
+      autoCollapseZeroRowUntil = 0;
+    }
 
     const internalItemId = SYSTEM_ID_TO_ITEM_ID[code];
     const registerSearchBtn = document.getElementById("registerItemSearch");
@@ -991,6 +1054,10 @@
     if (pendingCustomPrice) {
       [50, 150, 300, 500, 800, 1200].forEach((ms) => {
         setTimeout(applyPendingCustomPriceToCart, ms);
+      });
+    } else if (shouldAutoCollapseZero) {
+      [50, 150, 300, 500, 800, 1200].forEach((ms) => {
+        setTimeout(applyPendingZeroCollapseToCart, ms);
       });
     }
     setTimeout(sanitizeZeroDollarLineEditors, 200);
@@ -1459,13 +1526,13 @@
             <div class="bici-qt-tile-title">Used Parts</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-indigo" data-menu="newParts">
-            <div class="bici-qt-tile-title">Quick New Parts</div>
+            <div class="bici-qt-tile-title">New Parts</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-teal" data-menu="safety">
-            <div class="bici-qt-tile-title">Community Safety Gear</div>
+            <div class="bici-qt-tile-title">Free Safety Gear</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-slate" data-menu="bench">
-            <div class="bici-qt-tile-title">Program &amp; Fleet Parts</div>
+            <div class="bici-qt-tile-title">Fleet Parts</div>
           </button>
         </div>
       `;
@@ -1632,7 +1699,7 @@
         </div>
       </div>
       <div class="bici-bench-mode-banner" id="bici-bench-mode-banner">
-        <span id="bici-bench-mode-msg">🔧 <strong>PROGRAM FLEET PARTS CHECKOUT</strong></span>
+        <span id="bici-bench-mode-msg">🔧 <strong>FLEET PARTS CHECKOUT</strong></span>
         <div style="display:flex;gap:8px;align-items:center;">
           <button type="button" class="bici-bench-zero-btn" id="bici-bench-zero-btn" style="display:none;">Apply 100% Shop / Fleet Use ($0.00)</button>
           <button type="button" class="bici-bench-zero-btn" id="bici-bench-finish-btn" style="display:none;">✓ Complete $0.00 Checkout →</button>
@@ -1941,6 +2008,8 @@
   const observer = new MutationObserver(() => {
     if (pendingCustomPrice) {
       applyPendingCustomPriceToCart();
+    } else if (Date.now() <= autoCollapseZeroRowUntil) {
+      applyPendingZeroCollapseToCart();
     }
     if (observerSyncPending) return;
     observerSyncPending = true;
@@ -1964,6 +2033,8 @@
       } else {
         if (pendingCustomPrice) {
           applyPendingCustomPriceToCart();
+        } else if (Date.now() <= autoCollapseZeroRowUntil) {
+          applyPendingZeroCollapseToCart();
         }
         syncLegacyButtonsVisibility();
         sanitizeZeroDollarLineEditors();

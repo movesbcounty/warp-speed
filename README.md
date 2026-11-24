@@ -17,9 +17,9 @@ Because this system depends on **both** the browser extension code and specific 
 
 ### How `content.js` Drives Lightspeed Safely
 Lightspeed `register.php` uses two built-in item-add paths with distinct behavior:
-1. **Non-Prompt Mapped Items (`Fixed Labor`, `DIY Stand Time`, `$5 Donation`, `Safety Gear`, `Program & Fleet Parts`):** Added in a single request via Lightspeed's native `window.merchantos.register.addMultipleUserItems(itemId, qty)`. These always land **already collapsed** in the cart at their preset catalog price (or `$0.00` for Tiles 6–7).
+1. **Non-Prompt Mapped Items (`Fixed Labor`, `DIY Stand Time`, `$5 Donation`, `Free Safety Gear`, `Fleet Parts`):** Added in a single request via Lightspeed's native `window.merchantos.register.addMultipleUserItems(itemId, qty)`. These normally land collapsed in the cart at their preset catalog price (or `$0.00` for Tiles 6–7); when Lightspeed auto-opens a `$0.00` line-item editor (`tr.edit_row`) on **Free Light Set** (`210000008177`), **Free Helmet** (`210000008178`), or **Fleet Parts**, `content.js` automatically saves/collapses that editor row in-place.
 2. **All 10 `$0.00` Price-Prompt Items (`Custom Repair Labor`, `Custom Donation`, `Used Bikes`, `Used Parts`) & Unmapped Retail SKUs (`Tile 5`):** Routed through Lightspeed's native `#add_search_item_text` + `#registerItemSearch` (`addItemSearch`). For `$0.00` SKUs, Lightspeed's backend automatically opens the line editor (`tr.edit_row`), and `content.js` fills `#edit_item_price_<lineId>` with the cashier's entered/preset dollar amount and clicks Lightspeed's native `Save` (`submitInlineEditLine`).
-3. **Stateless Right-Sidebar `Select ZIP` & Payment Lock:** On the main register cart screen, `content.js` injects a **`Select ZIP`** button directly above **`Card`** / **`Other payments`** and keeps all payment buttons (plus the Tile 6 `$0.00` distribution completion button) locked (`.bici-payment-locked`) whenever `NO CUSTOMER SELECTED` (`#find_customer_text`) is active. Clicking **`Select ZIP`** opens the in-panel 1-click ZIP selector (`93101`–`93013`, `93454`–`93460`, `00000`, or manual 5-digit entry) to attach `Walk-In, ZIP <zip>` (or staff may select a named customer in Lightspeed's top bar). Once *any* customer is attached, `Select ZIP` automatically disables and Lightspeed's native `Card` and `Other payments` flows unlock. Strictly internal `Tile 7 (Program & Fleet Parts)` `$0.00` checkouts automatically unlock without requiring a Customer ZIP.
+3. **Stateless Right-Sidebar `Select ZIP` & Payment Lock:** On the main register cart screen, `content.js` injects a **`Select ZIP`** button directly above **`Card`** / **`Other payments`** and keeps all payment buttons (plus the Tile 6 `$0.00` distribution completion button) locked (`.bici-payment-locked`) whenever `NO CUSTOMER SELECTED` (`#find_customer_text`) is active. Clicking **`Select ZIP`** opens the in-panel 1-click ZIP selector (`93101`–`93013`, `93454`–`93460`, `00000`, or manual 5-digit entry) to attach `Walk-In, ZIP <zip>` (or staff may select a named customer in Lightspeed's top bar). Once *any* customer is attached, `Select ZIP` automatically disables and Lightspeed's native `Card` and `Other payments` flows unlock. Strictly internal `Tile 7 (Fleet Parts)` `$0.00` checkouts automatically unlock without requiring a Customer ZIP.
 
 ---
 
@@ -83,13 +83,13 @@ Dormant legacy discount rules were archived, leaving these **8 active rules**:
 | **4: Used Parts** | `Used Part - Cockpit & Seating` *(Prompt)* | `USED-COCKPIT-SEATING` | \$0.00 | Yes | `Item` (`1`) | `Used Parts and Accessories` | `210000008174` | `7867` |
 | **4: Used Parts** | `Used Part - Frames & Forks` *(Prompt)* | `USED-FRAMES-FORKS` | \$0.00 | Yes | `Item` (`1`) | `Used Parts and Accessories` | `210000008175` | `7868` |
 | **4: Used Parts** | `Used Part - Small / Bin Hardware` *(Prompt)* | `USED-SMALL-BIN` | \$0.00 | Yes | `Item` (`1`) | `Used Parts and Accessories` | `210000008176` | `7869` |
-| **6: Safety Gear** | `Safety Light Set - Community Distribution` | `DIST-SAFETY-LIGHTS` | \$0.00 | No | `Item` (`1`) | `Donations` | `210000008177` | `7870` |
-| **6: Safety Gear** | `Safety Helmet - Community Distribution` | `DIST-SAFETY-HELMET` | \$0.00 | No | `Item` (`1`) | `Donations` | `210000008178` | `7871` |
-| **7: Program & Fleet Parts** | `Fleet Maint - Education South County` | `FLEET-EDU-SOUTH-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008180` | `7873` |
-| **7: Program & Fleet Parts** | `Fleet Maint - Education North County` | `FLEET-EDU-NORTH-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008181` | `7874` |
-| **7: Program & Fleet Parts** | `Fleet Maint - Education SYV` | `FLEET-EDU-SYV-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008182` | `7875` |
-| **7: Program & Fleet Parts** | `Fleet Maint - CWA Trishaw Fleet` | `FLEET-CWA-TRISHAW-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008183` | `7876` |
-| **7: Program & Fleet Parts** | `Fleet Maint - Bike Valet & Events` | `FLEET-BIKE-VALET-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008200` | `7893` |
+| **6: Free Safety Gear** | `Safety Light Set - Community Distribution` | `DIST-SAFETY-LIGHTS` | \$0.00 | No | `Item` (`1`) | `Donations` | `210000008177` | `7870` |
+| **6: Free Safety Gear** | `Safety Helmet - Community Distribution` | `DIST-SAFETY-HELMET` | \$0.00 | No | `Item` (`1`) | `Donations` | `210000008178` | `7871` |
+| **7: Fleet Parts** | `Fleet Maint - Education South County` | `FLEET-EDU-SOUTH-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008180` | `7873` |
+| **7: Fleet Parts** | `Fleet Maint - Education North County` | `FLEET-EDU-NORTH-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008181` | `7874` |
+| **7: Fleet Parts** | `Fleet Maint - Education SYV` | `FLEET-EDU-SYV-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008182` | `7875` |
+| **7: Fleet Parts** | `Fleet Maint - CWA Trishaw Fleet` | `FLEET-CWA-TRISHAW-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008183` | `7876` |
+| **7: Fleet Parts** | `Fleet Maint - Bike Valet & Events` | `FLEET-BIKE-VALET-10M` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008200` | `7893` |
 
 #### 2. Tile 5 Counter Staples (`New Parts & Accessories` Inventory SKUs)
 
