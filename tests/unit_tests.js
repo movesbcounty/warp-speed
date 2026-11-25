@@ -146,6 +146,21 @@
     "93101",
     "South County orders Santa Barbara 93101 first"
   );
+  assertEqual(
+    Core.extractWalkInZipFromCustomerText("WALK-IN ZIP 93109 ANONYMOUS ZIP"),
+    "93109",
+    "Matches live Lightspeed register header format without comma"
+  );
+  assertEqual(
+    Core.extractWalkInZipFromCustomerText("Walk-In, ZIP 93101"),
+    "93101",
+    "Matches comma-separated Walk-In, ZIP format"
+  );
+  assertEqual(
+    Core.extractWalkInZipFromCustomerText("JANE DOE"),
+    "",
+    "Returns empty string for named customer"
+  );
   assertEqual(Core.formatSidebarZipButtonLabel(true, ""), "Select ZIP", "Unattached label is Select ZIP");
   assertEqual(Core.formatSidebarZipButtonLabel(false, "93101"), "✓ ZIP 93101", "Attached Walk-In ZIP shows ✓ ZIP 93101");
   assertEqual(Core.formatSidebarZipButtonLabel(false, ""), "✓ Customer Set", "Attached named customer shows ✓ Customer Set");

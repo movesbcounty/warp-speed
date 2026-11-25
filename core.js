@@ -139,6 +139,16 @@
   }
 
   /**
+   * Extracts a 5-digit Walk-In ZIP from Lightspeed's attached-customer header text
+   * (matching both live `WALK-IN ZIP 93101 ANONYMOUS ZIP` without comma and `Walk-In, ZIP 93101`),
+   * or returns `""` when a named customer is attached.
+   */
+  function extractWalkInZipFromCustomerText(text) {
+    const m = String(text || "").match(/\bWalk-In[,\s]+ZIP\s*(\d{5})\b/i);
+    return m ? m[1] : "";
+  }
+
+  /**
    * Returns the right-sidebar ZIP button label:
    *   - `"Select ZIP"` while no customer is attached
    *   - `"✓ ZIP 93101"` when an anonymous Walk-In ZIP customer is attached
@@ -270,6 +280,7 @@
     sanitizeZipInput,
     parseValidZipCode,
     getOrderedZipGroups,
+    extractWalkInZipFromCustomerText,
     formatSidebarZipButtonLabel,
     createExpiringToken,
     isExpiringTokenFresh,

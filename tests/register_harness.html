@@ -196,7 +196,10 @@
         telemetry.attachedCustomerQuery = q;
         document.getElementById("find_customer_text").style.display = "none";
         document.getElementById("searchCustomerButton").style.display = "none";
-        document.getElementById("mock-cust-status").textContent = "Walk-In, " + q;
+        // Match live Lightspeed register.php customer header format ("WALK-IN ZIP 93101 ANONYMOUS ZIP" — no comma!)
+        document.getElementById("mock-cust-status").textContent = /^ZIP\s+\d{5}$/i.test(q)
+          ? ("WALK-IN " + q.toUpperCase() + " ANONYMOUS ZIP")
+          : q.toUpperCase();
         const badge = document.createElement("span");
         badge.textContent = "Attached";
         document.getElementById("mock-cust-bar").appendChild(badge);
