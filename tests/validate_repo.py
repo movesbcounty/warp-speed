@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""
+Static Repository & Cross-File Validator (`tests/validate_repo.py`)
+
+Verifies without requiring Node/npm:
+  1. `manifest.json` validity, Manifest V3 fields, and existence of all declared CSS/JS assets.
+  2. Version parity between `manifest.json` and `config.js`.
+  3. Balanced braces and zero unused `.bici-*` CSS classes in `styles.css` vs. JS files.
+  4. Absence of machine-specific paths (`/Users/`) or hardcoded staff names in runtime code.
+"""
+
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def fail(msg: str) -> None:
+    print(f"[FAIL] {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def validate_manifest_and_version() -> list[Path]:
+    manifest_path = REPO_ROOT / "manifest.json"
+    if not manifest_path.exists():
+        fail("manifest.json is missing")
+
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        fail(f"manifest.json invalid JSON: {exc}")
+
+    if manifest.get("manifest_version") != 3:
+        fail("manifest.json must declare manifest_version = 3")
+
+    manifest_version = manifest.get("version")
+    if not manifest_version or not re.match(r"^\d+\.\d+\.\d+$", manifest_version):
+        fail(f"Invalid manifest version: {manifest_version!r}")
+
+    scripts = manifest.get("content_scripts", [])
+    if not scripts:
+        fail("manifest.json has no content_scripts entry")
+
+    js_paths: list[Path] = []
+    for block in scripts:
+        for rel in block.get("css", []) + block.get("js", []):
+            full = REPO_ROOT / rel
+            if not full.exists():
+                fail(f"Asset declared in manifest.json does not exist: {rel}")
+            if rel.endswith(".js"):
+                js_paths.append(full)
+
+    config_text = (REPO_ROOT / "config.js").read_text(encoding="utf-8")
+    m = re.search(r'version:\s*"([^"]+)"', config_text)
+    if not m:
+        fail("Could not find `version` string in config.js")
+    config_version = m.group(1)
+    if config_version != manifest_version:
+        fail(f"Version drift: manifest.json={manifest_version} vs config.js={config_version}")
+
+    if (REPO_ROOT / "lightspeed-config.json").exists():
+        fail("Duplicate lightspeed-config.json still present; config.js must remain single source of truth")
+
+    print(f"[OK] manifest.json & config.js version parity verified (v{manifest_version})")
+    return js_paths
+
+
+def validate_css_and_selectors(js_paths: list[Path]) -> None:
+    css_path = REPO_ROOT / "styles.css"
+    css_text = css_path.read_text(encoding="utf-8")
+    stripped_css = re.sub(r"/\*.*?\*/", "", css_text, flags=re.DOTALL)
+
+    open_braces = stripped_css.count("{")
+    close_braces = stripped_css.count("}")
+    if open_braces != close_braces or open_braces == 0:
+        fail(f"Unbalanced braces in styles.css: '{{'={open_braces}, '}}'={close_braces}")
+
+    if 'button[data-automation="customAddItemButton"]' in stripped_css:
+        fail("Over-broad customAddItemButton selector found in styles.css")
+
+    css_classes = set(re.findall(r"\.(bici-[a-zA-Z0-9_-]+)", stripped_css))
+    combined_js = "\n".join(p.read_text(encoding="utf-8") for p in js_paths)
+    js_classes = set(re.findall(r"\b(bici-[a-zA-Z0-9_-]+)\b", combined_js))
+
+    unused_in_js = sorted(css_classes - js_classes)
+    if unused_in_js:
+        fail(f"Orphaned CSS classes in styles.css never referenced in JS: {unused_in_js}")
+
+    print(f"[OK] styles.css validated ({open_braces} rule blocks, {len(css_classes)} active .bici-* classes, 0 orphaned)")
+
+
+def validate_hygiene_and_portability(js_paths: list[Path]) -> None:
+    banned_patterns = [
+        (r"/Users/", "Hardcoded local macOS /Users/ path"),
+        (r"\blynneal\b", "Hardcoded staff first name"),
+        (r"\bdahmen\b", "Hardcoded staff last name"),
+    ]
+    files_to_scan = js_paths + [
+        REPO_ROOT / "styles.css",
+        REPO_ROOT / "manifest.json",
+    ]
+    tests_dir = REPO_ROOT / "tests"
+    if tests_dir.exists():
+        for p in tests_dir.iterdir():
+            if p.is_file() and p.name != "validate_repo.py":
+                files_to_scan.append(p)
+
+    for file_path in files_to_scan:
+        content = file_path.read_text(encoding="utf-8")
+        for pat, desc in banned_patterns:
+            if re.search(pat, content, flags=re.IGNORECASE):
+                fail(f"{desc} found in {file_path.relative_to(REPO_ROOT)}")
+
+    print(f"[OK] Portability & hygiene scan passed across {len(files_to_scan)} files")
+
+
+def main() -> None:
+    js_paths = validate_manifest_and_version()
+    validate_css_and_selectors(js_paths)
+    validate_hygiene_and_portability(js_paths)
+    print("[PASS] Static repository validation succeeded.")
+
+
+if __name__ == "__main__":
+    main()

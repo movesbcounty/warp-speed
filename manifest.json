@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Bici Centro — MOVE Warp-Speed Register (Lightspeed R-Series)",
-  "version": "1.0.0",
-  "description": "Transforms the Lightspeed Retail (R-Series) Register into MOVE Santa Barbara County's MOVE Warp-Speed Register for service, retail, stand-time, safety distribution, and bench/fleet logging.",
+  "version": "1.1.0",
+  "description": "Transforms the Lightspeed Retail (R-Series) Register into a fast 7-tile community bike shop POS with timed labor blocks, custom-price prompts, mandatory Walk-In ZIP capture, and internal fleet parts checkouts.",
   "content_scripts": [
     {
       "matches": [
@@ -10,7 +10,12 @@
         "https://*.merchantos.com/register.php*"
       ],
       "css": ["styles.css"],
-      "js": ["content.js"],
+      "js": [
+        "config.js",
+        "core.js",
+        "lightspeed-adapter.js",
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ]

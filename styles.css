@@ -1,13 +1,12 @@
-/* Bici Centro Quick-Tile Register Overlay Styles (Lightspeed R-Series) */
+/* Bici Centro — MOVE Warp-Speed Register Overlay Styles (Lightspeed R-Series) */
 
 body.bici-hide-legacy-buttons #miscButton,
 body.bici-hide-legacy-buttons #laborButton,
-body.bici-hide-legacy-buttons button[data-automation="customAddItemButton"],
 body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   display: none !important;
 }
 
-.bici-hidden-zero-dollar-field {
+.bici-hidden-cart-editor-field {
   display: none !important;
 }
 
@@ -27,6 +26,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   white-space: nowrap;
 }
 
+/* Fleet Parts & Free Safety Gear Checkout Banner */
 .bici-bench-mode-banner {
   display: none;
   align-items: center;
@@ -48,6 +48,12 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   color: #065f46;
 }
 
+.bici-bench-banner-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 .bici-bench-zero-btn {
   background: #166534;
   color: #ffffff;
@@ -64,6 +70,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   background: #14532d;
 }
 
+/* Segmented Duration Selector Bar */
 #bici-quick-tile-root .bici-bench-duration-bar {
   display: inline-flex !important;
   align-items: stretch !important;
@@ -134,13 +141,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
     inset 0 1px 2px rgba(0, 0, 0, 0.45) !important;
 }
 
-.bici-bench-hint {
-  font-size: 11px;
-  color: #334155;
-  margin-left: auto;
-  font-weight: 600;
-}
-
+/* Main Panel Container & Header */
 #bici-quick-tile-root {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   background: #f8fafc;
@@ -208,56 +209,6 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.bici-qt-zip-group {
-  display: flex;
-  align-items: center;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  padding: 3px 8px;
-  gap: 6px;
-}
-
-.bici-qt-zip-group label {
-  font-size: 11px;
-  font-weight: 700;
-  color: #334155;
-  margin: 0;
-}
-
-.bici-qt-zip-select {
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
-  outline: none;
-  padding: 3px 6px;
-  font-size: 12px;
-  font-weight: 700;
-  color: #0f172a;
-  background: #f8fafc;
-  cursor: pointer;
-}
-
-.bici-qt-zip-select:focus {
-  border-color: #2563eb;
-  background: #ffffff;
-}
-
-.bici-qt-btn-small {
-  background: #e2e8f0;
-  color: #1e293b;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  padding: 5px 10px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.bici-qt-btn-small:hover {
-  background: #cbd5e1;
 }
 
 .bici-qt-btn-collapse {
@@ -365,13 +316,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   line-height: 1.25;
 }
 
-.bici-qt-tile-desc {
-  font-size: 11.5px;
-  opacity: 0.9;
-  line-height: 1.3;
-}
-
-/* Color Themes for 7 Home Tiles & Active Subpane Containers (Distinct High-Contrast Palette) */
+/* Color Themes for 7 Home Tiles & Active Subpane Containers */
 .bici-theme-blue {
   background: #cffafe;
   border-color: #06b6d4;
@@ -408,7 +353,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   color: #1c1917;
 }
 
-/* Submenu Active Pane Wrapper (Inherits Tile Color Theme) */
+/* Submenu Active Pane Wrapper */
 .bici-qt-subpane {
   border: 2px solid transparent;
   border-radius: 10px;
@@ -417,22 +362,12 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   will-change: transform, opacity;
 }
 
-/* Gray Duration Group Box (Contains Duration Selector + Timed Item Buttons Only) */
 .bici-duration-group-box {
   background: #e2e8f0;
   border: 1.5px solid #cbd5e1;
   border-radius: 8px;
   padding: 10px 12px;
   margin-bottom: 10px;
-}
-
-.bici-untimed-section-label {
-  font-size: 11.5px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  opacity: 0.85;
-  margin: 4px 0 6px 2px;
 }
 
 /* Submenu Items Grid */
@@ -507,12 +442,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   font-weight: 800;
 }
 
-.bici-qt-tax-tag {
-  color: #475569;
-  font-weight: 600;
-}
-
-/* In-Place Option B Price Prompt View */
+/* In-Place Price Prompt View */
 .bici-price-prompt-box {
   background: rgba(255, 255, 255, 0.88);
   border: 1.5px solid #cbd5e1;
@@ -649,7 +579,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   color: #065f46;
 }
 
-/* Mandatory Payment-Time Customer ZIP Gate */
+/* Select Anonymous Customer ZIP Pane */
 .bici-zip-gate-pane {
   background: #fffbeb;
   border-color: #d97706;

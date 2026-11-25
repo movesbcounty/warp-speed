@@ -1,0 +1,697 @@
+/**
+ * Bici Centro — MOVE Warp-Speed Register Configuration (`config.js`)
+ *
+ * Single source of truth for:
+ *   1. Extension version, UI branding, and operational timing/validation constants.
+ *   2. Shop location rules, tax-offset discount IDs, and 100% internal fleet write-off discount ID.
+ *   3. Walk-In anonymous customer ZIP groups (South County, North County & SYV, Out of Area).
+ *   4. All 7 category tiles, duration selector bars, and 29 catalog items (System IDs, Item IDs, prices, presets).
+ *   5. Lightspeed Retail (R-Series) BackOffice reference configuration for provisioning or auditing an account.
+ *
+ * To adapt this extension for another community bike shop on Lightspeed R-Series, update ONLY this file.
+ * All runtime lookup maps and description matchers (`BiciWarpSpeed.DERIVED`) are built automatically at load time.
+ */
+
+(function (root) {
+  "use strict";
+
+  const namespace = (root.BiciWarpSpeed = root.BiciWarpSpeed || {});
+
+  const CONFIG = {
+    version: "1.1.0",
+
+    branding: {
+      badgeLabel: "MOVE Warp-Speed v1.1",
+      title: "Bici Centro Register",
+      collapsedSubtitle: "Collapsed — Standard Lightspeed View Active (Click bar to expand)"
+    },
+
+    // Operational limits, debounce timings, FLIP animation durations, and cross-page TTL safeguards
+    limitsAndTiming: {
+      defaultToastMs: 3500,
+      zipAttachedToastMs: 4000,
+      crossPageActionTtlMs: 8000,
+      customPriceExpiryMs: 8000,
+      customPriceRetryDelaysMs: [50, 150, 300, 500, 800, 1200],
+      discountInFlightResetMs: 2500,
+      postSaveSanitizeDelayMs: 200,
+      maxCustomPriceDollars: 25000,
+      zeroDollarEpsilon: 0.001,
+      zipCodeLength: 5,
+      flipOpenDurationMs: 140,
+      flipCloseDurationMs: 135,
+      flipSiblingFadeMs: 120
+    },
+
+    // Short-lived sessionStorage keys (always stored with an expiration timestamp via Core.createExpiringToken)
+    storageKeys: {
+      autoApplyFleetDiscount: "bici_auto_apply_fleet_discount",
+      autoFinishZeroSale: "bici_auto_finish_zero_sale"
+    },
+
+    // Location-specific register rules & Lightspeed Discount IDs
+    locationRules: {
+      northCountyShopKeyword: "santa maria",
+      fleetWriteoffDiscountId: "19", // "Shop / Fleet Use - 100%"
+      southCountyTaxDiscount: {
+        id: "13",
+        matchText: "exact amount - tax discount (sb)"
+      },
+      northCountyTaxDiscount: {
+        id: "20",
+        matchText: "exact amount - tax discount (sm)"
+      }
+    },
+
+    // Native Lightspeed custom menu buttons hidden while Warp-Speed is expanded (restored when collapsed)
+    legacyButtons: {
+      elementIds: ["miscButton", "laborButton"],
+      customButtonLabels: ["stand time"]
+    },
+
+    // Anonymous Walk-In Customer ZIP selector groups (`Customers -> Walk-In, ZIP <zip>`)
+    zipCapture: {
+      customerSearchPrefix: "ZIP ",
+      southCounty: {
+        title: "South County (SB / Goleta / Carp)",
+        items: [
+          { zip: "93101", label: "SB Downtown / East / West" },
+          { zip: "93103", label: "SB Eastside / Riviera" },
+          { zip: "93105", label: "SB Midtown / San Roque" },
+          { zip: "93108", label: "Montecito" },
+          { zip: "93109", label: "SB Mesa / SBCC" },
+          { zip: "93110", label: "SB Outer State / Hope" },
+          { zip: "93111", label: "Goleta East" },
+          { zip: "93117", label: "Goleta / Isla Vista / UCSB" },
+          { zip: "93013", label: "Carpinteria" }
+        ]
+      },
+      northCounty: {
+        title: "North County & Santa Ynez Valley",
+        items: [
+          { zip: "93454", label: "Santa Maria (South / East)" },
+          { zip: "93455", label: "Orcutt / SM South" },
+          { zip: "93458", label: "Santa Maria (North / West)" },
+          { zip: "93434", label: "Guadalupe" },
+          { zip: "93436", label: "Lompoc" },
+          { zip: "93427", label: "Buellton" },
+          { zip: "93463", label: "Solvang" },
+          { zip: "93460", label: "Santa Ynez" }
+        ]
+      },
+      outOfArea: {
+        zip: "00000",
+        label: "Out of Area / Visitor"
+      }
+    },
+
+    // Segmented duration selector bars for timed service & stand-time blocks
+    durationBars: {
+      labor: {
+        defaultMultiplier: 1, // 10 Min ($10.00 Acoustic / $15.00 E-Bike)
+        options: [
+          [1, "10 Min"],
+          [2, "20 Min"],
+          [3, "30 Min"],
+          [4, "40 Min"],
+          [5, "50 Min"],
+          [6, "1 Hour"],
+          [9, "1.5 Hours"]
+        ]
+      },
+      diy: {
+        defaultMultiplier: 2, // 1 Hour ($10.00 = 2 x 30m blocks)
+        options: [
+          [1, "30 Min"],
+          [2, "1 Hour"],
+          [3, "1.5 Hours"],
+          [4, "2 Hours"],
+          [6, "3 Hours"]
+        ]
+      }
+    },
+
+    // Ordered 7-Tile Register Catalog.
+    // `title` is shared by both the top-level Home Tile and the open Submenu Header.
+    menuOrder: ["labor", "diy", "bikes", "usedParts", "newParts", "safety", "bench"],
+
+    menus: {
+      labor: {
+        title: "Service & Repair Labor",
+        theme: "bici-theme-blue",
+        role: "standard",
+        hideCartTaxFields: true,
+        items: [
+          {
+            name: "Acoustic Bike Labor — 10 Min ($60/hr)",
+            lsDescription: "Labor - Acoustic Bike (10 Min)",
+            sku: "SVC-ACOUSTIC-10M",
+            systemId: "210000008163",
+            itemId: "7856",
+            unitPrice: 10.0,
+            taxable: false,
+            taxClassId: "4",
+            category: "None",
+            timed: {
+              unitMinutes: 10,
+              unitLabel: "10m",
+              baseName: "Acoustic Bike Labor",
+              rateSuffix: "($60/hr)"
+            }
+          },
+          {
+            name: "E-Bike / Cargo Bike Labor — 10 Min ($90/hr)",
+            lsDescription: "Labor - E-Bike / Cargo Bike (10 Min)",
+            sku: "SVC-EBIKE-10M",
+            systemId: "210000008166",
+            itemId: "7859",
+            unitPrice: 15.0,
+            taxable: false,
+            taxClassId: "4",
+            category: "None",
+            timed: {
+              unitMinutes: 10,
+              unitLabel: "10m",
+              baseName: "E-Bike / Cargo Bike Labor",
+              rateSuffix: "($90/hr)"
+            }
+          },
+          {
+            name: "Flat Fix Labor",
+            lsDescription: "Labor - Flat Fix",
+            sku: "SVC-FLAT-FIX",
+            systemId: "210000008164",
+            itemId: "7857",
+            unitPrice: 15.0,
+            taxable: false,
+            taxClassId: "4",
+            category: "None"
+          },
+          {
+            name: "Custom Repair Labor",
+            lsDescription: "Labor - Custom Repair Amount",
+            lsAliases: ["repair"],
+            sku: "SVC-CUSTOM-LABOR",
+            systemId: "210000008199",
+            itemId: "7892",
+            unitPrice: 0.0,
+            promptPrice: true,
+            presets: [5, 10, 15, 20, 25, 35, 50, 75],
+            taxable: false,
+            taxClassId: "4",
+            category: "None"
+          }
+        ]
+      },
+
+      diy: {
+        title: "DIY Stand Time & Donations",
+        theme: "bici-theme-green",
+        role: "standard",
+        hideCartTaxFields: true,
+        items: [
+          {
+            name: "DIY Stand Time — 30 Min ($10/hr)",
+            lsDescription: "DIY Stand Time - 30 Min",
+            lsAliases: ["stand time (labor)"],
+            sku: "DIY-STAND-30M",
+            systemId: "210000008168",
+            itemId: "7861",
+            unitPrice: 5.0,
+            taxable: false,
+            taxClassId: "4",
+            category: "Stand Time",
+            timed: {
+              unitMinutes: 30,
+              unitLabel: "30m",
+              baseName: "DIY Stand Time",
+              rateSuffix: "($10/hr)"
+            }
+          },
+          {
+            name: "Cash / Register Donation — $5.00 Block",
+            lsDescription: "Cash / Register Donation",
+            sku: "DONATION-5",
+            systemId: "210000008197",
+            itemId: "7890",
+            unitPrice: 5.0,
+            taxable: false,
+            taxClassId: "1",
+            category: "Donations"
+          },
+          {
+            name: "Cash / Register Donation",
+            lsDescription: "Cash / Register Donation (Custom Amount)",
+            lsAliases: ["donation"],
+            sku: "DONATION-CUSTOM",
+            systemId: "210000008196",
+            itemId: "7889",
+            unitPrice: 0.0,
+            promptPrice: true,
+            presets: [1, 2, 5, 10, 15, 20, 25, 50],
+            taxable: false,
+            taxClassId: "1",
+            category: "Donations"
+          }
+        ]
+      },
+
+      bikes: {
+        title: "Used Bikes",
+        theme: "bici-theme-amber",
+        role: "standard",
+        hideCartTaxFields: true,
+        items: [
+          {
+            name: "Refurbished Adult Bike",
+            lsDescription: "Used Bike - Refurbished Adult",
+            sku: "BIKE-USED-ADULT",
+            systemId: "210000008169",
+            itemId: "7862",
+            unitPrice: 0.0,
+            promptPrice: true,
+            presets: [100, 125, 150, 175, 200, 225, 250, 275, 300, 350],
+            taxable: true,
+            taxClassId: "1",
+            category: "Used Bikes"
+          },
+          {
+            name: "Refurbished Youth Bike",
+            lsDescription: "Used Bike - Refurbished Youth",
+            sku: "BIKE-USED-YOUTH",
+            systemId: "210000008170",
+            itemId: "7863",
+            unitPrice: 0.0,
+            promptPrice: true,
+            presets: [35, 40, 50, 60, 75, 100, 125, 150],
+            taxable: true,
+            taxClassId: "1",
+            category: "Used Bikes"
+          },
+          {
+            name: "As-Is Project Bike",
+            lsDescription: "Used Bike - As-Is Project",
+            sku: "BIKE-AS-IS",
+            systemId: "210000008171",
+            itemId: "7864",
+            unitPrice: 0.0,
+            promptPrice: true,
+            presets: [25, 40, 50, 75, 100, 125, 150, 200],
+            taxable: true,
+            taxClassId: "1",
+            category: "Used Bikes"
+          }
+        ]
+      },
+
+      usedParts: {
+        title: "Used Parts",
+        theme: "bici-theme-purple",
+        role: "standard",
+        hideCartTaxFields: true,
+        items: [
+          {
+            name: "Used Wheels, Tires & Tubes",
+            lsDescription: "Used Part - Wheels, Tires & Tubes",
+            sku: "USED-WHEELS-TIRES",
+            systemId: "210000008172",
+            itemId: "7865",
+            unitPrice: 0.0,
+            promptPrice: true,
+            presets: [5, 10, 15, 20, 25, 30, 40, 50],
+            taxable: true,
+            taxClassId: "1",
+            category: "Used Parts and Accessories"
+          },
+          {
+            name: "Used Drivetrain & Brakes",
+            lsDescription: "Used Part - Drivetrain & Brakes",
+            sku: "USED-DRIVETRAIN-BRAKES",
+            systemId: "210000008173",
+            itemId: "7866",
+            unitPrice: 0.0,
+            promptPrice: true,
+            presets: [5, 8, 10, 12, 15, 20, 25, 30],
+            taxable: true,
+            taxClassId: "1",
+            category: "Used Parts and Accessories"
+          },
+          {
+            name: "Used Cockpit & Seating",
+            lsDescription: "Used Part - Cockpit & Seating",
+            sku: "USED-COCKPIT-SEATING",
+            systemId: "210000008174",
+            itemId: "7867",
+            unitPrice: 0.0,
+            promptPrice: true,
+            presets: [5, 10, 15, 20, 25, 30, 40],
+            taxable: true,
+            taxClassId: "1",
+            category: "Used Parts and Accessories"
+          },
+          {
+            name: "Used Frames & Forks",
+            lsDescription: "Used Part - Frames & Forks",
+            sku: "USED-FRAMES-FORKS",
+            systemId: "210000008175",
+            itemId: "7868",
+            unitPrice: 0.0,
+            promptPrice: true,
+            presets: [10, 15, 20, 35, 40, 50, 75, 100],
+            taxable: true,
+            taxClassId: "1",
+            category: "Used Parts and Accessories"
+          },
+          {
+            name: "Small / Bin Hardware",
+            lsDescription: "Used Part - Small / Bin Hardware",
+            sku: "USED-SMALL-BIN",
+            systemId: "210000008176",
+            itemId: "7869",
+            unitPrice: 0.0,
+            promptPrice: true,
+            presets: [1, 2, 3, 5, 8, 10, 15, 20],
+            taxable: true,
+            taxClassId: "1",
+            category: "Used Parts and Accessories"
+          }
+        ]
+      },
+
+      newParts: {
+        title: "New Parts",
+        theme: "bici-theme-indigo",
+        role: "standard",
+        hideCartTaxFields: true,
+        items: [
+          {
+            name: "New Tube 26x1.95-2.125 Schrader",
+            lsDescription: "Tube Sunlt 26x1.95-2.125",
+            sku: "Tube 26 SV",
+            systemId: "210000000183",
+            itemId: null,
+            unitPrice: 5.98,
+            taxable: true,
+            taxClassId: "1",
+            category: "New Parts & Accessories"
+          },
+          {
+            name: "New Tube 700x35-40 Schrader",
+            lsDescription: "Tubes Sunlt Utilit 700x35-40",
+            sku: "Tube 700 SV",
+            systemId: "210000005101",
+            itemId: null,
+            unitPrice: 5.98,
+            taxable: true,
+            taxClassId: "1",
+            category: "New Parts & Accessories"
+          },
+          {
+            name: "Park VP-1 Vulcanized Patch Kit",
+            lsDescription: "Tire Part Park Vp-1",
+            sku: "VP-1",
+            systemId: "210000000799",
+            itemId: null,
+            unitPrice: 4.0,
+            taxable: true,
+            taxClassId: "1",
+            category: "New Parts & Accessories"
+          },
+          {
+            name: "Sunlite Standard U-Lock 4x7.75",
+            lsDescription: "Lock Sunlt U Std",
+            sku: "U-Lock",
+            systemId: "210000000108",
+            itemId: null,
+            unitPrice: 25.0,
+            taxable: true,
+            taxClassId: "1",
+            category: "New Parts & Accessories"
+          },
+          {
+            name: "Lights Front/Rear Pair",
+            lsDescription: "Lights Front/Rear Pair",
+            sku: "Retail Lights",
+            systemId: "210000000736",
+            itemId: null,
+            unitPrice: 10.0,
+            taxable: true,
+            taxClassId: "1",
+            category: "New Parts & Accessories"
+          },
+          {
+            name: "Shift Cable (Standard)",
+            lsDescription: "Shift Cable",
+            sku: "Shift Cable",
+            systemId: "210000000013",
+            itemId: null,
+            unitPrice: 3.75,
+            taxable: true,
+            taxClassId: "1",
+            category: "New Parts & Accessories"
+          },
+          {
+            name: "Brake Housing (per ft)",
+            lsDescription: "Brake Housing /Ft",
+            sku: "Brake Housing",
+            systemId: "210000000745",
+            itemId: null,
+            unitPrice: 3.0,
+            taxable: true,
+            taxClassId: "1",
+            category: "New Parts & Accessories"
+          }
+        ]
+      },
+
+      safety: {
+        title: "Free Safety Gear",
+        theme: "bici-theme-teal",
+        role: "safetyDistribution",
+        hideCartTaxFields: true,
+        hideCartPriceFields: true,
+        items: [
+          {
+            name: "Free Light Set",
+            lsDescription: "Safety Light Set - Community Distribution",
+            sku: "DIST-SAFETY-LIGHTS",
+            systemId: "210000008177",
+            itemId: "7870",
+            unitPrice: 0.0,
+            taxable: false,
+            taxClassId: "1",
+            category: "Donations"
+          },
+          {
+            name: "Free Helmet",
+            lsDescription: "Safety Helmet - Community Distribution",
+            sku: "DIST-SAFETY-HELMET",
+            systemId: "210000008178",
+            itemId: "7871",
+            unitPrice: 0.0,
+            taxable: false,
+            taxClassId: "1",
+            category: "Donations"
+          }
+        ]
+      },
+
+      bench: {
+        title: "Fleet Parts",
+        theme: "bici-theme-slate",
+        role: "fleetCheckout",
+        hideCartTaxFields: true,
+        hideCartPriceFields: true,
+        items: [
+          {
+            name: "Education Fleet — South County",
+            lsDescription: "Fleet Maint - Education South County",
+            sku: "FLEET-EDU-SOUTH",
+            systemId: "210000008180",
+            itemId: "7873",
+            unitPrice: 0.0,
+            taxable: false,
+            taxClassId: "4",
+            category: "None"
+          },
+          {
+            name: "Education Fleet — North County",
+            lsDescription: "Fleet Maint - Education North County",
+            sku: "FLEET-EDU-NORTH",
+            systemId: "210000008181",
+            itemId: "7874",
+            unitPrice: 0.0,
+            taxable: false,
+            taxClassId: "4",
+            category: "None"
+          },
+          {
+            name: "Education Fleet — Santa Ynez Valley",
+            lsDescription: "Fleet Maint - Education SYV",
+            sku: "FLEET-EDU-SYV",
+            systemId: "210000008182",
+            itemId: "7875",
+            unitPrice: 0.0,
+            taxable: false,
+            taxClassId: "4",
+            category: "None"
+          },
+          {
+            name: "Cycling Without Age — Trishaw Fleet",
+            lsDescription: "Fleet Maint - CWA Trishaw Fleet",
+            sku: "FLEET-CWA-TRISHAW",
+            systemId: "210000008183",
+            itemId: "7876",
+            unitPrice: 0.0,
+            taxable: false,
+            taxClassId: "4",
+            category: "None"
+          },
+          {
+            name: "Bike Valet & Events Fleet",
+            lsDescription: "Fleet Maint - Bike Valet & Events",
+            sku: "FLEET-VALET-EVENTS",
+            systemId: "210000008200",
+            itemId: "7893",
+            unitPrice: 0.0,
+            taxable: false,
+            taxClassId: "4",
+            category: "None"
+          }
+        ]
+      }
+    },
+
+    // Legacy Lightspeed timed items not shown in Warp-Speed tiles that should still get live duration badges if rung manually
+    legacyTimedItemSpecs: [
+      { match: "stand time (labor)", mins: 60, unitLabel: "1 hr" }
+    ],
+
+    // Complete Lightspeed Retail (R-Series) BackOffice provisioning manifest (MOVE SBC Reference Account: 187892)
+    backOfficeReference: {
+      accountId: "187892",
+      organizationName: "MOVE Santa Barbara County",
+      generalOptions: {
+        path: "Settings -> General Options -> Register Settings",
+        separateSaleLines: {
+          domId: "#view_separate_sale_lines",
+          value: true,
+          reason: "Ensures multiple custom-priced items of the same SKU create separate Qty 1 cart lines instead of merging."
+        },
+        separateSaleLinesQuantityAdjustments: {
+          domId: "#view_separate_sale_lines_quantity_adjustments",
+          value: false,
+          reason: "Keeps multi-block timed items (e.g., 3 x 10m labor) consolidated on a single row."
+        }
+      },
+      shops: [
+        { shopId: "1", name: "Bici Centro Santa Barbara", salesTaxId: "1", taxDiscountId: "13" },
+        { shopId: "2", name: "Bici Centro Santa Maria", salesTaxId: "2", taxDiscountId: "20" },
+        { shopId: "3", name: "Bici Centro SBCC", salesTaxId: "1", taxDiscountId: "13" }
+      ],
+      salesTaxes: [
+        { salesTaxId: "1", name: "Sales Tax Santa Barbara", ratePercent: 9.25 },
+        { salesTaxId: "2", name: "Sales Tax Santa Maria", ratePercent: 8.75 },
+        { salesTaxId: "6", name: "Exempt", ratePercent: 0.0 }
+      ],
+      taxClasses: [
+        { taxClassId: "1", name: "Item", notes: "Taxable retail parts, used bikes, and used parts (with per-item tax unchecked on $0 safety gear and donations)." },
+        { taxClassId: "4", name: "Labor", notes: "0% non-taxable bicycle repair labor, DIY stand time, and internal fleet checkouts per CA CDTFA Reg. 1546." }
+      ],
+      discounts: [
+        { discountId: "19", name: "Shop / Fleet Use - 100%", percent: 100.0, requireCustomer: false, scope: "all" },
+        { discountId: "13", name: "Exact Amount - Tax Discount (SB)", percent: 8.47, requireCustomer: false, scope: ["1", "3"] },
+        { discountId: "20", name: "Exact Amount - Tax Discount (SM)", percent: 8.04, requireCustomer: false, scope: ["2"] },
+        { discountId: "15", name: "Community Access - 100%", percent: 100.0, requireCustomer: false, scope: "all" },
+        { discountId: "16", name: "Community Access - 50%", percent: 50.0, requireCustomer: false, scope: "all" },
+        { discountId: "17", name: "Partner / Program Referral - 100%", percent: 100.0, requireCustomer: false, scope: "all" },
+        { discountId: "4", name: "Staff / Volunteer - 25%", percent: 25.0, requireCustomer: false, scope: "all" },
+        { discountId: "10", name: "10% off Promotion", percent: 10.0, requireCustomer: false, scope: "all" }
+      ],
+      walkInCustomerType: {
+        name: "Anonymous ZIP",
+        customerTypeId: "12",
+        namingPattern: "Walk-In, ZIP <zip>"
+      }
+    }
+  };
+
+  /**
+   * Build derived runtime lookup structures once so no ID or description string is ever duplicated.
+   */
+  function buildDerivedLookups(cfg) {
+    const systemIdToItemId = {};
+    const itemBySystemId = {};
+    const safetyDescriptions = [];
+    const fleetDescriptions = [];
+    const newPartsDescriptions = [];
+    const hideTaxDescriptions = [];
+    const timedSpecsByDesc = [];
+
+    const pushUniqueLower = (arr, str) => {
+      if (!str) return;
+      const lower = String(str).trim().toLowerCase();
+      if (lower && !arr.includes(lower)) {
+        arr.push(lower);
+      }
+    };
+
+    cfg.menuOrder.forEach((menuKey) => {
+      const menu = cfg.menus[menuKey];
+      if (!menu || !Array.isArray(menu.items)) return;
+
+      menu.items.forEach((item) => {
+        itemBySystemId[item.systemId] = item;
+        if (item.itemId) {
+          systemIdToItemId[item.systemId] = String(item.itemId);
+        }
+
+        const matchStrings = [item.lsDescription, item.name].concat(item.lsAliases || []);
+
+        if (menu.role === "safetyDistribution") {
+          matchStrings.forEach((s) => pushUniqueLower(safetyDescriptions, s));
+        } else if (menu.role === "fleetCheckout") {
+          matchStrings.forEach((s) => pushUniqueLower(fleetDescriptions, s));
+        } else {
+          if (menuKey === "newParts") {
+            matchStrings.forEach((s) => pushUniqueLower(newPartsDescriptions, s));
+          }
+          if (menu.hideCartTaxFields) {
+            [item.lsDescription].concat(item.lsAliases || []).forEach((s) => pushUniqueLower(hideTaxDescriptions, s));
+          }
+        }
+
+        if (item.timed && item.timed.unitMinutes) {
+          timedSpecsByDesc.push({
+            match: String(item.lsDescription).trim().toLowerCase(),
+            mins: item.timed.unitMinutes,
+            unitLabel: item.timed.unitLabel
+          });
+        }
+      });
+    });
+
+    (cfg.legacyTimedItemSpecs || []).forEach((spec) => {
+      timedSpecsByDesc.push({
+        match: String(spec.match).trim().toLowerCase(),
+        mins: spec.mins,
+        unitLabel: spec.unitLabel
+      });
+    });
+
+    return {
+      systemIdToItemId,
+      itemBySystemId,
+      safetyDescriptions,
+      fleetDescriptions,
+      zeroDollarDescriptions: safetyDescriptions.concat(fleetDescriptions),
+      newPartsDescriptions,
+      hideTaxDescriptions,
+      timedSpecsByDesc
+    };
+  }
+
+  namespace.CONFIG = CONFIG;
+  namespace.DERIVED = buildDerivedLookups(CONFIG);
+  namespace.buildDerivedLookups = buildDerivedLookups;
+})(typeof globalThis !== "undefined" ? globalThis : this);

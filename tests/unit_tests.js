@@ -1,0 +1,282 @@
+/**
+ * Standalone CLI Unit Tests (`tests/unit_tests.js`)
+ *
+ * Runs directly in macOS JavaScriptCore (`jsc config.js core.js tests/unit_tests.js`)
+ * with zero browser or DOM dependencies.
+ */
+
+(function (root) {
+  "use strict";
+
+  const ns = root.BiciWarpSpeed;
+  if (!ns || !ns.CONFIG || !ns.DERIVED || !ns.Core) {
+    throw new Error("BiciWarpSpeed CONFIG/DERIVED/Core failed to load before unit_tests.js");
+  }
+
+  const { CONFIG, DERIVED, Core } = ns;
+  let assertions = 0;
+
+  function assert(condition, message) {
+    assertions++;
+    if (!condition) {
+      throw new Error("Assertion failed: " + message);
+    }
+  }
+
+  function assertEqual(actual, expected, message) {
+    assertions++;
+    const aJson = JSON.stringify(actual);
+    const eJson = JSON.stringify(expected);
+    if (aJson !== eJson) {
+      throw new Error(`Assertion failed (${message}): expected ${eJson}, got ${aJson}`);
+    }
+  }
+
+  // 1. Config & Derived Lookup Integrity
+  assertEqual(CONFIG.menuOrder.length, 7, "7 home tiles configured");
+  const seenSystemIds = {};
+  const seenSkus = {};
+  const seenItemIds = {};
+  let totalItems = 0;
+  let mappedCustomItems = 0;
+  let promptItems = 0;
+
+  CONFIG.menuOrder.forEach((key) => {
+    const menu = CONFIG.menus[key];
+    assert(Boolean(menu && menu.title && menu.theme), `Menu ${key} has title & theme`);
+    assert(Array.isArray(menu.items) && menu.items.length > 0, `Menu ${key} has items`);
+
+    menu.items.forEach((item) => {
+      totalItems++;
+      assert(/^2100\d{8}$/.test(item.systemId), `Valid 12-digit System ID on ${item.name}`);
+      assert(!seenSystemIds[item.systemId], `Unique System ID ${item.systemId}`);
+      seenSystemIds[item.systemId] = true;
+
+      assert(Boolean(item.sku), `Non-empty SKU on ${item.name}`);
+      assert(!seenSkus[item.sku], `Unique SKU ${item.sku}`);
+      seenSkus[item.sku] = true;
+
+      if (item.itemId !== null && item.itemId !== undefined) {
+        mappedCustomItems++;
+        assert(/^\d+$/.test(String(item.itemId)), `Numeric Item ID on ${item.name}`);
+        assert(!seenItemIds[item.itemId], `Unique Item ID ${item.itemId}`);
+        seenItemIds[item.itemId] = true;
+      }
+
+      if (item.promptPrice) {
+        promptItems++;
+        assertEqual(item.unitPrice, 0, `Prompt item ${item.name} has $0 default price`);
+        assert(Array.isArray(item.presets) && item.presets.length >= 4, `Prompt item ${item.name} has presets`);
+        for (let i = 0; i < item.presets.length; i++) {
+          assert(item.presets[i] > 0, `Positive preset on ${item.name}`);
+          if (i > 0) {
+            assert(item.presets[i] > item.presets[i - 1], `Ascending presets on ${item.name}`);
+          }
+        }
+      }
+    });
+  });
+
+  assertEqual(totalItems, 29, "Total 29 items across 7 tiles (22 custom + 7 retail staples)");
+  assertEqual(mappedCustomItems, 22, "22 custom Non-Inventory SKUs mapped to internal Item IDs");
+  assertEqual(promptItems, 10, "10 custom-price prompt items");
+  assertEqual(Object.keys(DERIVED.systemIdToItemId).length, 22, "Derived systemIdToItemId map has 22 entries");
+  assert(DERIVED.safetyDescriptions.includes("free helmet"), "Derived safetyDescriptions includes UI name");
+  assert(
+    DERIVED.fleetDescriptions.includes("fleet maint - cwa trishaw fleet"),
+    "Derived fleetDescriptions includes Lightspeed description"
+  );
+  assertEqual(DERIVED.timedSpecsByDesc.length, 4, "3 active timed items + 1 legacy stand time spec");
+
+  // Check unique 5-digit ZIPs
+  const allZips = CONFIG.zipCapture.southCounty.items
+    .concat(CONFIG.zipCapture.northCounty.items)
+    .concat([CONFIG.zipCapture.outOfArea]);
+  assertEqual(allZips.length, 18, "18 configured Walk-In ZIP buttons");
+  const seenZips = {};
+  allZips.forEach((z) => {
+    assert(/^\d{5}$/.test(z.zip), `5-digit ZIP ${z.zip}`);
+    assert(!seenZips[z.zip], `Unique ZIP ${z.zip}`);
+    seenZips[z.zip] = true;
+  });
+
+  // 2. HTML Escaping & Formatting
+  assertEqual(
+    Core.escapeHtml(`Bikes & "Parts" <$5> 'ok'`),
+    "Bikes &amp; &quot;Parts&quot; &lt;$5&gt; &#39;ok&#39;",
+    "escapeHtml escapes all 5 special HTML characters"
+  );
+  assertEqual(Core.escapeHtml(null), "", "escapeHtml handles null");
+  assertEqual(Core.formatCurrency(48.5), "$48.50", "formatCurrency formats 2 decimals");
+  assertEqual(Core.formatSelectedDuration(3, 10), "30 Min", "3 x 10m = 30 Min");
+  assertEqual(Core.formatSelectedDuration(6, 10), "1 Hour", "6 x 10m = 1 Hour");
+  assertEqual(Core.formatSelectedDuration(9, 10), "1.5 Hours", "9 x 10m = 1.5 Hours");
+  assertEqual(Core.formatTimedItemDurationBadge(3, 10, "10m"), "× 10m = 30 mins", "Badge < 60m");
+  assertEqual(Core.formatTimedItemDurationBadge(6, 10, "10m"), "× 10m = 1 hr (60 mins)", "Badge = 60m");
+  assertEqual(Core.formatTimedItemDurationBadge(9, 10, "10m"), "× 10m = 1 hr 30m (90 mins)", "Badge = 90m");
+
+  // 3. Price Sanitizer, Keystroke Blocker & Validator
+  assertEqual(Core.sanitizePriceInput("$48.50abc.99"), "48.50", "Strips currency/alpha/second dot/extra decimals");
+  assertEqual(Core.sanitizePriceInput("..759"), ".75", "Leading multiple dots sanitized to .75");
+  assertEqual(Core.isAllowedPriceKeystroke("48.50", "a", 5, 5, {}), false, "Blocks alpha key");
+  assertEqual(Core.isAllowedPriceKeystroke("48.50", ".", 5, 5, {}), false, "Blocks second dot");
+  assertEqual(Core.isAllowedPriceKeystroke("48.50", "9", 5, 5, {}), false, "Blocks 3rd decimal digit");
+  assertEqual(Core.isAllowedPriceKeystroke("48.50", "9", 3, 5, {}), true, "Allows overwriting selected decimals");
+  assertEqual(Core.isAllowedPriceKeystroke("48.50", "1", 0, 0, {}), true, "Allows prepending integer digit");
+  assertEqual(Core.isAllowedPriceKeystroke("48.50", "Backspace", 5, 5, {}), true, "Allows Backspace");
+  assertEqual(Core.isAllowedPriceKeystroke("48.50", "v", 5, 5, { metaKey: true }), true, "Allows Cmd+V");
+
+  assertEqual(Core.parseValidCustomPrice("0", 25000).valid, false, "Rejects $0.00");
+  assertEqual(Core.parseValidCustomPrice("-5", 25000).valid, false, "Rejects negative");
+  assertEqual(Core.parseValidCustomPrice("25000.01", 25000).valid, false, "Rejects > max");
+  assertEqual(Core.parseValidCustomPrice(".5", 25000).formatted, "0.50", "Accepts .5 as 0.50");
+  assertEqual(Core.parseValidCustomPrice("$1,250.5", 25000).formatted, "1250.50", "Accepts formatted $1,250.5");
+
+  // 4. ZIP Validation & Location Group Ordering
+  assertEqual(Core.sanitizeZipInput("93a101-9999", 5), "93101", "Sanitizes ZIP to 5 digits");
+  assertEqual(Core.parseValidZipCode("9310", 5).valid, false, "Rejects 4-digit ZIP");
+  assertEqual(Core.parseValidZipCode("00000", 5), { valid: true, zip: "00000" }, "Accepts 00000 visitor ZIP");
+  assertEqual(
+    Core.getOrderedZipGroups(true, CONFIG.zipCapture)[0].items[0].zip,
+    "93454",
+    "North County orders Santa Maria 93454 first"
+  );
+  assertEqual(
+    Core.getOrderedZipGroups(false, CONFIG.zipCapture)[0].items[0].zip,
+    "93101",
+    "South County orders Santa Barbara 93101 first"
+  );
+
+  // 5. Expiring Session Token Safety
+  const tok = Core.createExpiringToken(1000, 8000);
+  assertEqual(Core.isExpiringTokenFresh(tok, 8999), true, "Token fresh within 8s TTL");
+  assertEqual(Core.isExpiringTokenFresh(tok, 9001), false, "Token rejected once 8s TTL expires");
+  assertEqual(Core.isExpiringTokenFresh("1", 1000), false, "Legacy bare '1' flag rejected");
+  assertEqual(Core.isExpiringTokenFresh(null, 1000), false, "Null token rejected");
+
+  // 6. Payment Lock & Banner Truth Table (10 states)
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: false,
+      customerMissing: true,
+      itemCount: 0,
+      hasFleetItem: false,
+      hasSafetyItem: false,
+      currentTotal: 0
+    }),
+    { lockPaymentButtons: true, bannerMode: "hidden" },
+    "Empty cart without customer locks payment"
+  );
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: false,
+      customerMissing: true,
+      itemCount: 1,
+      hasFleetItem: false,
+      hasSafetyItem: false,
+      currentTotal: 35
+    }),
+    { lockPaymentButtons: true, bannerMode: "hidden" },
+    "Paid cart without customer locks payment"
+  );
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: false,
+      customerMissing: false,
+      itemCount: 1,
+      hasFleetItem: false,
+      hasSafetyItem: false,
+      currentTotal: 35
+    }),
+    { lockPaymentButtons: false, bannerMode: "hidden" },
+    "Paid cart with customer unlocks payment"
+  );
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: false,
+      customerMissing: true,
+      itemCount: 1,
+      hasFleetItem: false,
+      hasSafetyItem: true,
+      currentTotal: 0
+    }),
+    { lockPaymentButtons: true, bannerMode: "safetyNeedsZip" },
+    "Free Safety Gear without customer requires ZIP"
+  );
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: false,
+      customerMissing: false,
+      itemCount: 1,
+      hasFleetItem: false,
+      hasSafetyItem: true,
+      currentTotal: 0
+    }),
+    { lockPaymentButtons: false, bannerMode: "safetyReadyZero" },
+    "Free Safety Gear with customer unlocks 1-click completion"
+  );
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: false,
+      customerMissing: false,
+      itemCount: 2,
+      hasFleetItem: false,
+      hasSafetyItem: true,
+      currentTotal: 25
+    }),
+    { lockPaymentButtons: false, bannerMode: "hidden" },
+    "Safety Gear + $25 paid item hides $0 banner so paid checkout proceeds normally"
+  );
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: false,
+      customerMissing: true,
+      itemCount: 1,
+      hasFleetItem: true,
+      hasSafetyItem: false,
+      currentTotal: 0
+    }),
+    { lockPaymentButtons: false, bannerMode: "fleetReadyZero" },
+    "Internal $0 Fleet Parts checkout unlocks without requiring a customer ZIP"
+  );
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: false,
+      customerMissing: true,
+      itemCount: 2,
+      hasFleetItem: true,
+      hasSafetyItem: false,
+      currentTotal: 5.98
+    }),
+    { lockPaymentButtons: true, bannerMode: "fleetNeedsDiscount" },
+    "Fleet Parts + unzeroed retail part prompts 100% discount and keeps payment locked"
+  );
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: false,
+      customerMissing: true,
+      itemCount: 2,
+      hasFleetItem: true,
+      hasSafetyItem: true,
+      currentTotal: 0
+    }),
+    { lockPaymentButtons: true, bannerMode: "safetyNeedsZip" },
+    "Mixed Fleet + Safety Gear still requires ZIP for community giveaway"
+  );
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: true,
+      customerMissing: true,
+      itemCount: 1,
+      hasFleetItem: false,
+      hasSafetyItem: true,
+      currentTotal: 0
+    }),
+    { lockPaymentButtons: false, bannerMode: "hidden" },
+    "Collapsed mode completely unlocks native Lightspeed controls"
+  );
+
+  if (typeof print === "function") {
+    print(`[PASS] unit_tests.js passed all ${assertions} assertions.`);
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this);

@@ -1,140 +1,165 @@
-# Bici Centro — MOVE Warp-Speed Register (Lightspeed Retail R-Series)
+# MOVE Warp-Speed Register for Lightspeed Retail (R-Series)
 
-**MOVE Warp-Speed** is a Manifest V3 Chrome extension that layers a 7-tile point-of-sale register interface, duration block selectors, in-place custom-price prompts, and anonymous Walk-In ZIP demographic capture on top of **Lightspeed Retail (R-Series)** (`https://us.merchantos.com/register.php*`).
-
-Because this system depends on **both** the browser extension code and specific **Lightspeed BackOffice settings/records**, every BackOffice change made for MOVE Santa Barbara County (`Account ID: 187892`) is documented here and codified in machine-readable form in [`lightspeed-config.json`](lightspeed-config.json).
+**MOVE Warp-Speed** is a zero-build Manifest V3 Chrome extension created by **MOVE Santa Barbara County** for **Bici Centro** community bike shops. It layers a fast, touch-friendly 7-tile point-of-sale interface onto **Lightspeed Retail (R-Series)** (`https://*.merchantos.com/register.php*`)—streamlining mechanic repair labor, DIY stand time, custom-priced used bikes and parts, community safety gear giveaways, internal fleet parts checkouts, and mandatory walk-in customer ZIP capture.
 
 ---
 
-## 1. Repository Files & Runtime Architecture
+## Table of Contents
 
-| File | Role |
+1. [Features & Counter Workflow Guide](#1-features--counter-workflow-guide)
+2. [Installation & Updating](#2-installation--updating)
+3. [Lightspeed BackOffice Setup Checklist](#3-lightspeed-backoffice-setup-checklist)
+4. [Architecture & Developer Customization Guide](#4-architecture--developer-customization-guide)
+5. [Automated Validation & Testing](#5-automated-validation--testing)
+6. [Troubleshooting](#6-troubleshooting)
+7. [Appendix: MOVE SBC Reference Catalog (`Account ID: 187892`)](#7-appendix-move-sbc-reference-catalog-account-id-187892)
+
+---
+
+## 1. Features & Counter Workflow Guide
+
+### The 7 Register Tiles
+- **Service & Repair Labor:** Select a duration (`10 Min` default up to `1.5 Hours`) and click **Acoustic Bike Labor** (\$60/hr) or **E-Bike / Cargo Bike Labor** (\$90/hr) to add the exact block count in one click, or choose **Flat Fix Labor** (\$15) or **Custom Repair Labor** (`$____`).
+- **DIY Stand Time & Donations:** Defaults to `1 Hour` (\$10 = `2 × 30m` blocks) for **DIY Stand Time**, plus a \$5 donation button and a custom-amount **Cash / Register Donation** prompt.
+- **Used Bikes & Used Parts:** Opens an in-place price prompt (`$____`) with common dollar presets and a sanitized numeric input—writing the custom price directly into Lightspeed's cart line and collapsing the editor automatically.
+- **New Parts:** 1-click access to high-frequency counter staples (tubes, patch kits, U-locks, retail lights, cables, housing). Barcoded parts can still be scanned or searched normally at any time.
+- **Free Safety Gear:** Logs \$0.00 community distributions (**Free Light Set**, **Free Helmet**) and shows a 1-click **Complete \$0.00 Distribution Now →** banner once a customer or Walk-In ZIP is attached.
+- **Fleet Parts:** Tracks retail wall parts used on internal program fleets (Education, Cycling Without Age trishaws, Bike Valet). Add the fleet SKU plus any retail parts used, click **Apply 100% Shop / Fleet Use (\$0.00)** on the banner to zero out the ticket, and click **Complete \$0.00 Checkout →** (no customer ZIP required for internal fleet maintenance).
+
+### Mandatory Customer / Walk-In ZIP Capture (`Select ZIP`)
+- Whenever a sale has no customer attached (`NO CUSTOMER SELECTED`), the extension places an amber **`Select ZIP`** button directly above **`Card`** and **`Other payments`** in the right sidebar and locks payment buttons until a customer is attached.
+- Clicking **`Select ZIP`** opens a 1-click regional ZIP grid (automatically sorting North County ZIPs first in Santa Maria and South County ZIPs first in Santa Barbara / SBCC, plus `00000` Out of Area and manual 5-digit entry) that attaches the corresponding `Walk-In, ZIP <zip>` profile.
+- Attaching a named customer in Lightspeed's native **Search Customers** bar also satisfies the requirement automatically, closing the ZIP pane and unlocking payment.
+
+### Cleaner Cart Rows & Instant Escape Hatch
+- **Simplified Expanded Cart Rows:** Clicking an item in the cart hides clutter fields (`Employee` across all items, `Tax` / `Tax Class` on Tiles 1–7, and `Price` / `Discount` on \$0.00 Tiles 6–7) via CSS while preserving the logged-in register employee ID on save. Clicking an expanded item's description link again saves and collapses the row.
+- **Instant Collapse Fallback:** Clicking the top-right collapse button collapses Warp-Speed into a thin header bar, restores Lightspeed's native `Misc.`, `Labor`, and `Stand Time` buttons, and unlocks native payment controls immediately.
+
+---
+
+## 2. Installation & Updating
+
+1. Clone or download this repository onto each POS register computer.
+2. Open Google Chrome and navigate to `chrome://extensions`.
+3. Enable **Developer mode** (top-right toggle).
+4. Click **Load unpacked** and select this folder (`bici-quick-tile-extension/`).
+5. **After pulling Git updates:** Click the **Reload** icon on the extension card in `chrome://extensions`, then refresh any open `register.php` tab.
+
+---
+
+## 3. Lightspeed BackOffice Setup Checklist
+
+Because the extension drives Lightspeed's native register controls, the target Lightspeed Retail (R-Series) account must be configured with the settings below (all codified in [`config.js`](config.js) under `backOfficeReference`):
+
+1. **General Options (`Settings -> General Options -> Register Settings`):**
+   - **Check (`true`):** *Create separate sale lines when adding units of the same item* (`#view_separate_sale_lines`). **Required** so adding two custom-priced items of the same category SKU (e.g., two Refurbished Adult Bikes) creates two distinct `Qty 1` lines rather than merging them at the first item's price.
+   - **Uncheck (`false`):** *Create separate sale lines when adjusting quantities* (`#view_separate_sale_lines_quantity_adjustments`). Keeps multi-block timed items (e.g., `3 × 10m` labor) consolidated on a single line.
+2. **Tax Classes (`Settings -> Tax Classes`):**
+   - Configure a `0%` non-taxable **`Labor`** tax class (per CA CDTFA Reg. 1546) for repair labor, DIY stand time, and internal fleet checkouts, and an **`Item`** tax class for taxable retail goods, used bikes, and used parts (with per-item `Taxable` unchecked on \$0.00 safety gear and donations).
+3. **Discounts (`Settings -> Discounts` — set `Require Customer: No`):**
+   - Create a 100% internal write-off rule (**`Shop / Fleet Use - 100%`**) and funder-agnostic subsidy rules (e.g., **`Community Access - 100%`**, **`Community Access - 50%`**, **`Partner / Program Referral - 100%`**). Keep POS discount names operational and funder-agnostic so Finance/Development can map discounts to grants in back-end reporting.
+4. **Catalog Items (`Inventory -> Item Search`):**
+   - Create `Non-Inventory` SKUs for timed labor, stand time, donations, `$0.00` custom-price categories, free safety gear, and internal fleet tags. Record each item's 12-digit **System ID** (`2100...`) and internal **Item ID** (visible in the browser URL `id=<itemId>` when viewing the item in BackOffice).
+5. **Anonymous Walk-In ZIP Profiles (`Customers -> Customers`):**
+   - Create one customer profile per local ZIP code named **`Walk-In, ZIP <zip>`** (e.g., `First Name: Walk-In`, `Last Name: ZIP 93101`) assigned to customer type `Anonymous ZIP`.
+
+---
+
+## 4. Architecture & Developer Customization Guide
+
+The extension requires **no bundler, transpiler, or npm dependencies**. Chrome Manifest V3 loads four focused scripts in order inside a shared isolated-world namespace (`globalThis.BiciWarpSpeed`):
+
+| File | Responsibility |
 | :--- | :--- |
-| [`manifest.json`](manifest.json) | Chrome Extension Manifest V3 targeting `https://us.merchantos.com/register.php*` and `https://*.merchantos.com/register.php*` at `document_idle`. |
-| [`content.js`](content.js) | Injects `#bici-quick-tile-root` above the Register search bar, drives Lightspeed's native register controls, enforces location-specific discount visibility, cleans up expanded line-item tax/price editors, and calculates timed-block durations. |
-| [`styles.css`](styles.css) | Scopes Warp-Speed UI grid/button/prompt styling (`#bici-quick-tile-root`) and hides legacy `Misc.` / `Labor` / `Stand Time` buttons while Warp-Speed is expanded. |
-| [`lightspeed-config.json`](lightspeed-config.json) | Machine-readable manifest of every BackOffice setting, Shop ID, Sales Tax, Tax Class, Discount ID, Inventory SKU/Item ID, and Customer ZIP profile required by the extension (suitable as input for an automated installer or verification script). |
+| [`manifest.json`](manifest.json) | Chrome Manifest V3 entry point (`document_idle` on `https://*.merchantos.com/register.php*`). |
+| [`config.js`](config.js) | **Single source of truth.** Defines version, branding, timing/TTL constants, shop location rules, Discount IDs, ZIP lists, duration bars, all 7 tile menus, and automatically derived lookup maps (`BiciWarpSpeed.DERIVED`). |
+| [`core.js`](core.js) | Pure, stateless logic with **zero DOM dependencies**: HTML escaping, currency/duration formatting, price & keystroke sanitization, ZIP validation, expiring token serialization, and the payment-lock/banner state machine (`evaluatePaymentGate`). |
+| [`lightspeed-adapter.js`](lightspeed-adapter.js) | Isolates all Lightspeed `register.php` DOM selectors, main-world bridges, cart scraping, inline row editor field hiding, and 8-second TTL cross-page automations behind `safeRun()` error boundaries. |
+| [`content.js`](content.js) | Mounts the persistent Warp-Speed shell once, renders `#bici-qt-body`, handles all UI interactions via a single delegated listener, runs GPU FLIP transitions, and manages the `MutationObserver` (ignoring self-mutations). |
+| [`styles.css`](styles.css) | Scoped styles for `#bici-quick-tile-root`, the right-sidebar `Select ZIP` button, and cart-editor field hiding. |
 
-### How `content.js` Drives Lightspeed Safely
-Lightspeed `register.php` uses two built-in item-add paths with distinct behavior:
-1. **Non-Prompt Mapped Items (`Fixed Labor`, `DIY Stand Time`, `$5 Donation`, `Free Safety Gear`, `Fleet Parts`):** Added in a single request via Lightspeed's native `window.merchantos.register.addMultipleUserItems(itemId, qty)` at their preset catalog price (or `$0.00` for Tiles 6–7), keeping line additions simple and free of background `submitInlineEditLine` retries.
-2. **All 10 `$0.00` Price-Prompt Items (`Custom Repair Labor`, `Custom Donation`, `Used Bikes`, `Used Parts`) & Unmapped Retail SKUs (`Tile 5`):** Routed through Lightspeed's native `#add_search_item_text` + `#registerItemSearch` (`addItemSearch`). For `$0.00` SKUs, Lightspeed's backend automatically opens the line editor (`tr.edit_row`), and `content.js` fills `#edit_item_price_<lineId>` with the cashier's entered/preset dollar amount and clicks Lightspeed's native `Save` (`submitInlineEditLine`).
-3. **Stateless Right-Sidebar `Select ZIP` & Payment Lock:** On the main register cart screen, `content.js` injects a **`Select ZIP`** button directly above **`Card`** / **`Other payments`** and keeps all payment buttons (plus the Tile 6 `$0.00` distribution completion button) locked (`.bici-payment-locked`) whenever `NO CUSTOMER SELECTED` (`#find_customer_text`) is active. Clicking **`Select ZIP`** opens the in-panel 1-click ZIP selector (`93101`–`93013`, `93454`–`93460`, `00000`, or manual 5-digit entry) to attach `Walk-In, ZIP <zip>` (or staff may select a named customer in Lightspeed's top bar). Once *any* customer is attached, `Select ZIP` automatically disables and Lightspeed's native `Card` and `Other payments` flows unlock. Strictly internal `Tile 7 (Fleet Parts)` `$0.00` checkouts automatically unlock without requiring a Customer ZIP.
+### How Item Addition & Price Prompts Work Under the Hood
+Lightspeed `register.php` exposes two distinct item-add mechanisms:
+1. **Fixed-Price Mapped SKUs (`itemId` present, `promptPrice` false):** Added in a single call via `window.merchantos.register.addMultipleUserItems(itemId, qty)` through a hardened numeric-only main-world bridge in [`lightspeed-adapter.js`](lightspeed-adapter.js). Lightspeed inserts these rows directly in collapsed state (`tr.popdisplay_line`) with the exact block quantity.
+2. **Custom-Price Prompt SKUs (`promptPrice: true`, catalog price \$0.00) & Unmapped Retail SKUs (`itemId: null`):** Submitted through Lightspeed's `#add_search_item_text` search bar (`addItemSearch`). When Lightspeed adds a \$0.00 item via search, it automatically opens an inline `tr.edit_row` editor; [`lightspeed-adapter.js`](lightspeed-adapter.js) verifies the row's `itemId`, populates `input[name="edit_item_price"]`, and clicks `Save` (`submitInlineEditLine`).
+
+### Safety Invariants
+- **Expiring Cross-Page Tokens + \$0.00 Balance Check:** Both 1-click cross-page helpers (`Apply 100% Shop / Fleet Use` and `Complete $0.00 Checkout`) write JSON tokens to `sessionStorage` with an **8-second TTL** (`crossPageActionTtlMs`) and immediately consume them. On the Payment screen, [`lightspeed-adapter.js`](lightspeed-adapter.js) also verifies that no positive dollar `Total` or `Balance` appears on the page before clicking `Finish Sale`, preventing an interrupted navigation from ever firing later on a paid sale.
+- **Porting to Another Shop:** Edit **only [`config.js`](config.js)**—update `branding`, `locationRules` (shop name keyword and Discount IDs), `zipCapture`, and `menus` (`systemId`, `itemId`, `sku`, `unitPrice`, `presets`). All derived matchers update automatically.
 
 ---
 
-## 2. Lightspeed BackOffice Configuration Checklist (Required Settings)
+## 5. Automated Validation & Testing
 
-Every section below reflects the exact configuration applied in Lightspeed BackOffice for `Account ID: 187892` (also mirrored in `lightspeed-config.json`). When reinstalling at MOVE or setting up a new organization, configure these in order before using the extension in live checkout.
+The [`tests/`](tests/) directory (ignored by Chrome at runtime) contains a zero-dependency validation and test suite that runs in ~5 seconds on macOS with Python 3, JavaScriptCore (`jsc`), and Google Chrome:
 
-### A. General Options (`Settings -> General Options -> Register Settings`)
-URL: `https://us.merchantos.com/?name=admin.views.options&form_name=view&id=1&tab=settings`
+```bash
+./tests/run_tests.sh
+```
 
-| Setting Name | DOM Checkbox ID | Required State | Why It Matters |
-| :--- | :--- | :---: | :--- |
-| **Create separate sale lines when adding units of the same item** | `#view_separate_sale_lines` (`separate_sale_lines`) | **Checked (`true`)** | **Critical.** Prevents Lightspeed from merging a second `Custom Repair Labor`, `Used Bike`, or `Used Part` SKU onto an existing cart line (`Qty 2+` at the first item's price). Every prompt entry gets its own line and custom price. |
-| **Create separate sale lines when adjusting quantities** | `#view_separate_sale_lines_quantity_adjustments` | **Unchecked (`false`)** | Keeps multi-block timed items (e.g., `3 x 10m = 30 mins` repair labor or `2 x 30m` stand time) on one consolidated line instead of splitting them into separate rows. |
+What `./tests/run_tests.sh` executes:
+1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` validity, asset existence, version parity between `manifest.json` and `config.js`, balanced braces and zero orphaned `.bici-*` selectors in `styles.css`, and absence of machine-specific paths or hardcoded staff names.
+2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 180+ fast assertions directly in `jsc` covering catalog integrity, derived lookup maps, HTML escaping, duration formatting, price/keystroke validation, ZIP ordering, 8-second TTL token expiration, and the 10-state payment-gate/banner truth table.
+3. **Headless Chrome DOM Integration Suite ([`tests/register_harness.html`](tests/register_harness.html)):** Runs 10 end-to-end scenarios against a mock `register.php` DOM (full 7-tile checkout, custom-price inline `edit_row` save, `Employee`/`Tax` hiding, toast survival across renders, `Select ZIP` lock/unlock, native customer auto-close, Santa Maria location sorting & tax-discount filtering, `Fleet Parts` 100% discount loop, mixed paid + free cart safety, collapsed fallback mode, `Escape` key navigation, and Payment-page TTL/non-zero balance blocking).
 
-### B. Locations, Sales Taxes & Tax Classes
-1. **Locations (`Settings -> Locations`):**
-   - Shop `1`: **Bici Centro Santa Barbara** -> Sales Tax `1` (`9.25%`)
-   - Shop `2`: **Bici Centro Santa Maria** -> Sales Tax `2` (`8.75%`)
-   - Shop `3`: **Bici Centro SBCC** -> Sales Tax `1` (`9.25%`)
-2. **Sales Taxes (`Settings -> Sales Taxes`):**
-   - ID `1`: **`Sales Tax Santa Barbara`** (`9.25%` — standardized from `"Sales Tax SB"`)
-   - ID `2`: **`Sales Tax Santa Maria`** (`8.75%`)
-   - ID `6`: **`Exempt`** (`0.00%`)
-3. **Tax Classes (`Settings -> Tax Classes`):**
-   - ID `1`: **`Item`** — taxable retail parts, used bikes, and used parts (with per-item tax unchecked on `$0.00` safety gear and cash donations).
-   - ID `4`: **`Labor`** — `0%` non-taxable bicycle service/repair labor, DIY stand time, and Bench & Fleet work logs per CA CDTFA Reg. 1546. *(Note: Legacy SKU `210000007657` `repair` was also updated from Taxable Retail to Non-Taxable `Labor`.)*
+---
 
-### C. Discounts (`Settings -> Discounts` — All Set to `Require Customer: No`)
-Dormant legacy discount rules were archived, leaving these **8 active rules**:
+## 6. Troubleshooting
 
-| Discount Name | ID | Rate | Scope / Purpose |
+| Symptom | Cause & Resolution |
+| :--- | :--- |
+| Adding a second Used Bike or Custom Repair Labor merges onto the first line instead of creating a new line | In Lightspeed BackOffice (`Settings -> General Options -> Register Settings`), check **Create separate sale lines when adding units of the same item** and click Save. |
+| `Card` and `Other payments` are dimmed and show a header message when clicked | Working as designed when `NO CUSTOMER SELECTED` is active. Click **`Select ZIP`** above `Card` (or search/attach a named customer in the top bar) to unlock payment. |
+| Clicking a ZIP in `Select ZIP` opens Lightspeed's customer search results without attaching | Verify that a customer profile named `Walk-In, ZIP <zip>` (exact 5-digit ZIP) exists in `Customers -> Customers` and is not duplicated. |
+| Code edits do not appear on `register.php` | Open `chrome://extensions`, click **Reload** on the MOVE Warp-Speed card, and refresh the `register.php` tab. |
+| Need immediate access to native Lightspeed `Misc.` or `Labor` buttons | Click the dark **chevron collapse button** in the top-right corner of the Warp-Speed header bar to collapse the overlay and restore all native controls. |
+
+---
+
+## 7. Appendix: MOVE SBC Reference Catalog (`Account ID: 187892`)
+
+### Active Custom `Non-Inventory` SKUs (22 Items)
+
+| Tile | UI Label | Lightspeed Description | Custom SKU | Price | Tax Class | System ID | Item ID |
+| :--- | :--- | :--- | :--- | :-: | :-: | :--- | :-: |
+| **1: Labor** | `Acoustic Bike Labor — 10 Min ($60/hr)` | `Labor - Acoustic Bike (10 Min)` | `SVC-ACOUSTIC-10M` | \$10.00 | `Labor` (`4`) | `210000008163` | `7856` |
+| **1: Labor** | `E-Bike / Cargo Bike Labor — 10 Min ($90/hr)` | `Labor - E-Bike / Cargo Bike (10 Min)` | `SVC-EBIKE-10M` | \$15.00 | `Labor` (`4`) | `210000008166` | `7859` |
+| **1: Labor** | `Flat Fix Labor` | `Labor - Flat Fix` | `SVC-FLAT-FIX` | \$15.00 | `Labor` (`4`) | `210000008164` | `7857` |
+| **1: Labor** | `Custom Repair Labor` | `Labor - Custom Repair Amount` | `SVC-CUSTOM-LABOR` | Prompt | `Labor` (`4`) | `210000008199` | `7892` |
+| **2: DIY** | `DIY Stand Time — 30 Min ($10/hr)` | `DIY Stand Time - 30 Min` | `DIY-STAND-30M` | \$5.00 | `Labor` (`4`) | `210000008168` | `7861` |
+| **2: DIY** | `Cash / Register Donation — $5.00 Block` | `Cash / Register Donation` | `DONATION-5` | \$5.00 | `Item` (`1`, 0%) | `210000008197` | `7890` |
+| **2: DIY** | `Cash / Register Donation` | `Cash / Register Donation (Custom Amount)` | `DONATION-CUSTOM` | Prompt | `Item` (`1`, 0%) | `210000008196` | `7889` |
+| **3: Used Bikes** | `Refurbished Adult Bike` | `Used Bike - Refurbished Adult` | `BIKE-USED-ADULT` | Prompt | `Item` (`1`) | `210000008169` | `7862` |
+| **3: Used Bikes** | `Refurbished Youth Bike` | `Used Bike - Refurbished Youth` | `BIKE-USED-YOUTH` | Prompt | `Item` (`1`) | `210000008170` | `7863` |
+| **3: Used Bikes** | `As-Is Project Bike` | `Used Bike - As-Is Project` | `BIKE-AS-IS` | Prompt | `Item` (`1`) | `210000008171` | `7864` |
+| **4: Used Parts** | `Used Wheels, Tires & Tubes` | `Used Part - Wheels, Tires & Tubes` | `USED-WHEELS-TIRES` | Prompt | `Item` (`1`) | `210000008172` | `7865` |
+| **4: Used Parts** | `Used Drivetrain & Brakes` | `Used Part - Drivetrain & Brakes` | `USED-DRIVETRAIN-BRAKES` | Prompt | `Item` (`1`) | `210000008173` | `7866` |
+| **4: Used Parts** | `Used Cockpit & Seating` | `Used Part - Cockpit & Seating` | `USED-COCKPIT-SEATING` | Prompt | `Item` (`1`) | `210000008174` | `7867` |
+| **4: Used Parts** | `Used Frames & Forks` | `Used Part - Frames & Forks` | `USED-FRAMES-FORKS` | Prompt | `Item` (`1`) | `210000008175` | `7868` |
+| **4: Used Parts** | `Small / Bin Hardware` | `Used Part - Small / Bin Hardware` | `USED-SMALL-BIN` | Prompt | `Item` (`1`) | `210000008176` | `7869` |
+| **6: Safety Gear** | `Free Light Set` | `Safety Light Set - Community Distribution` | `DIST-SAFETY-LIGHTS` | \$0.00 | `Item` (`1`, 0%) | `210000008177` | `7870` |
+| **6: Safety Gear** | `Free Helmet` | `Safety Helmet - Community Distribution` | `DIST-SAFETY-HELMET` | \$0.00 | `Item` (`1`, 0%) | `210000008178` | `7871` |
+| **7: Fleet Parts** | `Education Fleet — South County` | `Fleet Maint - Education South County` | `FLEET-EDU-SOUTH` | \$0.00 | `Labor` (`4`) | `210000008180` | `7873` |
+| **7: Fleet Parts** | `Education Fleet — North County` | `Fleet Maint - Education North County` | `FLEET-EDU-NORTH` | \$0.00 | `Labor` (`4`) | `210000008181` | `7874` |
+| **7: Fleet Parts** | `Education Fleet — Santa Ynez Valley` | `Fleet Maint - Education SYV` | `FLEET-EDU-SYV` | \$0.00 | `Labor` (`4`) | `210000008182` | `7875` |
+| **7: Fleet Parts** | `Cycling Without Age — Trishaw Fleet` | `Fleet Maint - CWA Trishaw Fleet` | `FLEET-CWA-TRISHAW` | \$0.00 | `Labor` (`4`) | `210000008183` | `7876` |
+| **7: Fleet Parts** | `Bike Valet & Events Fleet` | `Fleet Maint - Bike Valet & Events` | `FLEET-VALET-EVENTS` | \$0.00 | `Labor` (`4`) | `210000008200` | `7893` |
+
+### Active Discount Rules (8 Rules)
+
+| Discount Name | ID | Rate | Location Visibility |
 | :--- | :-: | :-: | :--- |
-| **`Shop / Fleet Use - 100%`** | `19` | 100% | Auto-selected by the Tile 7 banner flow to zero out retail parts used on internal bench/fleet tickets. |
-| **`Exact Amount - Tax Discount (SB)`** | `13` | 8.47% | Offsets 9.25% South County tax on round-dollar cash sales. **Hidden in Santa Maria by `content.js`.** |
-| **`Exact Amount - Tax Discount (SM)`** | `20` | 8.04% | Offsets 8.75% Santa Maria tax on round-dollar cash sales. **Hidden in SB & SBCC by `content.js`.** |
-| **`Community Access - 100%`** | `15` | 100% | 100% walk-in financial-need subsidy waiver. |
-| **`Community Access - 50%`** | `16` | 50% | 50% sliding-scale subsidy waiver. |
-| **`Partner / Program Referral - 100%`** | `17` | 100% | 100% voucher waiver for partner agencies / MOVE programs. |
-| **`Staff / Volunteer - 25%`** | `4` | 25% | Staff and active volunteer discount. |
-| **`10% off Promotion`** | `10` | 10% | General 10% promotional discount. |
-
-### D. Catalog Items (`Inventory -> Item Search`)
-
-#### 1. Custom `Type = Non-Inventory` SKUs (22 Active Items Across Tiles 1–4, 6 & 7)
-
-| Tile | Description | Custom SKU | Default Price | Tax | Tax Class | Category | System ID | Item ID |
-| :--- | :--- | :--- | :-: | :-: | :-: | :--- | :--- | :-: |
-| **1: Labor** | `Labor - Acoustic Bike (10 Min)` | `SVC-ACOUSTIC-10M` | \$10.00 | No | `Labor` (`4`) | `None` | `210000008163` | `7856` |
-| **1: Labor** | `Labor - E-Bike / Cargo Bike (10 Min)` | `SVC-EBIKE-10M` | \$15.00 | No | `Labor` (`4`) | `None` | `210000008166` | `7859` |
-| **1: Labor** | `Labor - Flat Fix` | `SVC-FLAT-FIX` | \$15.00 | No | `Labor` (`4`) | `None` | `210000008164` | `7857` |
-| **1: Labor** | `Labor - Custom Repair Amount` *(Prompt)* | `SVC-CUSTOM-LABOR` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008199` | `7892` |
-| **2: DIY/Don.** | `DIY Stand Time - 30 Min` | `DIY-STAND-30M` | \$5.00 | No | `Labor` (`4`) | `Stand Time` | `210000008168` | `7861` |
-| **2: DIY/Don.** | `Cash / Register Donation` | `DONATION-5` | \$5.00 | No | `Item` (`1`) | `Donations` | `210000008197` | `7890` |
-| **2: DIY/Don.** | `Cash / Register Donation (Custom Amount)` *(Prompt)* | `DONATION-CUSTOM` | \$0.00 | No | `Item` (`1`) | `Donations` | `210000008196` | `7889` |
-| **3: Used Bikes** | `Used Bike - Refurbished Adult` *(Prompt)* | `BIKE-USED-ADULT` | \$0.00 | Yes | `Item` (`1`) | `Used Bikes` | `210000008169` | `7862` |
-| **3: Used Bikes** | `Used Bike - Refurbished Youth` *(Prompt)* | `BIKE-USED-YOUTH` | \$0.00 | Yes | `Item` (`1`) | `Used Bikes` | `210000008170` | `7863` |
-| **3: Used Bikes** | `Used Bike - As-Is Project` *(Prompt)* | `BIKE-AS-IS` | \$0.00 | Yes | `Item` (`1`) | `Used Bikes` | `210000008171` | `7864` |
-| **4: Used Parts** | `Used Part - Wheels, Tires & Tubes` *(Prompt)* | `USED-WHEELS-TIRES` | \$0.00 | Yes | `Item` (`1`) | `Used Parts and Accessories` | `210000008172` | `7865` |
-| **4: Used Parts** | `Used Part - Drivetrain & Brakes` *(Prompt)* | `USED-DRIVETRAIN-BRAKES` | \$0.00 | Yes | `Item` (`1`) | `Used Parts and Accessories` | `210000008173` | `7866` |
-| **4: Used Parts** | `Used Part - Cockpit & Seating` *(Prompt)* | `USED-COCKPIT-SEATING` | \$0.00 | Yes | `Item` (`1`) | `Used Parts and Accessories` | `210000008174` | `7867` |
-| **4: Used Parts** | `Used Part - Frames & Forks` *(Prompt)* | `USED-FRAMES-FORKS` | \$0.00 | Yes | `Item` (`1`) | `Used Parts and Accessories` | `210000008175` | `7868` |
-| **4: Used Parts** | `Used Part - Small / Bin Hardware` *(Prompt)* | `USED-SMALL-BIN` | \$0.00 | Yes | `Item` (`1`) | `Used Parts and Accessories` | `210000008176` | `7869` |
-| **6: Free Safety Gear** | `Safety Light Set - Community Distribution` | `DIST-SAFETY-LIGHTS` | \$0.00 | No | `Item` (`1`) | `Donations` | `210000008177` | `7870` |
-| **6: Free Safety Gear** | `Safety Helmet - Community Distribution` | `DIST-SAFETY-HELMET` | \$0.00 | No | `Item` (`1`) | `Donations` | `210000008178` | `7871` |
-| **7: Fleet Parts** | `Fleet Maint - Education South County` | `FLEET-EDU-SOUTH` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008180` | `7873` |
-| **7: Fleet Parts** | `Fleet Maint - Education North County` | `FLEET-EDU-NORTH` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008181` | `7874` |
-| **7: Fleet Parts** | `Fleet Maint - Education SYV` | `FLEET-EDU-SYV` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008182` | `7875` |
-| **7: Fleet Parts** | `Fleet Maint - CWA Trishaw Fleet` | `FLEET-CWA-TRISHAW` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008183` | `7876` |
-| **7: Fleet Parts** | `Fleet Maint - Bike Valet & Events` | `FLEET-VALET-EVENTS` | \$0.00 | No | `Labor` (`4`) | `None` | `210000008200` | `7893` |
-
-#### 2. Tile 5 Counter Staples (`New Parts & Accessories` Inventory SKUs)
-
-| Description | Custom SKU | Price | Tax | System ID |
-| :--- | :--- | :-: | :-: | :--- |
-| `New Tube 26x1.95-2.125 Schrader` | `Tube 26 SV` | \$5.98 | Yes | `210000000183` |
-| `New Tube 700x35-40 Schrader` | `Tube 700 SV` | \$5.98 | Yes | `210000005101` |
-| `Park VP-1 Vulcanized Patch Kit` | `VP-1` | \$4.00 | Yes | `210000000799` |
-| `Sunlite Standard U-Lock 4x7.75` | `U-Lock` | \$25.00 | Yes | `210000000108` |
-| `Retail SBBike Lights Front/Rear Pair` | `Retail Lights` | \$10.00 | Yes | `210000000736` |
-| `Shift Cable (Standard)` | `Shift Cable` | \$3.75 | Yes | `210000000013` |
-| `Brake Housing (per ft)` | `Brake Housing` | \$3.00 | Yes | `210000000745` |
-
-### E. Anonymous Walk-In ZIP Customer Profiles (`Customers -> Customers`)
-- **Customer Type:** `Anonymous ZIP` (`Customer Type ID: 12`, `Customer IDs: 8828–8845`)
-- **Profile Naming Convention:** `Walk-In, ZIP <zip>`
-  - **South County:** `93101`, `93103`, `93105`, `93108`, `93109`, `93110`, `93111`, `93117`, `93013`
-  - **North County & SYV:** `93454`, `93455`, `93458`, `93434`, `93436`, `93427`, `93463`, `93460`
-  - **Out of Area:** `00000`
-
-### F. Custom Menus (`Settings -> Custom Menus -> Register: Sale Tab`)
-Keep Lightspeed's original 5 buttons (`New Item`, `Misc.`, `Labor`, `Stand Time`, `Gift Card`) intact in BackOffice. The extension hides `#miscButton`, `#laborButton`, and `Stand Time` via CSS only while Warp-Speed is expanded; collapsing the header bar immediately restores standard Lightspeed Register controls as a zero-risk fallback.
+| `Shop / Fleet Use - 100%` | `19` | 100% | All locations (auto-applied by Tile 7 banner) |
+| `Exact Amount - Tax Discount (SB)` | `13` | 8.47% | Santa Barbara & SBCC only (hidden in Santa Maria) |
+| `Exact Amount - Tax Discount (SM)` | `20` | 8.04% | Santa Maria only (hidden in SB & SBCC) |
+| `Community Access - 100%` | `15` | 100% | All locations |
+| `Community Access - 50%` | `16` | 50% | All locations |
+| `Partner / Program Referral - 100%` | `17` | 100% | All locations |
+| `Staff / Volunteer - 25%` | `4` | 25% | All locations |
+| `10% off Promotion` | `10` | 10% | All locations |
 
 ---
 
-## 3. Chrome Extension Install & Reload Guide
+## License
 
-1. Open `chrome://extensions` in Google Chrome on each POS register terminal.
-2. Enable **Developer mode** (top-right toggle).
-3. Click **Load unpacked** and select this folder (`bici-quick-tile-extension/`).
-4. After pulling updates from Git, click the **Reload** icon on the extension card in `chrome://extensions`, then refresh any open `register.php` tab.
-
----
-
-## 4. Reinstalling or Distributing to Another Organization
-
-Every Lightspeed account assigns its own `itemID`s, `systemSku`s (`2100...`), and `discountID`s. To port **MOVE Warp-Speed** cleanly to a different Lightspeed R-Series account or automate provisioning:
-
-1. **Provision BackOffice from [`lightspeed-config.json`](lightspeed-config.json):**
-   - Enable `separate_sale_lines` (`true`) and keep `separate_sale_lines_quantity_adjustments` (`false`) in `Settings -> General Options`.
-   - Create the Tax Classes, Discount rules, `Non-Inventory` SKUs, and `Walk-In, ZIP <zip>` customer profiles, recording the newly assigned `System ID`, internal `Item ID`, and `Discount ID` values.
-2. **Update Account-Specific IDs in [`content.js`](content.js):**
-   - `SUBMENUS`: `code` (`System ID`), `sku`, prices, and labels.
-   - `SYSTEM_ID_TO_ITEM_ID`: mapping from each `System ID` to the target account's internal `Item ID`.
-   - `isSantaMariaActiveShop()` & `filterLocationSpecificTaxDiscounts()`: shop location names and location-specific tax-offset Discount IDs (`13` and `20` in MOVE's account).
-   - `checkAndApplyBenchFleetDiscount()`: internal 100% write-off Discount ID (`19` in MOVE's account).
-   - `SOUTH_COUNTY_ZIPS`, `NORTH_COUNTY_ZIPS`, and `OUT_OF_AREA_ZIP`: target organization's local service-area ZIP codes (powers the right-sidebar `Select ZIP` pane).
-3. **Future Installer Path:** [`lightspeed-config.json`](lightspeed-config.json) is structured so a standalone setup/verification script (using Lightspeed's Retail API + BackOffice form endpoints) can automatically check and provision these General Options, Tax Classes, Discounts, SKUs, and ZIP Customers against a new account and generate the matching ID map for `content.js`.
+Released under the [MIT License](LICENSE). Copyright (c) 2026 MOVE Santa Barbara County.

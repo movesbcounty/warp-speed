@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Register - Bici Centro Santa Barbara (Lightspeed Retail)</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    body {
+      background: #e2e8f0;
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .mock-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 260px;
+      gap: 16px;
+      align-items: start;
+    }
+    .mock-cust-bar {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .mock-ls-bar {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .mock-cart {
+      width: 100%;
+      margin-top: 12px;
+      background: #ffffff;
+      border-collapse: collapse;
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 13px;
+    }
+    .mock-cart th, .mock-cart td {
+      padding: 8px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    .mock-sidebar {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mock-pay-btn {
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid #1d4ed8;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mock-pay-secondary {
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid #94a3b8;
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #test-result {
+      margin-top: 12px;
+      padding: 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 12px;
+      border-radius: 6px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    // Early pre-load setup for Santa Maria or Payment Screen test modes
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const mode = params.get("test") || "";
+      if (mode === "location_sm") {
+        document.title = "Register - Bici Centro Santa Maria (Lightspeed Retail)";
+      }
+      if (mode.startsWith("payment_screen_")) {
+        // Replace body with a mock Lightspeed Payment Screen before content.js runs!
+        document.addEventListener("DOMContentLoaded", () => {});
+      }
+    })();
+  </script>
+
+  <div class="mock-shell" id="mock-register-shell">
+    <div class="mock-main">
+      <div class="mock-cust-bar" id="mock-cust-bar">
+        <strong id="mock-cust-status">NO CUSTOMER SELECTED</strong>
+        <input id="find_customer_text" type="text" placeholder="Search Customers" />
+        <button id="searchCustomerButton" type="button">Search</button>
+      </div>
+      <div class="mock-ls-bar">
+        <strong>Item</strong>
+        <input id="add_search_item_text" type="text" placeholder="Item" />
+        <button id="registerItemSearch" type="button" onclick="window.merchantos.register.addItemSearch(); return false;">Search</button>
+        <button id="miscButton" type="button">Misc.</button>
+        <button id="laborButton" type="button">Labor</button>
+        <button data-automation="customAddItemButton" id="standTimeBtn" type="button">Stand Time</button>
+        <button data-automation="customAddItemButton" id="giftCardCustomBtn" type="button">Shop Gift Cert</button>
+        <button id="discountButton" type="button">Apply Discount</button>
+        <select id="inline-discount-select">
+          <option value="13">Exact Amount - Tax Discount (SB)</option>
+          <option value="20">Exact Amount - Tax Discount (SM)</option>
+          <option value="15">Community Access - 100%</option>
+        </select>
+      </div>
+      <table class="mock-cart">
+        <thead>
+          <tr><th>DESCRIPTION</th><th>PRICE</th><th>QTY</th><th>TAX</th><th>SUBTOTAL</th></tr>
+        </thead>
+        <tbody id="mock-cart-body"></tbody>
+      </table>
+      <pre id="test-result"></pre>
+    </div>
+
+    <aside class="mock-sidebar">
+      <button id="cardPaymentButton" class="mock-pay-btn" type="button">Card</button>
+      <button id="mock-other-payments-btn" class="mock-pay-secondary" type="button" onclick="window.location.href='#form_name=payment'; return false;">Other payments</button>
+      <div class="totals" id="totals" style="margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;font-weight:800;">
+        Total <span id="mock-total-amt">$0.00</span>
+      </div>
+      <button id="cancelSaleButton" type="button" style="margin-top:8px;">Cancel Sale</button>
+    </aside>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const testMode = urlParams.get("test") || "";
+
+    const telemetry = {
+      mode: testMode,
+      addMultipleCalls: [],
+      searchCalls: [],
+      savedLines: [],
+      rowPrices: {},
+      attachedCustomerQuery: null,
+      cardClicksAllowed: 0,
+      paymentClicksAllowed: 0,
+      discountBtnClicks: 0,
+      finishSaleClicks: 0
+    };
+
+    // Special pre-mount DOM replacement for Payment Page TTL/Balance safety tests
+    if (testMode === "payment_ttl_expired" || testMode === "payment_nonzero_blocked" || testMode === "payment_zero_allowed") {
+      sessionStorage.clear();
+      if (testMode === "payment_ttl_expired") {
+        sessionStorage.setItem("bici_auto_finish_zero_sale", JSON.stringify({ expiresAt: Date.now() - 500 }));
+      } else {
+        sessionStorage.setItem("bici_auto_finish_zero_sale", JSON.stringify({ expiresAt: Date.now() + 8000 }));
+      }
+      const totalLabel = testMode === "payment_nonzero_blocked" ? "Total $200.00" : "Total $0.00";
+      document.getElementById("mock-register-shell").innerHTML = `
+        <div id="mock-payment-page">
+          <div class="payment-summary">${totalLabel}</div>
+          <button id="finish_sale_btn" type="button">Finish Sale</button>
+          <pre id="test-result"></pre>
+        </div>
+      `;
+      document.getElementById("finish_sale_btn").addEventListener("click", () => {
+        telemetry.finishSaleClicks++;
+      });
+    } else {
+      let nextLineId = 77701;
+
+      document.getElementById("searchCustomerButton").addEventListener("click", () => {
+        const q = document.getElementById("find_customer_text").value;
+        telemetry.attachedCustomerQuery = q;
+        document.getElementById("find_customer_text").style.display = "none";
+        document.getElementById("searchCustomerButton").style.display = "none";
+        document.getElementById("mock-cust-status").textContent = "Walk-In, " + q;
+        const badge = document.createElement("span");
+        badge.textContent = "Attached";
+        document.getElementById("mock-cust-bar").appendChild(badge);
+      });
+
+      document.getElementById("cardPaymentButton").addEventListener("click", () => {
+        telemetry.cardClicksAllowed++;
+      });
+      document.getElementById("mock-other-payments-btn").addEventListener("click", () => {
+        telemetry.paymentClicksAllowed++;
+      });
+      document.getElementById("discountButton").addEventListener("click", () => {
+        telemetry.discountBtnClicks++;
+      });
+
+      function refreshMockTotal() {
+        let sum = 0;
+        document.querySelectorAll("#mock-cart-body .popdisplay_subtotal").forEach((el) => {
+          const m = (el.textContent || "").match(/\$([0-9,]+\.[0-9]{2})/);
+          if (m) sum += parseFloat(m[1].replace(/,/g, "")) || 0;
+        });
+        document.getElementById("mock-total-amt").textContent = "$" + sum.toFixed(2);
+      }
+
+      window.refreshMockTotal = refreshMockTotal;
+
+      window.merchantos = {
+        register: {
+          addItemSearch: function () {
+            const code = (document.getElementById("add_search_item_text").value || "").trim();
+            const itemCfg = (window.BiciWarpSpeed && window.BiciWarpSpeed.DERIVED.itemBySystemId[code]) || null;
+            const itemId = itemCfg && itemCfg.itemId ? String(itemCfg.itemId) : "9999";
+            const desc = itemCfg ? itemCfg.lsDescription : code;
+            const unitPrice = itemCfg ? Number(itemCfg.unitPrice || 0) : 0;
+            const taxLabel = itemCfg && itemCfg.taxable ? "Yes" : "No";
+            const lineId = nextLineId++;
+            telemetry.searchCalls.push({ code, lineId });
+
+            setTimeout(() => {
+              const tbody = document.getElementById("mock-cart-body");
+              if (itemCfg && !itemCfg.promptPrice && unitPrice > 0) {
+                tbody.insertAdjacentHTML(
+                  "beforeend",
+                  `<tr id="line_${lineId}_3" class="popdisplay_line">
+                    <td><a data-automation="saleLineItemDescriptionLink" href="#">${desc}</a></td>
+                    <td class="popdisplay_price" id="row-price-${lineId}">$${unitPrice.toFixed(2)}</td>
+                    <td><input type="number" name="qty" value="1" /></td>
+                    <td>${taxLabel}</td>
+                    <td class="popdisplay_subtotal" id="row-sub-${lineId}">$${unitPrice.toFixed(2)}</td>
+                  </tr>`
+                );
+                refreshMockTotal();
+                return;
+              }
+
+              tbody.insertAdjacentHTML(
+                "beforeend",
+                `<tr id="line_${lineId}_3" class="popdisplay_line" style="display:none;">
+                  <td><a data-automation="saleLineItemDescriptionLink" href="#">${desc}</a></td>
+                  <td class="popdisplay_price" id="row-price-${lineId}">$0.00</td>
+                  <td>1</td>
+                  <td>${taxLabel}</td>
+                  <td class="popdisplay_subtotal" id="row-sub-${lineId}">$0.00</td>
+                </tr>
+                <tr id="line_${lineId}_edit" class="edit_row">
+                  <td colspan="5" id="line_${lineId}_edit_inner" class="line-edit">
+                    <label>Price <input type="text" name="edit_item_price" id="edit_item_price_${lineId}" value="0" /></label>
+                    <label>Tax Class <select name="edit_item_class"><option>Item</option><option>Labor</option></select></label>
+                    <label id="emp_label_${lineId}">Employee <select name="employee_id" id="edit_item_employee_${lineId}"><option value="1" selected>Shop Lead</option><option value="2">Mechanic</option></select></label>
+                    <button type="button" onclick="window.merchantos.register.submitInlineEditLine(this,'transaction_line',${lineId},${lineId},'${itemId}'); return false;">Save</button>
+                    <button type="button" onclick="window.merchantos.register.cancelInlineEditLine(${lineId}); return false;">Cancel</button>
+                  </td>
+                </tr>`
+              );
+            }, 35);
+          },
+          addMultipleUserItems: function (itemId, qty) {
+            const lineId = nextLineId++;
+            telemetry.addMultipleCalls.push({ itemId: String(itemId), qty: String(qty), lineId });
+            setTimeout(() => {
+              const tbody = document.getElementById("mock-cart-body");
+              const descByItemId = {
+                "7856": "Labor - Acoustic Bike (10 Min Min)",
+                "7870": "Safety Light Set - Community Distribution",
+                "7871": "Safety Helmet - Community Distribution",
+                "7873": "Fleet Maint - Education South County (10m)"
+              };
+              const unitByItemId = { "7856": 10 };
+              const desc = descByItemId[String(itemId)] || "Fleet Maint - Education South County (10m)";
+              const unit = unitByItemId[String(itemId)] || 0;
+              const sub = (unit * (parseInt(qty, 10) || 1)).toFixed(2);
+              tbody.insertAdjacentHTML(
+                "beforeend",
+                `<tr id="line_${lineId}_3" class="popdisplay_line">
+                  <td><a data-automation="saleLineItemDescriptionLink" href="#">${desc}</a></td>
+                  <td class="popdisplay_price" id="row-price-${lineId}">$${unit.toFixed(2)}</td>
+                  <td><input type="number" name="qty" value="${qty}" /></td>
+                  <td>No</td>
+                  <td class="popdisplay_subtotal" id="row-sub-${lineId}">$${sub}</td>
+                </tr>`
+              );
+              refreshMockTotal();
+            }, 35);
+          },
+          submitInlineEditLine: function (btn, type, id, lineId, itemId) {
+            const inp = document.getElementById(`edit_item_price_${lineId}`);
+            const savedVal = inp ? inp.value : null;
+            const entry = { lineId, itemId: String(itemId), savedVal };
+            telemetry.savedLines.push(entry);
+            setTimeout(() => {
+              const empSel = document.getElementById(`edit_item_employee_${lineId}`);
+              const empLbl = document.getElementById(`emp_label_${lineId}`);
+              entry.employeeValue = empSel ? empSel.value : null;
+              entry.employeeHidden = Boolean(
+                (empSel && window.getComputedStyle(empSel).display === "none") ||
+                  (empLbl && window.getComputedStyle(empLbl).display === "none")
+              );
+              const er = document.getElementById(`line_${lineId}_edit`);
+              if (er) er.remove();
+              const row = document.getElementById(`line_${lineId}_3`);
+              if (row) row.style.display = "";
+              const p = document.getElementById(`row-price-${lineId}`);
+              const s = document.getElementById(`row-sub-${lineId}`);
+              if (p && savedVal !== null) p.textContent = "$" + savedVal;
+              if (s && savedVal !== null) s.textContent = "$" + savedVal;
+              telemetry.rowPrices[lineId] = p ? p.textContent : null;
+              refreshMockTotal();
+            }, 25);
+          },
+          cancelInlineEditLine: function () {}
+        }
+      };
+    }
+  </script>
+
+  <script src="../config.js"></script>
+  <script src="../core.js"></script>
+  <script src="../lightspeed-adapter.js"></script>
+  <script src="../content.js"></script>
+
+  <script>
+    function finishTelemetry() {
+      const out = document.getElementById("test-result");
+      out.style.display = "block";
+      out.textContent = JSON.stringify(telemetry, null, 2);
+    }
+
+    if (testMode === "payment_ttl_expired" || testMode === "payment_nonzero_blocked" || testMode === "payment_zero_allowed") {
+      setTimeout(finishTelemetry, 120);
+    } else if (testMode === "e2e") {
+      const selectZipWrap = document.getElementById("bici-sidebar-select-zip-wrap");
+      const selectZipBtn = document.getElementById("bici-sidebar-select-zip-btn");
+      const cardBtn = document.getElementById("cardPaymentButton");
+      const otherPayBtn = document.getElementById("mock-other-payments-btn");
+
+      telemetry.sidebarZipCheck = {
+        btnText: selectZipBtn ? selectZipBtn.textContent : null,
+        isDirectlyAboveCard: Boolean(selectZipWrap && selectZipWrap.nextElementSibling === cardBtn),
+        disabledInitially: selectZipBtn ? selectZipBtn.disabled : null,
+        cardLockedInitially: cardBtn ? cardBtn.classList.contains("bici-payment-locked") : null,
+        otherPayLockedInitially: otherPayBtn ? otherPayBtn.classList.contains("bici-payment-locked") : null
+      };
+
+      // Locked clicks must be blocked AND toast must survive subsequent tile navigation!
+      cardBtn.click();
+      otherPayBtn.click();
+      telemetry.cardClicksBlocked = telemetry.cardClicksAllowed;
+      telemetry.otherPayBlocked = telemetry.paymentClicksAllowed;
+
+      const toastEl = document.getElementById("bici-qt-toast");
+      telemetry.toastVisibleAfterBlockedPay = toastEl ? window.getComputedStyle(toastEl).display !== "none" : false;
+
+      telemetry.homeTiles = Array.from(document.querySelectorAll(".bici-qt-tile")).map((el) => ({
+        menu: el.getAttribute("data-menu"),
+        title: el.textContent.trim()
+      }));
+
+      // Navigate into labor tile and verify the blocked-payment toast was NOT wiped by renderPanel!
+      document.querySelector('.bici-qt-tile[data-menu="labor"]').click();
+      telemetry.toastSurvivedRender = toastEl ? window.getComputedStyle(toastEl).display !== "none" : false;
+
+      // Custom Repair Labor ($35 preset)
+      document.querySelector('.bici-qt-item-btn[data-sku="210000008199"]').click();
+      document.querySelector('.bici-price-preset-btn[data-preset-price="35"]').click();
+
+      setTimeout(() => {
+        // Second Custom Repair Labor ($48.50 sanitized manual entry)
+        document.querySelector('.bici-qt-item-btn[data-sku="210000008199"]').click();
+        const inp = document.getElementById("bici-qt-custom-price-input");
+        inp.value = "$48.50abc.99";
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+        telemetry.sanitizedPriceVal = inp.value;
+        inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+
+        setTimeout(() => {
+          // Used Bikes ($175)
+          document.querySelector("#bici-qt-back-btn").click();
+          document.querySelector('.bici-qt-tile[data-menu="bikes"]').click();
+          telemetry.usedBikesSubmenuTitle = document.querySelector(".bici-qt-submenu-title").textContent.trim();
+          document.querySelector('.bici-qt-item-btn[data-sku="210000008169"]').click();
+          document.querySelector('.bici-price-preset-btn[data-preset-price="175"]').click();
+
+          setTimeout(() => {
+            // Fleet Parts & Safety Gear
+            document.querySelector("#bici-qt-back-btn").click();
+            document.querySelector('.bici-qt-tile[data-menu="bench"]').click();
+            document.querySelector('.bici-qt-item-btn[data-sku="210000008180"]').click();
+
+            setTimeout(() => {
+              document.querySelector("#bici-qt-back-btn").click();
+              document.querySelector('.bici-qt-tile[data-menu="safety"]').click();
+              document.querySelector('.bici-qt-item-btn[data-sku="210000008177"]').click();
+
+              setTimeout(() => {
+                document.getElementById("bici-sidebar-select-zip-btn").click();
+                telemetry.zipGateOpened = document.getElementById("bici-zip-gate-box") !== null;
+                document.querySelector('.bici-zip-gate-btn[data-zip="93101"]').click();
+
+                setTimeout(() => {
+                  telemetry.zipGateClosedAfterPick = document.getElementById("bici-zip-gate-box") === null;
+                  telemetry.selectZipDisabledAfterPick = document.getElementById("bici-sidebar-select-zip-btn").disabled;
+                  cardBtn.click();
+                  otherPayBtn.click();
+                  telemetry.editRowOpenCountAfterAll = document.querySelectorAll("tr.edit_row").length;
+                  finishTelemetry();
+                }, 120);
+              }, 120);
+            }, 120);
+          }, 220);
+        }, 220);
+      }, 220);
+    } else if (testMode === "zero_gate") {
+      document.querySelector('.bici-qt-tile[data-menu="bench"]').click();
+      document.querySelector('.bici-qt-item-btn[data-sku="210000008180"]').click();
+      setTimeout(() => {
+        const cardBtn = document.getElementById("cardPaymentButton");
+        const finishBtn = document.getElementById("bici-bench-finish-btn");
+        telemetry.benchOnlyCardLocked = cardBtn.classList.contains("bici-payment-locked");
+        telemetry.benchOnlyFinishDisabled = finishBtn.disabled;
+        finishBtn.click();
+        telemetry.benchOnlyPaymentAllowed = telemetry.paymentClicksAllowed;
+        sessionStorage.removeItem("bici_auto_finish_zero_sale");
+
+        document.getElementById("mock-cart-body").innerHTML = "";
+        window.refreshMockTotal();
+        document.querySelector("#bici-qt-back-btn").click();
+        document.querySelector('.bici-qt-tile[data-menu="safety"]').click();
+        document.querySelector('.bici-qt-item-btn[data-sku="210000008177"]').click();
+
+        setTimeout(() => {
+          const finishBtnSafety = document.getElementById("bici-bench-finish-btn");
+          telemetry.safetyFinishDisabledBeforeZip = finishBtnSafety.disabled;
+          document.getElementById("bici-sidebar-select-zip-btn").click();
+          document.querySelector('.bici-zip-gate-btn[data-zip="93103"]').click();
+
+          setTimeout(() => {
+            const finishBtnAfter = document.getElementById("bici-bench-finish-btn");
+            telemetry.safetyFinishDisabledAfterZip = finishBtnAfter.disabled;
+            finishBtnAfter.click();
+            const rawToken = sessionStorage.getItem("bici_auto_finish_zero_sale");
+            telemetry.safetyExpiringTokenValid = window.BiciWarpSpeed.Core.isExpiringTokenFresh(rawToken, Date.now());
+            finishTelemetry();
+          }, 120);
+        }, 120);
+      }, 120);
+    } else if (testMode === "native_cust") {
+      document.getElementById("bici-sidebar-select-zip-btn").click();
+      telemetry.zipGateOpened = document.getElementById("bici-zip-gate-box") !== null;
+      const custInput = document.getElementById("find_customer_text");
+      custInput.value = "Jane Doe";
+      document.getElementById("searchCustomerButton").click();
+      setTimeout(() => {
+        telemetry.zipGateAutoClosed = document.getElementById("bici-zip-gate-box") === null;
+        telemetry.selectZipDisabled = document.getElementById("bici-sidebar-select-zip-btn").disabled;
+        telemetry.cardLocked = document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked");
+        finishTelemetry();
+      }, 100);
+    } else if (testMode === "location_sm") {
+      document.getElementById("bici-sidebar-select-zip-btn").click();
+      const firstZipBtn = document.querySelector(".bici-zip-gate-btn");
+      telemetry.firstZipInSantaMaria = firstZipBtn ? firstZipBtn.getAttribute("data-zip") : null;
+      const sel = document.getElementById("inline-discount-select");
+      const opt13 = sel.querySelector('option[value="13"]');
+      const opt20 = sel.querySelector('option[value="20"]');
+      telemetry.sbDiscountHiddenInSM = Boolean(opt13 && opt13.hidden);
+      telemetry.smDiscountVisibleInSM = Boolean(opt20 && !opt20.hidden);
+      finishTelemetry();
+    } else if (testMode === "fleet_discount_loop") {
+      // Add Fleet item + $5.98 retail tube
+      document.querySelector('.bici-qt-tile[data-menu="bench"]').click();
+      document.querySelector('.bici-qt-item-btn[data-sku="210000008180"]').click();
+      setTimeout(() => {
+        document.querySelector("#bici-qt-back-btn").click();
+        document.querySelector('.bici-qt-tile[data-menu="newParts"]').click();
+        document.querySelector('.bici-qt-item-btn[data-sku="210000000183"]').click();
+        setTimeout(() => {
+          const banner = document.getElementById("bici-bench-mode-banner");
+          const zeroBtn = document.getElementById("bici-bench-zero-btn");
+          telemetry.amberBannerShown = !banner.classList.contains("is-zeroed") && window.getComputedStyle(zeroBtn).display !== "none";
+          telemetry.cardLockedWhileUnzeroed = document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked");
+          zeroBtn.click();
+          const rawTok = sessionStorage.getItem("bici_auto_apply_fleet_discount");
+          telemetry.fleetDiscountTokenSet = window.BiciWarpSpeed.Core.isExpiringTokenFresh(rawTok, Date.now());
+
+          // Simulate landing on Lightspeed discount page with #transaction_discount_select
+          let appliedClicked = false;
+          const mockDiscForm = document.createElement("form");
+          mockDiscForm.innerHTML = `
+            <select id="transaction_discount_select">
+              <option value="">None</option>
+              <option value="19">Shop / Fleet Use - 100%</option>
+            </select>
+            <button type="submit" id="mock-apply-disc-btn">Apply</button>
+          `;
+          mockDiscForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            appliedClicked = true;
+          });
+          document.body.appendChild(mockDiscForm);
+
+          setTimeout(() => {
+            const discSel = document.getElementById("transaction_discount_select");
+            telemetry.autoSelectedDiscountId = discSel.value;
+            telemetry.autoClickedApply = appliedClicked;
+            mockDiscForm.remove();
+
+            // Zero out cart subtotal as Lightspeed does after 100% discount and trigger host mutation
+            document.querySelectorAll("#mock-cart-body .popdisplay_subtotal").forEach((el) => {
+              el.textContent = "$0.00";
+            });
+            window.refreshMockTotal();
+
+            setTimeout(() => {
+              telemetry.greenBannerAfterDiscount = banner.classList.contains("is-zeroed");
+              telemetry.cardUnlockedWithoutZipAfterDiscount = !document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked");
+              finishTelemetry();
+            }, 80);
+          }, 80);
+        }, 120);
+      }, 120);
+    } else if (testMode === "mixed_cart_and_collapse") {
+      // 1. Verify custom non-legacy button ("Shop Gift Cert") stays visible while Stand Time / Misc / Labor are hidden!
+      telemetry.standTimeHiddenExpanded = document.getElementById("standTimeBtn").style.display === "none";
+      telemetry.customGiftBtnVisibleExpanded = window.getComputedStyle(document.getElementById("giftCardCustomBtn")).display !== "none";
+
+      // 2. Add Free Helmet ($0) + U-Lock ($25) -> $0 banner MUST hide so paid sale proceeds normally
+      document.querySelector('.bici-qt-tile[data-menu="safety"]').click();
+      document.querySelector('.bici-qt-item-btn[data-sku="210000008178"]').click();
+      setTimeout(() => {
+        document.querySelector("#bici-qt-back-btn").click();
+        document.querySelector('.bici-qt-tile[data-menu="newParts"]').click();
+        document.querySelector('.bici-qt-item-btn[data-sku="210000000108"]').click();
+        setTimeout(() => {
+          const banner = document.getElementById("bici-bench-mode-banner");
+          telemetry.mixedCartBannerHidden = window.getComputedStyle(banner).display === "none";
+          telemetry.mixedCartPaymentStillLockedWithoutZip = document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked");
+
+          // 3. Collapse Warp-Speed panel -> restores legacy buttons, hides Select ZIP, unlocks native payment
+          document.getElementById("bici-qt-toggle-collapse").click();
+          telemetry.standTimeRestoredCollapsed = document.getElementById("standTimeBtn").style.display === "";
+          telemetry.miscRestoredCollapsed = document.getElementById("miscButton").style.display === "";
+          telemetry.selectZipHiddenCollapsed = document.getElementById("bici-sidebar-select-zip-wrap").style.display === "none";
+          telemetry.cardUnlockedCollapsed = !document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked");
+          finishTelemetry();
+        }, 120);
+      }, 120);
+    } else if (testMode === "shared_wrapper_and_escape") {
+      // 1. Test invalid price & invalid ZIP error recovery + Escape navigation
+      document.querySelector('.bici-qt-tile[data-menu="labor"]').click();
+      document.querySelector('.bici-qt-item-btn[data-sku="210000008199"]').click();
+      document.getElementById("bici-qt-price-submit-btn").click();
+      telemetry.zeroPriceShowsError = document.getElementById("bici-qt-price-error").style.display === "block";
+
+      // Escape from Price Prompt -> Labor Submenu
+      document.getElementById("bici-qt-custom-price-input").dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+      );
+      telemetry.escapedPromptToSubmenu =
+        document.getElementById("bici-qt-custom-price-input") === null &&
+        Boolean(document.querySelector(".bici-qt-submenu-title"));
+
+      // Document Escape from Labor Submenu -> Home Grid
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      telemetry.escapedSubmenuToHome = document.querySelector(".bici-qt-grid-home") !== null;
+
+      // 2. Test shared wrapper holding both Price and Employee in an edit_row -> Employee hides, Price stays visible!
+      const tbody = document.getElementById("mock-cart-body");
+      tbody.insertAdjacentHTML(
+        "beforeend",
+        `<tr id="line_99_3" class="popdisplay_line">
+          <td><a id="shared-desc-link" data-automation="saleLineItemDescriptionLink" href="#">Scanned Retail Tire</a></td>
+          <td>$40.00</td><td>1</td><td>Yes</td><td class="popdisplay_subtotal">$40.00</td>
+        </tr>
+        <tr id="line_99_edit" class="edit_row">
+          <td colspan="5" class="line-edit">
+            <div class="field" id="shared-field-box">
+              <label id="shared-price-lbl">Price</label>
+              <input type="text" name="edit_item_price" id="edit_item_price_99" value="40.00" />
+              <label id="shared-emp-lbl">Employee</label>
+              <select name="employee_id" id="shared-emp-sel"><option value="7">Staff</option></select>
+            </div>
+            <button type="button" id="shared-save-btn" onclick="window.merchantos.register.submitInlineEditLine(this,'transaction_line',99,99,'5555'); return false;">Save</button>
+          </td>
+        </tr>`
+      );
+
+      setTimeout(() => {
+        telemetry.sharedBoxStayedVisible = window.getComputedStyle(document.getElementById("shared-field-box")).display !== "none";
+        telemetry.sharedPriceStayedVisible = window.getComputedStyle(document.getElementById("edit_item_price_99")).display !== "none";
+        telemetry.sharedEmpHidden = window.getComputedStyle(document.getElementById("shared-emp-sel")).display === "none";
+
+        // Click description link -> triggers Save & collapses edit_row
+        document.getElementById("shared-desc-link").click();
+        setTimeout(() => {
+          telemetry.descLinkCollapsedRow = document.getElementById("line_99_edit") === null;
+          finishTelemetry();
+        }, 80);
+      }, 80);
+    }
+  </script>
+</body>
+</html>
