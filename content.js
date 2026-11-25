@@ -39,7 +39,8 @@
   let activePromptItem = null;
   let activeZipGatePrompt = false;
   let pendingCustomPrice = null;
-  let isCollapsed = false;
+  let pendingPriceTimerIds = [];
+  let isCollapsed = Adapter.readCollapsedState();
   let durationMultipliers = {
     labor: CONFIG.durationBars.labor.defaultMultiplier,
     diy: CONFIG.durationBars.diy.defaultMultiplier
@@ -49,6 +50,11 @@
   let pendingFlipOpen = null;
   let pendingFlipClose = null;
   let toastTimerId = null;
+
+  function setCollapsedState(nextCollapsed) {
+    isCollapsed = Boolean(nextCollapsed);
+    Adapter.writeCollapsedState(isCollapsed);
+  }
 
   function resetDurationMultipliers() {
     durationMultipliers = {
@@ -80,14 +86,14 @@
   function tryApplyPendingPrice() {
     if (!pendingCustomPrice) return false;
     if (Date.now() > pendingCustomPrice.expiresAt) {
-      pendingCustomPrice = null;
+      clearPendingCustomPrice();
       return false;
     }
     const applied = Adapter.safeRun("applyPendingCustomPrice", () =>
       Adapter.applyPendingCustomPriceToEditRow(pendingCustomPrice)
     );
     if (applied) {
-      pendingCustomPrice = null;
+      clearPendingCustomPrice();
       setTimeout(
         () => Adapter.safeRun("postSaveSanitize", () => Adapter.sanitizeCartAndLineEditors(clearPendingCustomPrice)),
         CONFIG.limitsAndTiming.postSaveSanitizeDelayMs
@@ -99,6 +105,10 @@
 
   function clearPendingCustomPrice() {
     pendingCustomPrice = null;
+    if (pendingPriceTimerIds.length > 0) {
+      pendingPriceTimerIds.forEach((id) => clearTimeout(id));
+      pendingPriceTimerIds = [];
+    }
   }
 
   function applyPendingFlipTransition(container) {
@@ -434,7 +444,7 @@
     if (!panel) return false;
     activePromptItem = null;
     activeZipGatePrompt = true;
-    isCollapsed = false;
+    setCollapsedState(false);
     pendingFlipOpen = null;
     pendingFlipClose = null;
     renderPanel(panel);
@@ -486,6 +496,7 @@
     }
 
     const chosen = activePromptItem;
+    clearPendingCustomPrice();
     pendingCustomPrice = {
       systemId: chosen.systemId,
       priceStr: parsed.formatted,
@@ -494,14 +505,14 @@
     closeActivePromptToSubmenu(container);
     const added = Adapter.addSkuToRegister(chosen.systemId, 1, true);
     if (!added) {
-      pendingCustomPrice = null;
+      clearPendingCustomPrice();
       showHeaderToast("Could not locate Lightspeed Item input box on this screen.");
       return false;
     }
 
-    CONFIG.limitsAndTiming.customPriceRetryDelaysMs.forEach((ms) => {
-      setTimeout(tryApplyPendingPrice, ms);
-    });
+    pendingPriceTimerIds = CONFIG.limitsAndTiming.customPriceRetryDelaysMs.map((ms) =>
+      setTimeout(tryApplyPendingPrice, ms)
+    );
     return true;
   }
 
@@ -699,14 +710,14 @@
         e.stopPropagation();
         activePromptItem = null;
         activeZipGatePrompt = false;
-        isCollapsed = !isCollapsed;
+        setCollapsedState(!isCollapsed);
         renderPanel(container);
         return;
       }
       if (isCollapsed && target.closest(".bici-qt-header")) {
         activePromptItem = null;
         activeZipGatePrompt = false;
-        isCollapsed = false;
+        setCollapsedState(false);
         renderPanel(container);
         return;
       }
@@ -796,7 +807,7 @@
         }
         const isTimed = itemBtn.getAttribute("data-timed") === "1";
         const qty = isTimed ? durationMultipliers[activeMenu] || 1 : 1;
-        pendingCustomPrice = null;
+        clearPendingCustomPrice();
         const added = Adapter.addSkuToRegister(systemId, qty, false);
         if (!added) {
           showHeaderToast("Could not locate Lightspeed Item input box on this screen.");
@@ -902,13 +913,25 @@
       }
     });
 
-    // Document-level Escape steps cleanly back from ZIP Pane -> Submenu/Home, Prompt -> Submenu, or Submenu -> Home
+    // Document-level Escape steps cleanly back from ZIP Pane -> Submenu/Home, Prompt -> Submenu, or Submenu -> Home,
+    // without stealing Escape when focus is inside a native Lightspeed input/select outside Warp-Speed.
     if (!window.__biciEscapeListenerInstalled) {
       window.__biciEscapeListenerInstalled = true;
       document.addEventListener("keydown", (e) => {
-        if (e.key !== "Escape" || isCollapsed) return;
+        if (e.key !== "Escape" || e.defaultPrevented || isCollapsed) return;
         const panel = document.getElementById(Adapter.PANEL_ROOT_ID);
         if (!panel) return;
+        const activeEl = document.activeElement;
+        if (
+          activeEl &&
+          !panel.contains(activeEl) &&
+          (activeEl.tagName === "INPUT" ||
+            activeEl.tagName === "SELECT" ||
+            activeEl.tagName === "TEXTAREA" ||
+            activeEl.isContentEditable)
+        ) {
+          return;
+        }
         if (activeZipGatePrompt) {
           e.preventDefault();
           activeZipGatePrompt = false;

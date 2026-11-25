@@ -9,6 +9,8 @@ Verifies without requiring Node/npm:
   4. Absence of machine-specific paths (`/Users/`) or hardcoded staff names in runtime code.
 """
 
+from __future__ import annotations
+
 import json
 import os
 import re

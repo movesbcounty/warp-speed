@@ -43,10 +43,11 @@
       flipSiblingFadeMs: 120
     },
 
-    // Short-lived sessionStorage keys (always stored with an expiration timestamp via Core.createExpiringToken)
+    // Short-lived sessionStorage keys (automations use expiring tokens; panelCollapsed persists per tab)
     storageKeys: {
       autoApplyFleetDiscount: "bici_auto_apply_fleet_discount",
-      autoFinishZeroSale: "bici_auto_finish_zero_sale"
+      autoFinishZeroSale: "bici_auto_finish_zero_sale",
+      panelCollapsed: "bici_panel_collapsed"
     },
 
     // Location-specific register rules & Lightspeed Discount IDs

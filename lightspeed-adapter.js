@@ -100,6 +100,7 @@
   /**
    * Hides the Santa Maria exact-tax discount (ID 20) in South County shops and hides the
    * Santa Barbara exact-tax discount (ID 13) in Santa Maria across discount `<select>` menus.
+   * Sets `disabled` alongside `hidden` so Windows Chrome arrow-key navigation skips hidden options.
    */
   function filterLocationSpecificTaxDiscounts() {
     const isNorth = isNorthCountyActiveShop();
@@ -112,9 +113,11 @@
         const txt = (opt.textContent || "").toLowerCase();
         if (txt.includes(sbRule.matchText) || opt.value === sbRule.id) {
           opt.hidden = isNorth;
+          opt.disabled = isNorth;
           opt.style.display = isNorth ? "none" : "";
         } else if (txt.includes(smRule.matchText) || opt.value === smRule.id) {
           opt.hidden = !isNorth;
+          opt.disabled = !isNorth;
           opt.style.display = !isNorth ? "none" : "";
         }
       });
@@ -467,10 +470,9 @@
           const nextRow = rows[i + 1];
           const nextText = (nextRow.textContent || "").toLowerCase();
           const nextIsAnotherItem =
-            nextText.includes("labor -") ||
-            nextText.includes("diy stand") ||
-            nextText.includes("used bike") ||
-            nextText.includes("used part") ||
+            nextRow.classList.contains("popdisplay_line") ||
+            nextRow.getAttribute("data-automation") === "saleLineItem" ||
+            DERIVED.hideTaxDescriptions.some((desc) => nextText.includes(desc)) ||
             DERIVED.newPartsDescriptions.some((desc) => nextText.includes(desc)) ||
             DERIVED.zeroDollarDescriptions.some((desc) => nextText.includes(desc));
           if (
@@ -486,9 +488,11 @@
 
         const hideAllPricingAndTax = isSafetyGear || isBenchFleet;
         const hideTaxOnly = isTile1To5HideTax && !hideAllPricingAndTax;
-        const modeSig = `${hideAllPricingAndTax ? "all" : hideTaxOnly ? "tax" : "emp"}`;
+        const baseMode = hideAllPricingAndTax ? "all" : hideTaxOnly ? "tax" : "emp";
 
         candidateContainers.forEach((container) => {
+          const controlCount = container.querySelectorAll("input, select").length;
+          const modeSig = `${baseMode}:${controlCount}`;
           if (container.dataset.biciSanitizedMode !== modeSig) {
             container.dataset.biciSanitizedMode = modeSig;
 
@@ -700,13 +704,15 @@
 
     let currentTotal = 0;
     let foundTotalsPanel = false;
-    document.querySelectorAll("complementary, .totals, #totals, table").forEach((tc) => {
+    const totalsContainers = document.querySelectorAll(
+      '.totals, #totals, aside, [role="complementary"], table'
+    );
+    totalsContainers.forEach((tc) => {
       if (tc.closest(`#${PANEL_ROOT_ID}`)) return;
-      const txt = tc.textContent || "";
-      const m = txt.match(/Total\s+\$([0-9,]+\.[0-9]{2})/i);
-      if (m) {
+      const parsed = Core.extractTotalDollarsFromText(tc.textContent || "");
+      if (parsed.found) {
         foundTotalsPanel = true;
-        currentTotal = parseFloat(m[1].replace(/,/g, "")) || 0;
+        currentTotal = parsed.total;
       }
     });
 
@@ -793,21 +799,34 @@
 
   /**
    * Safety check on Lightspeed's Payment page before auto-clicking `Finish Sale`:
-   * verifies that no positive dollar `Total` / `Balance` / `Amount Due` is visible on screen.
+   * verifies that no positive dollar `Total` / `Balance` / `Amount Due` is visible on screen
+   * (using `\b` word boundaries so `Subtotal $5.98` on a 100%-discounted Fleet checkout is ignored).
    */
   function isPaymentScreenZeroBalance() {
-    const visibleText = getVisiblePageText();
-    const amountMatches = visibleText.match(/(?:Total|Balance|Amount Due)\s*:?\s*\$([0-9,]+\.[0-9]{2})/gi) || [];
-    for (const matchStr of amountMatches) {
-      const numMatch = matchStr.match(/\$([0-9,]+\.[0-9]{2})/);
-      if (numMatch) {
-        const val = parseFloat(numMatch[1].replace(/,/g, "")) || 0;
-        if (val > CONFIG.limitsAndTiming.zeroDollarEpsilon) {
-          return false;
-        }
-      }
+    return !Core.hasPositivePaymentBalance(
+      getVisiblePageText(),
+      CONFIG.limitsAndTiming.zeroDollarEpsilon
+    );
+  }
+
+  function readCollapsedState() {
+    try {
+      return sessionStorage.getItem(CONFIG.storageKeys.panelCollapsed) === "1";
+    } catch (_err) {
+      return false;
     }
-    return true;
+  }
+
+  function writeCollapsedState(collapsed) {
+    try {
+      if (collapsed) {
+        sessionStorage.setItem(CONFIG.storageKeys.panelCollapsed, "1");
+      } else {
+        sessionStorage.removeItem(CONFIG.storageKeys.panelCollapsed);
+      }
+    } catch (_err) {
+      // Ignore storage access errors in restricted contexts
+    }
   }
 
   /**
@@ -902,6 +921,8 @@
     findRegisterPaymentElements,
     handleCrossPageAutomations,
     navigateToFleetDiscountScreen,
-    navigateToCompleteZeroDollarSale
+    navigateToCompleteZeroDollarSale,
+    readCollapsedState,
+    writeCollapsedState
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

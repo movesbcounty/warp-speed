@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""
+Cross-Platform Validation, Unit Test, and Headless Chrome Runner (`tests/run_tests.py`)
+
+Runs identically on Windows (`py -3 tests\\run_tests.py`), macOS (`./tests/run_tests.sh`), and Linux:
+  1. Static repository & cross-file validation (`validate_repo.py`).
+  2. CLI unit tests (`unit_tests.js`) + 4-module load verification via Node.js (`node`) or macOS JavaScriptCore (`jsc`).
+  3. 10 headless Chrome DOM integration scenarios (`register_harness.html`).
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+TESTS_DIR = Path(__file__).resolve().parent
+REPO_ROOT = TESTS_DIR.parent
+
+
+def fail(msg: str) -> None:
+    print(f"[FAIL] {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def find_js_engine() -> tuple[str, str] | None:
+    node_bin = shutil.which("node")
+    if node_bin:
+        return ("node", node_bin)
+    mac_jsc = Path("/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc")
+    if mac_jsc.is_file() and os.access(mac_jsc, os.X_OK):
+        return ("jsc", str(mac_jsc))
+    jsc_bin = shutil.which("jsc")
+    if jsc_bin:
+        return ("jsc", jsc_bin)
+    return None
+
+
+def find_chrome_binary() -> str | None:
+    env_override = os.environ.get("CHROME_BIN")
+    if env_override and Path(env_override).exists():
+        return env_override
+
+    for cmd in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome"):
+        found = shutil.which(cmd)
+        if found:
+            return found
+
+    candidates = [
+        Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+        Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Google/Chrome/Application/chrome.exe",
+        Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")) / "Google/Chrome/Application/chrome.exe",
+        Path(os.environ.get("LOCALAPPDATA", "")) / "Google/Chrome/Application/chrome.exe",
+    ]
+    for candidate in candidates:
+        if str(candidate) and candidate.is_file():
+            return str(candidate)
+    return None
+
+
+def run_unit_and_syntax_checks() -> None:
+    engine = find_js_engine()
+    if not engine:
+        print("[SKIP] Neither node nor jsc found on PATH; skipping CLI JS unit runner.")
+        return
+
+    kind, binary = engine
+    print(f"\n=== 2. JavaScript Syntax & Pure Unit Tests ({kind}) ===")
+
+    stub = (
+        "globalThis.window = globalThis; "
+        "globalThis.document = { getElementById: () => ({}), querySelectorAll: () => [], addEventListener: () => {} }; "
+        "globalThis.MutationObserver = function() { this.observe = function(){}; }; "
+    )
+
+    if kind == "jsc":
+        res_unit = subprocess.run(
+            [binary, str(REPO_ROOT / "config.js"), str(REPO_ROOT / "core.js"), str(TESTS_DIR / "unit_tests.js")],
+            capture_output=True,
+            text=True,
+        )
+        if res_unit.returncode != 0:
+            fail(f"unit_tests.js failed:\n{res_unit.stdout}{res_unit.stderr}")
+        print(res_unit.stdout.strip())
+
+        res_load = subprocess.run(
+            [
+                binary,
+                "-e",
+                stub,
+                str(REPO_ROOT / "config.js"),
+                str(REPO_ROOT / "core.js"),
+                str(REPO_ROOT / "lightspeed-adapter.js"),
+                str(REPO_ROOT / "content.js"),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if res_load.returncode != 0:
+            fail(f"JS module load check failed:\n{res_load.stdout}{res_load.stderr}")
+    else:
+        node_unit_script = (
+            f"require({json.dumps(str(REPO_ROOT / 'config.js'))});"
+            f"require({json.dumps(str(REPO_ROOT / 'core.js'))});"
+            f"require({json.dumps(str(TESTS_DIR / 'unit_tests.js'))});"
+        )
+        res_unit = subprocess.run([binary, "-e", node_unit_script], capture_output=True, text=True)
+        if res_unit.returncode != 0:
+            fail(f"unit_tests.js failed:\n{res_unit.stdout}{res_unit.stderr}")
+        print(res_unit.stdout.strip())
+
+        node_load_script = (
+            stub
+            + f"require({json.dumps(str(REPO_ROOT / 'config.js'))});"
+            + f"require({json.dumps(str(REPO_ROOT / 'core.js'))});"
+            + f"require({json.dumps(str(REPO_ROOT / 'lightspeed-adapter.js'))});"
+            + f"require({json.dumps(str(REPO_ROOT / 'content.js'))});"
+        )
+        res_load = subprocess.run([binary, "-e", node_load_script], capture_output=True, text=True)
+        if res_load.returncode != 0:
+            fail(f"JS module load check failed:\n{res_load.stdout}{res_load.stderr}")
+
+    print("[OK] All 4 extension JS modules parsed and initialized cleanly.")
+
+
+def verify_scenario_telemetry(mode: str, data: dict) -> None:
+    def check(cond: bool, msg: str) -> None:
+        if not cond:
+            fail(f"({mode}) {msg} | telemetry={json.dumps(data)}")
+
+    if mode == "e2e":
+        check(data["sidebarZipCheck"]["btnText"] == "Select ZIP", "Select ZIP label")
+        check(data["sidebarZipCheck"]["isDirectlyAboveCard"] is True, "Select ZIP above Card")
+        check(data["sidebarZipCheck"]["cardLockedInitially"] is True, "Card locked initially")
+        check(data["cardClicksBlocked"] == 0 and data["otherPayBlocked"] == 0, "Locked payment clicks blocked")
+        check(data["toastVisibleAfterBlockedPay"] is True, "Toast displayed on blocked payment")
+        check(data["toastSurvivedRender"] is True, "Toast survived tile navigation renderPanel()")
+        check(data["usedBikesSubmenuTitle"] == "Used Bikes", "Used Bikes title unified")
+        check(data["sanitizedPriceVal"] == "48.50", "Price input sanitized")
+        check(len(data["savedLines"]) == 3, "3 custom-price lines saved")
+        check(
+            all(x["employeeHidden"] and x["employeeValue"] == "1" for x in data["savedLines"]),
+            "Employee hidden & value preserved",
+        )
+        check(data["rowPrices"] == {"77701": "$35.00", "77702": "$48.50", "77703": "$175.00"}, "Exact custom prices saved")
+        check(
+            data["zipGateOpened"] and data["zipGateClosedAfterPick"] and data["selectZipDisabledAfterPick"],
+            "Select ZIP lifecycle",
+        )
+        check(data["cardClicksAllowed"] == 1 and data["paymentClicksAllowed"] == 1, "Payments unlocked after ZIP")
+        check(data["editRowOpenCountAfterAll"] == 0, "Zero edit rows left open")
+    elif mode == "zero_gate":
+        check(
+            data["benchOnlyCardLocked"] is False and data["benchOnlyFinishDisabled"] is False,
+            "Fleet $0 unlocked without ZIP",
+        )
+        check(data["benchOnlyPaymentAllowed"] == 1, "Fleet $0 checkout allowed")
+        check(data["safetyFinishDisabledBeforeZip"] is True, "Safety $0 locked before ZIP")
+        check(data["safetyFinishDisabledAfterZip"] is False, "Safety $0 unlocked after ZIP")
+        check(data["safetyExpiringTokenValid"] is True, "Expiring JSON token written for $0 finish")
+    elif mode == "native_cust":
+        check(data["zipGateOpened"] and data["zipGateAutoClosed"], "Native customer attach auto-closed ZIP pane")
+        check(data["selectZipDisabled"] is True and data["cardLocked"] is False, "Select ZIP disabled & Card unlocked")
+    elif mode == "location_sm":
+        check(data["firstZipInSantaMaria"] == "93454", "Santa Maria sorts 93454 first")
+        check(
+            data["sbDiscountHiddenInSM"] is True and data["smDiscountVisibleInSM"] is True,
+            "Location-specific tax discounts hidden + disabled for Windows keyboard nav",
+        )
+    elif mode == "fleet_discount_loop":
+        check(
+            data["amberBannerShown"] is True and data["cardLockedWhileUnzeroed"] is True,
+            "Amber banner & lock when Fleet + $5.98 part",
+        )
+        check(data["fleetDiscountTokenSet"] is True, "Expiring fleet discount token set")
+        check(data["autoSelectedDiscountId"] == "19" and data["autoClickedApply"] is True, "Auto-applied Discount ID 19")
+        check(data["subtotalStayedNonZero"] is True, "Subtotal remained $5.98 while Total dropped to $0.00")
+        check(
+            data["greenBannerAfterDiscount"] is True and data["cardUnlockedWithoutZipAfterDiscount"] is True,
+            "Green banner & unlocked after $0 Total despite $5.98 Subtotal",
+        )
+    elif mode == "mixed_cart_and_collapse":
+        check(
+            data["standTimeHiddenExpanded"] is True and data["customGiftBtnVisibleExpanded"] is True,
+            "Only Stand Time hidden, custom Gift Cert preserved",
+        )
+        check(
+            data["mixedCartBannerHidden"] is True and data["mixedCartPaymentStillLockedWithoutZip"] is True,
+            "Mixed Safety + Paid hides $0 banner",
+        )
+        check(data["collapsedPersistedToSession"] is True, "Collapsed mode persisted to sessionStorage")
+        check(
+            data["standTimeRestoredCollapsed"]
+            and data["miscRestoredCollapsed"]
+            and data["selectZipHiddenCollapsed"]
+            and data["cardUnlockedCollapsed"],
+            "Collapsed escape-hatch restores native controls",
+        )
+    elif mode == "shared_wrapper_and_escape":
+        check(data["zeroPriceShowsError"] is True, "$0 price shows inline error")
+        check(data["escapedPromptToSubmenu"] is True, "Escape navigates Prompt -> Submenu")
+        check(
+            data["nativeInputEscapePreservedSubmenu"] is True,
+            "Escape inside native Lightspeed input does NOT close open Submenu",
+        )
+        check(data["escapedSubmenuToHome"] is True, "Escape navigates Submenu -> Home")
+        check(
+            data["sharedBoxStayedVisible"] and data["sharedPriceStayedVisible"] and data["sharedEmpHidden"],
+            "Shared wrapper kept Price visible while hiding Employee",
+        )
+        check(data["descLinkCollapsedRow"] is True, "Clicking description link collapsed row")
+    elif mode == "payment_ttl_expired":
+        check(data["finishSaleClicks"] == 0, "Expired sessionStorage token MUST NOT auto-click Finish Sale")
+    elif mode == "payment_nonzero_blocked":
+        check(data["finishSaleClicks"] == 0, "Non-zero $200 payment screen MUST NOT auto-click Finish Sale")
+    elif mode == "payment_zero_allowed":
+        check(
+            data["finishSaleClicks"] == 1,
+            "Fresh token on $0.00 Total (with $5.98 Subtotal) clicks Finish Sale once",
+        )
+
+
+def run_chrome_scenarios() -> None:
+    chrome_bin = find_chrome_binary()
+    if not chrome_bin:
+        print("[SKIP] Chrome/Chromium binary not found; skipping headless DOM integration scenarios.")
+        return
+
+    print("\n=== 3. Headless Chrome Runtime DOM Integration Suite (10 Scenarios) ===")
+    harness_uri = (TESTS_DIR / "register_harness.html").as_uri()
+    scenarios = [
+        "e2e",
+        "zero_gate",
+        "native_cust",
+        "location_sm",
+        "fleet_discount_loop",
+        "mixed_cart_and_collapse",
+        "shared_wrapper_and_escape",
+        "payment_ttl_expired",
+        "payment_nonzero_blocked",
+        "payment_zero_allowed",
+    ]
+
+    with tempfile.TemporaryDirectory(prefix="bici_chrome_test_") as tmp_profile:
+        for mode in scenarios:
+            url = f"{harness_uri}?test={mode}"
+            res = subprocess.run(
+                [
+                    chrome_bin,
+                    "--headless",
+                    "--disable-gpu",
+                    f"--user-data-dir={tmp_profile}",
+                    "--virtual-time-budget=3500",
+                    "--dump-dom",
+                    url,
+                ],
+                capture_output=True,
+                text=True,
+            )
+            m = re.search(r'<pre id="test-result"[^>]*>(.*?)</pre>', res.stdout, re.DOTALL)
+            if not m or not m.group(1).strip():
+                fail(f"No #test-result JSON emitted for mode={mode}")
+            data = json.loads(html.unescape(m.group(1)))
+            verify_scenario_telemetry(mode, data)
+            print(f"[OK] Scenario {mode} passed.")
+
+    print("[PASS] All 10 headless Chrome runtime integration scenarios passed.")
+
+
+def main() -> None:
+    print("=== 1. Static Repository & Cross-File Validation ===")
+    res_val = subprocess.run([sys.executable, str(TESTS_DIR / "validate_repo.py")], text=True)
+    if res_val.returncode != 0:
+        sys.exit(res_val.returncode)
+
+    run_unit_and_syntax_checks()
+    run_chrome_scenarios()
+
+
+if __name__ == "__main__":
+    main()

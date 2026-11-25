@@ -147,12 +147,38 @@
     "South County orders Santa Barbara 93101 first"
   );
 
-  // 5. Expiring Session Token Safety
+  // 5. Expiring Session Token & Subtotal/Total Boundary Safety
   const tok = Core.createExpiringToken(1000, 8000);
   assertEqual(Core.isExpiringTokenFresh(tok, 8999), true, "Token fresh within 8s TTL");
   assertEqual(Core.isExpiringTokenFresh(tok, 9001), false, "Token rejected once 8s TTL expires");
   assertEqual(Core.isExpiringTokenFresh("1", 1000), false, "Legacy bare '1' flag rejected");
   assertEqual(Core.isExpiringTokenFresh(null, 1000), false, "Null token rejected");
+
+  assertEqual(
+    Core.extractTotalDollarsFromText("Subtotal $5.98\nDiscounts -$5.98\nTotal $0.00"),
+    { found: true, total: 0 },
+    "extractTotalDollarsFromText ignores Subtotal $5.98 and reads final Total $0.00"
+  );
+  assertEqual(
+    Core.extractTotalDollarsFromText("Subtotal $100.00\nTax $9.25\nTotal: $1,009.25"),
+    { found: true, total: 1009.25 },
+    "extractTotalDollarsFromText parses comma-formatted Total"
+  );
+  assertEqual(
+    Core.extractTotalDollarsFromText("Subtotal $25.00"),
+    { found: false, total: 0 },
+    "extractTotalDollarsFromText does not match Subtotal alone"
+  );
+  assertEqual(
+    Core.hasPositivePaymentBalance("Subtotal: $5.98\nDiscounts: -$5.98\nTotal: $0.00\nBalance: $0.00", 0.001),
+    false,
+    "hasPositivePaymentBalance returns false on 100%-discounted Fleet checkout ($0.00 Total despite $5.98 Subtotal)"
+  );
+  assertEqual(
+    Core.hasPositivePaymentBalance("Subtotal: $200.00\nTotal: $200.00\nBalance: $200.00", 0.001),
+    true,
+    "hasPositivePaymentBalance returns true on paid $200.00 screen"
+  );
 
   // 6. Payment Lock & Banner Truth Table (10 states)
   assertEqual(
@@ -276,7 +302,10 @@
     "Collapsed mode completely unlocks native Lightspeed controls"
   );
 
+  const passMsg = `[PASS] unit_tests.js passed all ${assertions} assertions.`;
   if (typeof print === "function") {
-    print(`[PASS] unit_tests.js passed all ${assertions} assertions.`);
+    print(passMsg);
+  } else if (typeof console !== "undefined" && typeof console.log === "function") {
+    console.log(passMsg);
   }
 })(typeof globalThis !== "undefined" ? globalThis : this);

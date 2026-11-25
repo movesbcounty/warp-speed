@@ -37,13 +37,21 @@
 
 ---
 
-## 2. Installation & Updating
+## 2. Installation & Updating (Windows Shop PCs & macOS)
 
-1. Clone or download this repository onto each POS register computer.
-2. Open Google Chrome and navigate to `chrome://extensions`.
-3. Enable **Developer mode** (top-right toggle).
-4. Click **Load unpacked** and select this folder (`bici-quick-tile-extension/`).
-5. **After pulling Git updates:** Click the **Reload** icon on the extension card in `chrome://extensions`, then refresh any open `register.php` tab.
+### Installing on a Windows Counter PC (Santa Barbara & Santa Maria)
+1. Create a permanent local folder outside `Downloads`—for example, `C:\MOVE\bici-quick-tile-extension`.
+   - **If installing from a GitHub `.zip` download:** Right-click the `.zip` file and click **Extract All...** into `C:\MOVE\bici-quick-tile-extension` first. *(Never point Chrome at `Downloads` or inside Windows Explorer's unextracted `.zip` preview, or the extension will break if `Downloads` is cleaned out.)*
+   - **If installing with Git for Windows:** Run `git clone <repo-url> C:\MOVE\bici-quick-tile-extension`.
+2. Open Google Chrome on the counter PC and navigate to `chrome://extensions`.
+3. Enable **Developer mode** (toggle in the top-right corner).
+4. Click **Load unpacked** and select `C:\MOVE\bici-quick-tile-extension` (the folder directly containing `manifest.json`).
+5. **Updating later:** Pull or copy updated files into `C:\MOVE\bici-quick-tile-extension`, click the **Reload** icon (`⟳`) on the MOVE Warp-Speed card in `chrome://extensions`, and press `F5` on the open Lightspeed `register.php` tab.
+
+### Installing on macOS / Linux
+1. Clone or unzip this repository into a permanent folder.
+2. Open Google Chrome → `chrome://extensions` → enable **Developer mode** → click **Load unpacked** and select this folder (`bici-quick-tile-extension/`).
+3. After pulling updates, click **Reload** in `chrome://extensions` and refresh any open `register.php` tab.
 
 ---
 
@@ -91,10 +99,14 @@ Lightspeed `register.php` exposes two distinct item-add mechanisms:
 
 ## 5. Automated Validation & Testing
 
-The [`tests/`](tests/) directory (ignored by Chrome at runtime) contains a zero-dependency validation and test suite that runs in ~5 seconds on macOS with Python 3, JavaScriptCore (`jsc`), and Google Chrome:
+The [`tests/`](tests/) directory (ignored by Chrome at runtime) contains a cross-platform validation and test suite ([`tests/run_tests.py`](tests/run_tests.py)) that runs in ~6 seconds across **Windows**, **macOS**, and **Linux** using Python 3, Node.js (or macOS `jsc`), and Google Chrome:
 
 ```bash
+# macOS / Linux:
 ./tests/run_tests.sh
+
+# Windows (PowerShell or Command Prompt):
+py -3 tests\run_tests.py
 ```
 
 What `./tests/run_tests.sh` executes:

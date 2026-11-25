@@ -162,6 +162,46 @@
   }
 
   /**
+   * Extracts the final standalone `Total $X.XX` amount from a totals container string,
+   * using a strict leading `\b` word boundary so `Subtotal $X.XX` is never matched.
+   * Returns `{ found: boolean, total: number }`.
+   */
+  function extractTotalDollarsFromText(text) {
+    const raw = String(text || "");
+    const regex = /\bTotal\s*:?\s*\$([0-9,]+\.[0-9]{2})/gi;
+    let match = null;
+    let lastMatch = null;
+    while ((match = regex.exec(raw)) !== null) {
+      lastMatch = match;
+    }
+    if (!lastMatch) {
+      return { found: false, total: 0 };
+    }
+    return {
+      found: true,
+      total: parseFloat(lastMatch[1].replace(/,/g, "")) || 0
+    };
+  }
+
+  /**
+   * Returns true if visible Payment-page text contains any positive (> epsilon)
+   * standalone `Total`, `Balance`, or `Amount Due` dollar figure (ignoring `Subtotal`).
+   */
+  function hasPositivePaymentBalance(visibleText, zeroEpsilon) {
+    const eps = typeof zeroEpsilon === "number" ? zeroEpsilon : 0.001;
+    const raw = String(visibleText || "");
+    const regex = /\b(?:Total|Balance|Amount Due)\s*:?\s*\$([0-9,]+\.[0-9]{2})/gi;
+    let match = null;
+    while ((match = regex.exec(raw)) !== null) {
+      const val = parseFloat(match[1].replace(/,/g, "")) || 0;
+      if (val > eps) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Pure decision table governing:
    *   1. Whether native register payment buttons (`Card`, `Other payments`) must be locked until a Customer/ZIP is attached.
    *   2. Which checkout banner state (if any) should display for Tile 6 (`Free Safety Gear`) or Tile 7 (`Fleet Parts`).
@@ -217,6 +257,8 @@
     getOrderedZipGroups,
     createExpiringToken,
     isExpiringTokenFresh,
+    extractTotalDollarsFromText,
+    hasPositivePaymentBalance,
     evaluatePaymentGate
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

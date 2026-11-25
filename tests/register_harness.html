@@ -142,7 +142,8 @@
       <button id="cardPaymentButton" class="mock-pay-btn" type="button">Card</button>
       <button id="mock-other-payments-btn" class="mock-pay-secondary" type="button" onclick="window.location.href='#form_name=payment'; return false;">Other payments</button>
       <div class="totals" id="totals" style="margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;font-weight:800;">
-        Total <span id="mock-total-amt">$0.00</span>
+        <div>Subtotal <span id="mock-subtotal-amt">$0.00</span></div>
+        <div>Total <span id="mock-total-amt">$0.00</span></div>
       </div>
       <button id="cancelSaleButton" type="button" style="margin-top:8px;">Cancel Sale</button>
     </aside>
@@ -173,7 +174,10 @@
       } else {
         sessionStorage.setItem("bici_auto_finish_zero_sale", JSON.stringify({ expiresAt: Date.now() + 8000 }));
       }
-      const totalLabel = testMode === "payment_nonzero_blocked" ? "Total $200.00" : "Total $0.00";
+      const totalLabel =
+        testMode === "payment_nonzero_blocked"
+          ? "Subtotal: $200.00 | Total $200.00"
+          : "Subtotal: $5.98 | Discounts: -$5.98 | Total $0.00 | Balance: $0.00";
       document.getElementById("mock-register-shell").innerHTML = `
         <div id="mock-payment-page">
           <div class="payment-summary">${totalLabel}</div>
@@ -208,13 +212,15 @@
         telemetry.discountBtnClicks++;
       });
 
-      function refreshMockTotal() {
+      function refreshMockTotal(discountZeroOut) {
         let sum = 0;
         document.querySelectorAll("#mock-cart-body .popdisplay_subtotal").forEach((el) => {
           const m = (el.textContent || "").match(/\$([0-9,]+\.[0-9]{2})/);
           if (m) sum += parseFloat(m[1].replace(/,/g, "")) || 0;
         });
-        document.getElementById("mock-total-amt").textContent = "$" + sum.toFixed(2);
+        document.getElementById("mock-subtotal-amt").textContent = "$" + sum.toFixed(2);
+        const finalTotal = discountZeroOut ? 0 : sum;
+        document.getElementById("mock-total-amt").textContent = "$" + finalTotal.toFixed(2);
       }
 
       window.refreshMockTotal = refreshMockTotal;
@@ -477,8 +483,8 @@
       const sel = document.getElementById("inline-discount-select");
       const opt13 = sel.querySelector('option[value="13"]');
       const opt20 = sel.querySelector('option[value="20"]');
-      telemetry.sbDiscountHiddenInSM = Boolean(opt13 && opt13.hidden);
-      telemetry.smDiscountVisibleInSM = Boolean(opt20 && !opt20.hidden);
+      telemetry.sbDiscountHiddenInSM = Boolean(opt13 && opt13.hidden && opt13.disabled);
+      telemetry.smDiscountVisibleInSM = Boolean(opt20 && !opt20.hidden && !opt20.disabled);
       finishTelemetry();
     } else if (testMode === "fleet_discount_loop") {
       // Add Fleet item + $5.98 retail tube
@@ -519,13 +525,11 @@
             telemetry.autoClickedApply = appliedClicked;
             mockDiscForm.remove();
 
-            // Zero out cart subtotal as Lightspeed does after 100% discount and trigger host mutation
-            document.querySelectorAll("#mock-cart-body .popdisplay_subtotal").forEach((el) => {
-              el.textContent = "$0.00";
-            });
-            window.refreshMockTotal();
+            // Simulate 100% sale-level discount: Subtotal stays $5.98 while Total drops to $0.00!
+            window.refreshMockTotal(true);
 
             setTimeout(() => {
+              telemetry.subtotalStayedNonZero = document.getElementById("mock-subtotal-amt").textContent === "$5.98";
               telemetry.greenBannerAfterDiscount = banner.classList.contains("is-zeroed");
               telemetry.cardUnlockedWithoutZipAfterDiscount = !document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked");
               finishTelemetry();
@@ -550,12 +554,14 @@
           telemetry.mixedCartBannerHidden = window.getComputedStyle(banner).display === "none";
           telemetry.mixedCartPaymentStillLockedWithoutZip = document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked");
 
-          // 3. Collapse Warp-Speed panel -> restores legacy buttons, hides Select ZIP, unlocks native payment
+          // 3. Collapse Warp-Speed panel -> restores legacy buttons, hides Select ZIP, unlocks native payment, persists to sessionStorage
           document.getElementById("bici-qt-toggle-collapse").click();
+          telemetry.collapsedPersistedToSession = sessionStorage.getItem("bici_panel_collapsed") === "1";
           telemetry.standTimeRestoredCollapsed = document.getElementById("standTimeBtn").style.display === "";
           telemetry.miscRestoredCollapsed = document.getElementById("miscButton").style.display === "";
           telemetry.selectZipHiddenCollapsed = document.getElementById("bici-sidebar-select-zip-wrap").style.display === "none";
           telemetry.cardUnlockedCollapsed = !document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked");
+          sessionStorage.removeItem("bici_panel_collapsed");
           finishTelemetry();
         }, 120);
       }, 120);
@@ -574,7 +580,14 @@
         document.getElementById("bici-qt-custom-price-input") === null &&
         Boolean(document.querySelector(".bici-qt-submenu-title"));
 
-      // Document Escape from Labor Submenu -> Home Grid
+      // Verify Escape inside a native Lightspeed input (#find_customer_text) does NOT close the open Labor Submenu!
+      const nativeCustInput = document.getElementById("find_customer_text");
+      nativeCustInput.focus();
+      nativeCustInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      telemetry.nativeInputEscapePreservedSubmenu = Boolean(document.querySelector(".bici-qt-submenu-title"));
+      nativeCustInput.blur();
+
+      // Document Escape when not focused in a Lightspeed input closes Labor Submenu -> Home Grid
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
       telemetry.escapedSubmenuToHome = document.querySelector(".bici-qt-grid-home") !== null;
 
