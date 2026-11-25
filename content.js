@@ -1185,7 +1185,7 @@
     activePromptItem = null;
     activeZipGatePrompt = true;
     isCollapsed = false;
-    pendingFlipOpen = null;
+    pendingFlipOpen = { zipSlideIn: true };
     pendingFlipClose = null;
     syncLegacyButtonsVisibility();
     renderPanel(root);
@@ -1201,6 +1201,8 @@
     // Auto-close anonymous ZIP pane if a customer was attached via Lightspeed's native Search Customers bar
     if (activeZipGatePrompt && !customerMissing) {
       activeZipGatePrompt = false;
+      pendingFlipOpen = null;
+      pendingFlipClose = { zipCancelFade: true };
       const root = document.getElementById("bici-quick-tile-root");
       if (root) {
         renderPanel(root);
@@ -1363,7 +1365,51 @@
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReducedMotion) return;
 
-    if (openInfo && openInfo.rect && openInfo.rect.width > 0) {
+    if (openInfo && openInfo.zipSlideIn) {
+      const zipPane = container.querySelector("#bici-zip-gate-box, .bici-zip-gate-pane");
+      if (zipPane && typeof zipPane.animate === "function") {
+        zipPane.animate(
+          [
+            {
+              transformOrigin: "center right",
+              transform: "translateX(16px) scale(0.985)",
+              opacity: 0.72
+            },
+            {
+              transformOrigin: "center right",
+              transform: "translateX(0px) scale(1)",
+              opacity: 1
+            }
+          ],
+          {
+            duration: 135,
+            easing: "cubic-bezier(0.2, 0, 0, 1)"
+          }
+        );
+      }
+    } else if (closeInfo && closeInfo.zipCancelFade) {
+      const activeBody = container.querySelector(".bici-qt-grid-home, .bici-qt-subpane");
+      if (activeBody && typeof activeBody.animate === "function") {
+        activeBody.animate(
+          [
+            {
+              transformOrigin: "center left",
+              transform: "translateX(-10px) scale(0.99)",
+              opacity: 0.75
+            },
+            {
+              transformOrigin: "center left",
+              transform: "translateX(0px) scale(1)",
+              opacity: 1
+            }
+          ],
+          {
+            duration: 120,
+            easing: "cubic-bezier(0.2, 0, 0, 1)"
+          }
+        );
+      }
+    } else if (openInfo && openInfo.rect && openInfo.rect.width > 0) {
       const subpane = container.querySelector(".bici-qt-subpane");
       if (subpane && typeof subpane.animate === "function") {
         const lastRect = subpane.getBoundingClientRect();
@@ -1779,7 +1825,7 @@
         if (activeZipGatePrompt) {
           activeZipGatePrompt = false;
           pendingFlipOpen = null;
-          pendingFlipClose = null;
+          pendingFlipClose = { zipCancelFade: true };
           renderPanel(container);
           return;
         }
@@ -1829,6 +1875,8 @@
         if (e.key === "Escape") {
           e.preventDefault();
           activeZipGatePrompt = false;
+          pendingFlipOpen = null;
+          pendingFlipClose = { zipCancelFade: true };
           renderPanel(container);
           return;
         }
