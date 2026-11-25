@@ -449,7 +449,7 @@
     pendingFlipClose = null;
     renderPanel(panel);
     if (typeof panel.scrollIntoView === "function") {
-      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      panel.scrollIntoView({ behavior: "auto", block: "nearest" });
     }
     return true;
   }
@@ -638,12 +638,16 @@
       if (wrap.style.display !== desiredWrapDisplay) wrap.style.display = desiredWrapDisplay;
       const zipBtn = wrap.querySelector(`#${Adapter.SIDEBAR_ZIP_BTN_ID}`);
       if (zipBtn) {
-        if (zipBtn.textContent !== "Select ZIP") zipBtn.textContent = "Select ZIP";
+        const attachedZip = customerMissing ? "" : Adapter.getAttachedWalkInZip();
+        const nextBtnLabel = Core.formatSidebarZipButtonLabel(customerMissing, attachedZip);
+        if (zipBtn.textContent !== nextBtnLabel) zipBtn.textContent = nextBtnLabel;
         zipBtn.disabled = !customerMissing;
         zipBtn.classList.toggle("is-active", Boolean(customerMissing && activeZipGatePrompt));
         zipBtn.title = customerMissing
           ? "Select Anonymous Customer ZIP (Walk-In ZIP 93xxx) to unlock Payment"
-          : "Customer already attached to this sale";
+          : attachedZip
+          ? `Walk-In, ZIP ${attachedZip} attached (click 'Remove' in top customer bar to change)`
+          : "Customer attached to this sale (click 'Remove' in top customer bar to change)";
       }
     }
 

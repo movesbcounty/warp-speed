@@ -746,12 +746,12 @@ button.bici-sidebar-zip-btn.is-active {
 }
 
 button.bici-sidebar-zip-btn:disabled {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-  color: #94a3b8;
-  cursor: not-allowed;
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #166534;
+  cursor: default;
   box-shadow: none;
-  opacity: 0.72;
+  opacity: 0.92;
 }
 
 .bici-payment-locked {

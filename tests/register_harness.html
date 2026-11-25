@@ -418,8 +418,10 @@
                 document.querySelector('.bici-zip-gate-btn[data-zip="93101"]').click();
 
                 setTimeout(() => {
+                  const zipBtnAfter = document.getElementById("bici-sidebar-select-zip-btn");
                   telemetry.zipGateClosedAfterPick = document.getElementById("bici-zip-gate-box") === null;
-                  telemetry.selectZipDisabledAfterPick = document.getElementById("bici-sidebar-select-zip-btn").disabled;
+                  telemetry.selectZipDisabledAfterPick = zipBtnAfter.disabled;
+                  telemetry.selectZipLabelAfterPick = zipBtnAfter.textContent;
                   cardBtn.click();
                   otherPayBtn.click();
                   telemetry.editRowOpenCountAfterAll = document.querySelectorAll("tr.edit_row").length;
@@ -471,8 +473,10 @@
       custInput.value = "Jane Doe";
       document.getElementById("searchCustomerButton").click();
       setTimeout(() => {
+        const zipBtn = document.getElementById("bici-sidebar-select-zip-btn");
         telemetry.zipGateAutoClosed = document.getElementById("bici-zip-gate-box") === null;
-        telemetry.selectZipDisabled = document.getElementById("bici-sidebar-select-zip-btn").disabled;
+        telemetry.selectZipDisabled = zipBtn.disabled;
+        telemetry.selectZipLabelAfterNative = zipBtn.textContent;
         telemetry.cardLocked = document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked");
         finishTelemetry();
       }, 100);

@@ -244,6 +244,31 @@
     return isElementRendered(input);
   }
 
+  /**
+   * When a customer is attached to the sale, inspects Lightspeed's customer display area
+   * to extract the 5-digit Walk-In ZIP (`Walk-In, ZIP 93101` -> `"93101"`), or returns `""`
+   * if a named customer is attached instead.
+   */
+  function getAttachedWalkInZip() {
+    const candidateSelectors = [
+      "#customerInfo",
+      "#register_customer",
+      ".customer-info",
+      ".customer-name",
+      "#mock-cust-bar"
+    ];
+    for (const sel of candidateSelectors) {
+      const el = document.querySelector(sel);
+      if (el && !el.closest(`#${PANEL_ROOT_ID}`)) {
+        const m = (el.textContent || "").match(/Walk-In,\s*ZIP\s*(\d{5})/i);
+        if (m) return m[1];
+      }
+    }
+    const bodyText = getVisiblePageText().slice(0, 1200);
+    const fallbackMatch = bodyText.match(/Walk-In,\s*ZIP\s*(\d{5})/i);
+    return fallbackMatch ? fallbackMatch[1] : "";
+  }
+
   function attachWalkInZipCustomer(zip) {
     const { input, searchBtn } = findCustomerSearchControls();
     if (!input || !isElementRendered(input)) {
@@ -912,6 +937,7 @@
     findRegisterSearchControls,
     findCustomerSearchControls,
     isCustomerMissingFromSale,
+    getAttachedWalkInZip,
     attachWalkInZipCustomer,
     addSkuToRegister,
     applyPendingCustomPriceToEditRow,

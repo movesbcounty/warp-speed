@@ -139,6 +139,21 @@
   }
 
   /**
+   * Returns the right-sidebar ZIP button label:
+   *   - `"Select ZIP"` while no customer is attached
+   *   - `"✓ ZIP 93101"` when an anonymous Walk-In ZIP customer is attached
+   *   - `"✓ Customer Set"` when a named customer profile is attached
+   */
+  function formatSidebarZipButtonLabel(customerMissing, attachedWalkInZip) {
+    if (customerMissing) return "Select ZIP";
+    const zip = String(attachedWalkInZip || "").trim();
+    if (/^\d{5}$/.test(zip)) {
+      return `✓ ZIP ${zip}`;
+    }
+    return "✓ Customer Set";
+  }
+
+  /**
    * Serializes a short-lived cross-page automation token with an explicit expiration timestamp
    * so an interrupted page load cannot fire unexpectedly later in the shift.
    */
@@ -255,6 +270,7 @@
     sanitizeZipInput,
     parseValidZipCode,
     getOrderedZipGroups,
+    formatSidebarZipButtonLabel,
     createExpiringToken,
     isExpiringTokenFresh,
     extractTotalDollarsFromText,

@@ -153,6 +153,7 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             data["zipGateOpened"] and data["zipGateClosedAfterPick"] and data["selectZipDisabledAfterPick"],
             "Select ZIP lifecycle",
         )
+        check(data["selectZipLabelAfterPick"] == "✓ ZIP 93101", "Sidebar button displays ✓ ZIP 93101 once attached")
         check(data["cardClicksAllowed"] == 1 and data["paymentClicksAllowed"] == 1, "Payments unlocked after ZIP")
         check(data["editRowOpenCountAfterAll"] == 0, "Zero edit rows left open")
     elif mode == "zero_gate":
@@ -167,6 +168,7 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
     elif mode == "native_cust":
         check(data["zipGateOpened"] and data["zipGateAutoClosed"], "Native customer attach auto-closed ZIP pane")
         check(data["selectZipDisabled"] is True and data["cardLocked"] is False, "Select ZIP disabled & Card unlocked")
+        check(data["selectZipLabelAfterNative"] == "✓ Customer Set", "Sidebar button displays ✓ Customer Set for named customer")
     elif mode == "location_sm":
         check(data["firstZipInSantaMaria"] == "93454", "Santa Maria sorts 93454 first")
         check(

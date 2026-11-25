@@ -146,6 +146,9 @@
     "93101",
     "South County orders Santa Barbara 93101 first"
   );
+  assertEqual(Core.formatSidebarZipButtonLabel(true, ""), "Select ZIP", "Unattached label is Select ZIP");
+  assertEqual(Core.formatSidebarZipButtonLabel(false, "93101"), "✓ ZIP 93101", "Attached Walk-In ZIP shows ✓ ZIP 93101");
+  assertEqual(Core.formatSidebarZipButtonLabel(false, ""), "✓ Customer Set", "Attached named customer shows ✓ Customer Set");
 
   // 5. Expiring Session Token & Subtotal/Total Boundary Safety
   const tok = Core.createExpiringToken(1000, 8000);
