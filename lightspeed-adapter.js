@@ -378,11 +378,16 @@
 
   function canSafelyHideFieldWrapper(wrapper, hideAllPricingAndTax) {
     if (!wrapper) return false;
+    const tag = wrapper.tagName;
+    if (tag === "TR" || tag === "TBODY" || tag === "TABLE") return false;
+    if (tag === "TD" && wrapper.classList.contains("line-edit")) return false;
     const wrapperText = (wrapper.textContent || "").toLowerCase();
     if (
       wrapperText.includes("qty") ||
       wrapperText.includes("quantity") ||
-      wrapper.querySelector("button, [onclick*='InlineEditLine'], input[name*='qty'], input[name*='quantity']")
+      wrapper.querySelector(
+        "button, textarea, a[data-automation='saleLineItemDescriptionLink'], [onclick*='InlineEditLine'], input[name*='qty'], input[name*='quantity']"
+      )
     ) {
       return false;
     }
@@ -530,7 +535,7 @@
 
               const isEmployeeLabel = raw === "employee";
               const isTaxLabel = raw === "tax" || raw === "tax class" || raw === "taxable";
-              const isPriceOrDiscountLabel = raw === "price" || raw === "discount";
+              const isPriceOrDiscountLabel = raw === "price" || raw === "discount" || raw === "$";
               const shouldHideLabel =
                 isEmployeeLabel ||
                 ((hideAllPricingAndTax || hideTaxOnly) && isTaxLabel) ||
@@ -626,9 +631,23 @@
                 ) {
                   ctrl.previousElementSibling.classList.add(HIDDEN_FIELD_CLASS);
                 }
-                const parentWrapper = ctrl.closest("label, .field, .form-group, .select-wrapper");
+                const parentWrapper =
+                  ctrl.closest("label, .field, .form-group, .select-wrapper") || ctrl.parentElement;
                 if (parentWrapper && canSafelyHideFieldWrapper(parentWrapper, hideAllPricingAndTax)) {
                   parentWrapper.classList.add(HIDDEN_FIELD_CLASS);
+                } else if (hideAllPricingAndTax && isPriceOrDiscountControl && ctrl.parentElement) {
+                  // Strip or hide any standalone "$" currency prefix node adjacent to the hidden price input
+                  Array.from(ctrl.parentElement.childNodes).forEach((node) => {
+                    if (node.nodeType === 3 && /^\s*\$\s*$/.test(node.textContent || "")) {
+                      node.textContent = "";
+                    } else if (
+                      node.nodeType === 1 &&
+                      node.children.length === 0 &&
+                      /^\s*\$\s*$/.test(node.textContent || "")
+                    ) {
+                      node.classList.add(HIDDEN_FIELD_CLASS);
+                    }
+                  });
                 }
               }
             });

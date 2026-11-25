@@ -216,6 +216,7 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             data["sharedBoxStayedVisible"] and data["sharedPriceStayedVisible"] and data["sharedEmpHidden"],
             "Shared wrapper kept Price visible while hiding Employee",
         )
+        check(data["safetyIsolatedDollarRemoved"] is True, "Isolated $ sign hidden/stripped on Safety Gear edit_row")
         check(data["descLinkCollapsedRow"] is True, "Clicking description link collapsed row")
     elif mode == "payment_ttl_expired":
         check(data["finishSaleClicks"] == 0, "Expired sessionStorage token MUST NOT auto-click Finish Sale")

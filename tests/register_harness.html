@@ -599,6 +599,7 @@
       telemetry.escapedSubmenuToHome = document.querySelector(".bici-qt-grid-home") !== null;
 
       // 2. Test shared wrapper holding both Price and Employee in an edit_row -> Employee hides, Price stays visible!
+      //    Also test a Safety Gear edit_row with a bare "$" text node and <span class="curr">$</span> next to price input -> "$" must be stripped/hidden!
       const tbody = document.getElementById("mock-cart-body");
       tbody.insertAdjacentHTML(
         "beforeend",
@@ -616,6 +617,18 @@
             </div>
             <button type="button" id="shared-save-btn" onclick="window.merchantos.register.submitInlineEditLine(this,'transaction_line',99,99,'5555'); return false;">Save</button>
           </td>
+        </tr>
+        <tr id="line_100_3" class="popdisplay_line" style="display:none;">
+          <td><a data-automation="saleLineItemDescriptionLink" href="#">Safety Light Set - Community Distribution</a></td>
+          <td>$0.00</td><td>1</td><td>No</td><td class="popdisplay_subtotal">$0.00</td>
+        </tr>
+        <tr id="line_100_edit" class="edit_row">
+          <td colspan="5" class="line-edit" id="safety-edit-td">
+            <textarea placeholder="Don't enter sensitive information"></textarea>
+            $ <span id="safety-curr-span">$</span>
+            <input type="text" name="edit_item_price" id="edit_item_price_100" value="0.00" />
+            <label>Qty. <input type="number" name="edit_item_qty" value="1" /></label>
+          </td>
         </tr>`
       );
 
@@ -623,6 +636,11 @@
         telemetry.sharedBoxStayedVisible = window.getComputedStyle(document.getElementById("shared-field-box")).display !== "none";
         telemetry.sharedPriceStayedVisible = window.getComputedStyle(document.getElementById("edit_item_price_99")).display !== "none";
         telemetry.sharedEmpHidden = window.getComputedStyle(document.getElementById("shared-emp-sel")).display === "none";
+        const safetyTd = document.getElementById("safety-edit-td");
+        const safetySpan = document.getElementById("safety-curr-span");
+        telemetry.safetyIsolatedDollarRemoved =
+          !(safetyTd.innerText || "").includes("$") &&
+          window.getComputedStyle(safetySpan).display === "none";
 
         // Click description link -> triggers Save & collapses edit_row
         document.getElementById("shared-desc-link").click();
