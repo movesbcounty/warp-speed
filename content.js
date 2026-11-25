@@ -32,7 +32,7 @@
       ]
     },
     bikes: {
-      title: "Used & Refurbished Bikes",
+      title: "Used Bikes",
       theme: "bici-theme-amber",
       items: [
         { name: "Refurbished Adult Bike", price: "$____", tax: "Taxable", code: "210000008169", sku: "BIKE-USED-ADULT", promptPrice: true, lsMatch: "used bike - refurbished adult", presets: [100, 125, 150, 175, 200, 225, 250, 275, 300, 350] },
@@ -1571,7 +1571,7 @@
             <div class="bici-qt-tile-title">DIY Stand Time &amp; Donations</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-amber" data-menu="bikes">
-            <div class="bici-qt-tile-title">Used &amp; Refurbished Bikes</div>
+            <div class="bici-qt-tile-title">Used Bikes</div>
           </button>
           <button type="button" class="bici-qt-tile bici-theme-purple" data-menu="usedParts">
             <div class="bici-qt-tile-title">Used Parts</div>
