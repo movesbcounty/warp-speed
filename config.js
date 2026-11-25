@@ -40,7 +40,9 @@
       zipCodeLength: 5,
       flipOpenDurationMs: 140,
       flipCloseDurationMs: 135,
-      flipSiblingFadeMs: 120
+      flipSiblingFadeMs: 120,
+      zipHeightAnimDurationMs: 160,
+      zipCloseBeforeSubmitMs: 135
     },
 
     // Short-lived sessionStorage keys (automations use expiring tokens; panelCollapsed persists per tab)
@@ -503,6 +505,7 @@
         role: "fleetCheckout",
         hideCartTaxFields: true,
         hideCartPriceFields: true,
+        hideCartQtyField: true,
         items: [
           {
             name: "Education Fleet — South County",

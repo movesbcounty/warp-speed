@@ -153,6 +153,9 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             data["zipGateOpened"] and data["zipGateClosedAfterPick"] and data["selectZipDisabledAfterPick"],
             "Select ZIP lifecycle",
         )
+        check(data["zipGateHasNoManualInput"] is True, "Manual ZIP trap input removed")
+        check(data["returnedToHomePaneOnZipPick"] is True, "Returned to top-level Home pane on ZIP pick")
+        check(data["heightTransitionCount"] >= 2, "Animated #bici-qt-body height on ZIP open and close")
         check(data["selectZipLabelAfterPick"] == "✓ ZIP 93101", "Sidebar button displays ✓ ZIP 93101 once attached")
         check(data["cardClicksAllowed"] == 1 and data["paymentClicksAllowed"] == 1, "Payments unlocked after ZIP")
         check(data["editRowOpenCountAfterAll"] == 0, "Zero edit rows left open")
@@ -217,6 +220,8 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             "Shared wrapper kept Price visible while hiding Employee",
         )
         check(data["safetyIsolatedDollarRemoved"] is True, "Isolated $ sign hidden/stripped on Safety Gear edit_row")
+        check(data["safetyQtyKeptVisible"] is True, "Qty. stays visible on Tile 6 Safety Gear")
+        check(data["fleetQtyHidden"] is True, "Qty. label & input hidden on Tile 7 Fleet Parts while value=1 preserved")
         check(data["descLinkCollapsedRow"] is True, "Clicking description link collapsed row")
     elif mode == "payment_ttl_expired":
         check(data["finishSaleClicks"] == 0, "Expired sessionStorage token MUST NOT auto-click Finish Sale")

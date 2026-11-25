@@ -28,11 +28,11 @@
 
 ### Mandatory Customer / Walk-In ZIP Capture (`Select ZIP`)
 - Whenever a sale has no customer attached (`NO CUSTOMER SELECTED`), the extension places an amber **`Select ZIP`** button directly above **`Card`** and **`Other payments`** in the right sidebar and locks payment buttons until a customer is attached.
-- Clicking **`Select ZIP`** opens a 1-click regional ZIP grid (automatically sorting North County ZIPs first in Santa Maria and South County ZIPs first in Santa Barbara / SBCC, plus `00000` Out of Area and manual 5-digit entry) that attaches the corresponding `Walk-In, ZIP <zip>` profile.
-- Attaching a named customer in Lightspeed's native **Search Customers** bar also satisfies the requirement automatically, closing the ZIP pane and unlocking payment.
+- Clicking **`Select ZIP`** smoothly expands the pane into a 1-click regional ZIP grid (automatically sorting North County ZIPs first in Santa Maria and South County ZIPs first in Santa Barbara / SBCC, plus **`00000 — Out of Area / Visitor`**) that attaches the corresponding `Walk-In, ZIP <zip>` profile and turns the sidebar button into a green **`✓ ZIP <zip>`** badge.
+- Attaching a named customer in Lightspeed's native **Search Customers** bar also satisfies the requirement automatically, closing the ZIP pane, showing **`✓ Customer Set`**, and unlocking payment.
 
 ### Cleaner Cart Rows & Instant Escape Hatch
-- **Simplified Expanded Cart Rows:** Clicking an item in the cart hides clutter fields (`Employee` across all items, `Tax` / `Tax Class` on Tiles 1–7, and `Price` / `Discount` on \$0.00 Tiles 6–7) via CSS while preserving the logged-in register employee ID on save. Clicking an expanded item's description link again saves and collapses the row.
+- **Simplified Expanded Cart Rows:** Clicking an item in the cart hides clutter fields (`Employee` across all items, `Tax` / `Tax Class` on Tiles 1–7, `Price` / `$` / `Discount` on \$0.00 Tiles 6–7, and `Qty.` on Tile 7 `Fleet Parts` tags) via CSS while preserving default form values on save. Clicking an expanded item's description link again saves and collapses the row.
 - **Instant Collapse Fallback:** Clicking the top-right collapse button collapses Warp-Speed into a thin header bar, restores Lightspeed's native `Misc.`, `Labor`, and `Stand Time` buttons, and unlocks native payment controls immediately.
 
 ---
@@ -79,7 +79,7 @@ The extension requires **no bundler, transpiler, or npm dependencies**. Chrome M
 
 | File | Responsibility |
 | :--- | :--- |
-| [`manifest.json`](manifest.json) | Chrome Manifest V3 entry point (`document_idle` on `https://*.merchantos.com/register.php*`). |
+| [`manifest.json`](manifest.json) | Chrome Manifest V3 entry point (`document_start` on `https://*.merchantos.com/register.php*` for zero-blink pre-paint mounting across full-page register reloads). |
 | [`config.js`](config.js) | **Single source of truth.** Defines version, branding, timing/TTL constants, shop location rules, Discount IDs, ZIP lists, duration bars, all 7 tile menus, and automatically derived lookup maps (`BiciWarpSpeed.DERIVED`). |
 | [`core.js`](core.js) | Pure, stateless logic with **zero DOM dependencies**: HTML escaping, currency/duration formatting, price & keystroke sanitization, ZIP validation, expiring token serialization, and the payment-lock/banner state machine (`evaluatePaymentGate`). |
 | [`lightspeed-adapter.js`](lightspeed-adapter.js) | Isolates all Lightspeed `register.php` DOM selectors, main-world bridges, cart scraping, inline row editor field hiding, and 8-second TTL cross-page automations behind `safeRun()` error boundaries. |

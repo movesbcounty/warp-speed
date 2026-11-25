@@ -651,62 +651,8 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   line-height: 1.2;
 }
 
-.bici-zip-gate-custom-row {
-  display: flex;
-  align-items: stretch;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
 #bici-quick-tile-root button.bici-zip-gate-btn-visitor {
-  flex: 1 1 210px !important;
-  max-width: 280px !important;
   background: #f8fafc !important;
-}
-
-.bici-zip-gate-form {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1 1 280px;
-}
-
-.bici-zip-gate-input-wrap {
-  display: inline-flex;
-  align-items: center;
-  background: #ffffff;
-  border: 2px solid #94a3b8;
-  border-radius: 8px;
-  padding: 0 10px;
-  height: 42px;
-  margin: 0;
-}
-
-.bici-zip-gate-input-wrap:focus-within {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
-}
-
-.bici-zip-gate-input-prefix {
-  font-size: 12px;
-  font-weight: 800;
-  color: #64748b;
-  margin-right: 6px;
-}
-
-#bici-quick-tile-root #bici-qt-gate-zip-input {
-  width: 82px !important;
-  border: none !important;
-  outline: none !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  font-size: 16px !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.06em !important;
-  color: #0f172a !important;
-  height: auto !important;
 }
 
 /* Right-Sidebar Select ZIP Button & Locked Payment Controls */

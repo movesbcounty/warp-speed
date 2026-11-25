@@ -352,6 +352,15 @@
     if (testMode === "payment_ttl_expired" || testMode === "payment_nonzero_blocked" || testMode === "payment_zero_allowed") {
       setTimeout(finishTelemetry, 120);
     } else if (testMode === "e2e") {
+      const origElAnimate = Element.prototype.animate;
+      telemetry.heightTransitionCount = 0;
+      Element.prototype.animate = function (keyframes, opts) {
+        if (this.id === "bici-qt-body" && Array.isArray(keyframes) && keyframes[0] && keyframes[0].height) {
+          telemetry.heightTransitionCount++;
+        }
+        return origElAnimate ? origElAnimate.apply(this, arguments) : { onfinish: null, oncancel: null };
+      };
+
       const selectZipWrap = document.getElementById("bici-sidebar-select-zip-wrap");
       const selectZipBtn = document.getElementById("bici-sidebar-select-zip-btn");
       const cardBtn = document.getElementById("cardPaymentButton");
@@ -418,18 +427,23 @@
               setTimeout(() => {
                 document.getElementById("bici-sidebar-select-zip-btn").click();
                 telemetry.zipGateOpened = document.getElementById("bici-zip-gate-box") !== null;
-                document.querySelector('.bici-zip-gate-btn[data-zip="93101"]').click();
+                telemetry.zipGateHasNoManualInput = document.getElementById("bici-qt-gate-zip-form") === null;
 
                 setTimeout(() => {
-                  const zipBtnAfter = document.getElementById("bici-sidebar-select-zip-btn");
-                  telemetry.zipGateClosedAfterPick = document.getElementById("bici-zip-gate-box") === null;
-                  telemetry.selectZipDisabledAfterPick = zipBtnAfter.disabled;
-                  telemetry.selectZipLabelAfterPick = zipBtnAfter.textContent;
-                  cardBtn.click();
-                  otherPayBtn.click();
-                  telemetry.editRowOpenCountAfterAll = document.querySelectorAll("tr.edit_row").length;
-                  finishTelemetry();
-                }, 120);
+                  document.querySelector('.bici-zip-gate-btn[data-zip="93101"]').click();
+
+                  setTimeout(() => {
+                    const zipBtnAfter = document.getElementById("bici-sidebar-select-zip-btn");
+                    telemetry.zipGateClosedAfterPick = document.getElementById("bici-zip-gate-box") === null;
+                    telemetry.returnedToHomePaneOnZipPick = document.querySelector(".bici-qt-grid-home") !== null;
+                    telemetry.selectZipDisabledAfterPick = zipBtnAfter.disabled;
+                    telemetry.selectZipLabelAfterPick = zipBtnAfter.textContent;
+                    cardBtn.click();
+                    otherPayBtn.click();
+                    telemetry.editRowOpenCountAfterAll = document.querySelectorAll("tr.edit_row").length;
+                    finishTelemetry();
+                  }, 260);
+                }, 180);
               }, 120);
             }, 120);
           }, 220);
@@ -466,7 +480,7 @@
             const rawToken = sessionStorage.getItem("bici_auto_finish_zero_sale");
             telemetry.safetyExpiringTokenValid = window.BiciWarpSpeed.Core.isExpiringTokenFresh(rawToken, Date.now());
             finishTelemetry();
-          }, 120);
+          }, 260);
         }, 120);
       }, 120);
     } else if (testMode === "native_cust") {
@@ -627,7 +641,17 @@
             <textarea placeholder="Don't enter sensitive information"></textarea>
             $ <span id="safety-curr-span">$</span>
             <input type="text" name="edit_item_price" id="edit_item_price_100" value="0.00" />
-            <label>Qty. <input type="number" name="edit_item_qty" value="1" /></label>
+            <label id="safety-qty-lbl">Qty. <input type="number" id="safety-qty-inp" name="edit_item_qty" value="1" /></label>
+          </td>
+        </tr>
+        <tr id="line_101_3" class="popdisplay_line" style="display:none;">
+          <td><a data-automation="saleLineItemDescriptionLink" href="#">Fleet Maint - Education South County</a></td>
+          <td>$0.00</td><td>1</td><td>No</td><td class="popdisplay_subtotal">$0.00</td>
+        </tr>
+        <tr id="line_101_edit" class="edit_row">
+          <td colspan="5" class="line-edit" id="fleet-edit-td">
+            <textarea placeholder="Don't enter sensitive information"></textarea>
+            Qty. <input type="number" id="fleet-qty-inp" name="edit_item_qty" value="1" />
           </td>
         </tr>`
       );
@@ -641,6 +665,14 @@
         telemetry.safetyIsolatedDollarRemoved =
           !(safetyTd.innerText || "").includes("$") &&
           window.getComputedStyle(safetySpan).display === "none";
+        telemetry.safetyQtyKeptVisible =
+          window.getComputedStyle(document.getElementById("safety-qty-inp")).display !== "none";
+        const fleetTd = document.getElementById("fleet-edit-td");
+        const fleetQtyInp = document.getElementById("fleet-qty-inp");
+        telemetry.fleetQtyHidden =
+          window.getComputedStyle(fleetQtyInp).display === "none" &&
+          !(fleetTd.innerText || "").toLowerCase().includes("qty") &&
+          fleetQtyInp.value === "1";
 
         // Click description link -> triggers Save & collapses edit_row
         document.getElementById("shared-desc-link").click();

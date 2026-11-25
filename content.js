@@ -49,6 +49,8 @@
   let observerSyncPending = false;
   let pendingFlipOpen = null;
   let pendingFlipClose = null;
+  let pendingHeightTransition = null;
+  let activeHeightAnim = null;
   let toastTimerId = null;
 
   function setCollapsedState(nextCollapsed) {
@@ -111,9 +113,36 @@
     }
   }
 
+  function cancelActiveHeightAnim(bodyEl) {
+    if (activeHeightAnim) {
+      try {
+        activeHeightAnim.cancel();
+      } catch (_err) {
+        // Ignore Web Animations cancel errors
+      }
+      activeHeightAnim = null;
+    }
+    if (bodyEl) {
+      bodyEl.style.overflow = "";
+    }
+  }
+
+  function captureBodyHeightForTransition(container) {
+    if (!container) return;
+    const bodyEl = container.querySelector("#bici-qt-body");
+    if (!bodyEl) return;
+    const h = bodyEl.getBoundingClientRect().height;
+    cancelActiveHeightAnim(bodyEl);
+    if (h > 0) {
+      pendingHeightTransition = { fromHeight: h };
+    }
+  }
+
   function applyPendingFlipTransition(container) {
+    const heightInfo = pendingHeightTransition;
     const openInfo = pendingFlipOpen;
     const closeInfo = pendingFlipClose;
+    pendingHeightTransition = null;
     pendingFlipOpen = null;
     pendingFlipClose = null;
 
@@ -121,6 +150,44 @@
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReducedMotion) return;
+
+    if (heightInfo && typeof heightInfo.fromHeight === "number") {
+      const bodyEl = container.querySelector("#bici-qt-body");
+      if (bodyEl && typeof bodyEl.animate === "function") {
+        cancelActiveHeightAnim(bodyEl);
+        const toHeight = bodyEl.getBoundingClientRect().height;
+        if (toHeight > 0 && Math.abs(toHeight - heightInfo.fromHeight) > 2) {
+          bodyEl.style.overflow = "hidden";
+          const anim = bodyEl.animate(
+            [
+              { height: `${heightInfo.fromHeight}px` },
+              { height: `${toHeight}px` }
+            ],
+            {
+              duration: CONFIG.limitsAndTiming.zipHeightAnimDurationMs,
+              easing: "cubic-bezier(0.2, 0, 0, 1)"
+            }
+          );
+          activeHeightAnim = anim;
+          const clearOverflow = () => {
+            if (activeHeightAnim === anim) {
+              activeHeightAnim = null;
+              bodyEl.style.overflow = "";
+            }
+          };
+          anim.onfinish = clearOverflow;
+          anim.oncancel = clearOverflow;
+        }
+        const innerPane = bodyEl.firstElementChild;
+        if (innerPane && typeof innerPane.animate === "function") {
+          innerPane.animate(
+            [{ opacity: 0.72 }, { opacity: 1 }],
+            { duration: 120, easing: "ease-out" }
+          );
+        }
+      }
+      return;
+    }
 
     if (openInfo && openInfo.rect && openInfo.rect.width > 0) {
       const subpane = container.querySelector(".bici-qt-subpane");
@@ -246,24 +313,16 @@
             </button>
           </div>
           <div class="bici-zip-gate-banner">
-            Tap customer's 5-digit ZIP to attach <strong>Walk-In, ZIP 93xxx</strong> and unlock Payment.
+            Tap customer's 5-digit ZIP to attach <strong>Walk-In ZIP 93xxx</strong> and unlock Payment.
           </div>
           ${zipSectionsHtml}
-          <div class="bici-zip-gate-group-title">Outside SB County / Other ZIP</div>
-          <div class="bici-zip-gate-custom-row">
+          <div class="bici-zip-gate-group-title">Outside Santa Barbara County</div>
+          <div class="bici-zip-gate-grid">
             <button type="button" class="bici-zip-gate-btn bici-zip-gate-btn-visitor" data-zip="${Core.escapeHtml(outZip.zip)}">
               <span class="bici-zip-gate-code">${Core.escapeHtml(outZip.zip)}</span>
               <span class="bici-zip-gate-label">${Core.escapeHtml(outZip.label)}</span>
             </button>
-            <form class="bici-zip-gate-form" id="bici-qt-gate-zip-form">
-              <label class="bici-zip-gate-input-wrap" for="bici-qt-gate-zip-input">
-                <span class="bici-zip-gate-input-prefix">ZIP</span>
-                <input type="text" inputmode="numeric" maxlength="${CONFIG.limitsAndTiming.zipCodeLength}" id="bici-qt-gate-zip-input" placeholder="93xxx" autocomplete="off" />
-              </label>
-              <button type="submit" class="bici-price-submit-btn" id="bici-qt-gate-zip-submit">Attach ZIP ↵</button>
-            </form>
           </div>
-          <div class="bici-price-error" id="bici-qt-gate-error" style="display:none;">Enter a valid 5-digit ZIP code.</div>
         </div>
       `;
     }
@@ -422,7 +481,7 @@
     applyPendingFlipTransition(container);
 
     // Focus active prompt input if present
-    const focusInput = container.querySelector("#bici-qt-custom-price-input, #bici-qt-gate-zip-input");
+    const focusInput = container.querySelector("#bici-qt-custom-price-input");
     if (focusInput) {
       requestAnimationFrame(() => focusInput.focus());
     }
@@ -442,6 +501,7 @@
   function openZipPaneFromSidebar() {
     const panel = document.getElementById(Adapter.PANEL_ROOT_ID);
     if (!panel) return false;
+    captureBodyHeightForTransition(panel);
     activePromptItem = null;
     activeZipGatePrompt = true;
     setCollapsedState(false);
@@ -456,32 +516,52 @@
 
   function handleSelectZipSubmission(container, rawZip) {
     const parsed = Core.parseValidZipCode(rawZip, CONFIG.limitsAndTiming.zipCodeLength);
-    if (!parsed.valid) {
-      const errEl = container.querySelector("#bici-qt-gate-error");
-      if (errEl) errEl.style.display = "block";
-      const inp = container.querySelector("#bici-qt-gate-zip-input");
-      if (inp) inp.focus();
-      return false;
-    }
+    if (!parsed.valid) return false;
 
+    const bodyEl = container.querySelector("#bici-qt-body");
+    const prevHeight = bodyEl ? bodyEl.getBoundingClientRect().height : 0;
+    cancelActiveHeightAnim(bodyEl);
+    if (prevHeight > 0) {
+      pendingHeightTransition = { fromHeight: prevHeight };
+    }
+    // Transition directly to the top-level 7-tile Home pane so outgoing & reloaded views match identically
     activeZipGatePrompt = false;
+    activePromptItem = null;
+    activeMenu = null;
     pendingFlipOpen = null;
     pendingFlipClose = null;
     container.dataset.zip = parsed.zip;
     renderPanel(container);
 
-    const res = Adapter.attachWalkInZipCustomer(parsed.zip);
-    if (res.ok) {
-      showHeaderToast(
-        `Attached anonymous demographic profile "Walk-In, ZIP ${parsed.zip}" to this sale.`,
-        CONFIG.limitsAndTiming.zipAttachedToastMs
-      );
+    const submitAttach = () => {
+      const res = Adapter.attachWalkInZipCustomer(parsed.zip);
+      if (res.ok) {
+        showHeaderToast(
+          `Attached anonymous demographic profile "Walk-In ZIP ${parsed.zip}" to this sale.`,
+          CONFIG.limitsAndTiming.zipAttachedToastMs
+        );
+      } else {
+        showHeaderToast(
+          "A customer is already attached to this sale (click 'Remove' next to the customer name first if you want to change it)."
+        );
+      }
+    };
+
+    const prefersReducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const willAnimateHeight =
+      !prefersReducedMotion &&
+      prevHeight > 0 &&
+      bodyEl &&
+      typeof bodyEl.animate === "function";
+
+    if (willAnimateHeight) {
+      setTimeout(submitAttach, CONFIG.limitsAndTiming.zipCloseBeforeSubmitMs);
     } else {
-      showHeaderToast(
-        "A customer is already attached to this sale (click 'Remove' next to the customer name first if you want to change it)."
-      );
+      submitAttach();
     }
-    return res.ok;
+    return true;
   }
 
   function handleCustomPriceSubmission(container, rawValue) {
@@ -528,6 +608,7 @@
       activeZipGatePrompt = false;
       const panel = document.getElementById(Adapter.PANEL_ROOT_ID);
       if (panel) {
+        captureBodyHeightForTransition(panel);
         renderPanel(panel);
         return;
       }
@@ -749,6 +830,7 @@
       // 3. Back button inside ZIP Pane, Price Prompt, or Submenu
       if (target.closest("#bici-qt-back-btn")) {
         if (activeZipGatePrompt) {
+          captureBodyHeightForTransition(container);
           activeZipGatePrompt = false;
           pendingFlipOpen = null;
           pendingFlipClose = null;
@@ -849,72 +931,43 @@
         e.preventDefault();
         const inp = container.querySelector("#bici-qt-custom-price-input");
         handleCustomPriceSubmission(container, inp ? inp.value : "");
-      } else if (e.target && e.target.id === "bici-qt-gate-zip-form") {
-        e.preventDefault();
-        const inp = container.querySelector("#bici-qt-gate-zip-input");
-        handleSelectZipSubmission(container, inp ? inp.value : "");
       }
     });
 
     container.addEventListener("input", (e) => {
       const inp = e.target;
-      if (!inp) return;
-      if (inp.id === "bici-qt-custom-price-input") {
+      if (inp && inp.id === "bici-qt-custom-price-input") {
         const sanitized = Core.sanitizePriceInput(inp.value);
         if (sanitized !== inp.value) inp.value = sanitized;
         const errEl = container.querySelector("#bici-qt-price-error");
-        if (errEl) errEl.style.display = "none";
-      } else if (inp.id === "bici-qt-gate-zip-input") {
-        const sanitized = Core.sanitizeZipInput(inp.value, CONFIG.limitsAndTiming.zipCodeLength);
-        if (sanitized !== inp.value) inp.value = sanitized;
-        const errEl = container.querySelector("#bici-qt-gate-error");
         if (errEl) errEl.style.display = "none";
       }
     });
 
     container.addEventListener("keydown", (e) => {
       const inp = e.target;
-      if (!inp) return;
+      if (!inp || inp.id !== "bici-qt-custom-price-input") return;
 
-      if (inp.id === "bici-qt-custom-price-input") {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          e.stopPropagation();
-          handleCustomPriceSubmission(container, inp.value);
-          return;
-        }
-        if (e.key === "Escape") {
-          e.preventDefault();
-          e.stopPropagation();
-          closeActivePromptToSubmenu(container);
-          return;
-        }
-        const allowed = Core.isAllowedPriceKeystroke(
-          inp.value,
-          e.key,
-          inp.selectionStart,
-          inp.selectionEnd,
-          e
-        );
-        if (!allowed) e.preventDefault();
-      } else if (inp.id === "bici-qt-gate-zip-input") {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          e.stopPropagation();
-          handleSelectZipSubmission(container, inp.value);
-          return;
-        }
-        if (e.key === "Escape") {
-          e.preventDefault();
-          e.stopPropagation();
-          activeZipGatePrompt = false;
-          renderPanel(container);
-          return;
-        }
-        if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key && e.key.length === 1 && !/^[0-9]$/.test(e.key)) {
-          e.preventDefault();
-        }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        handleCustomPriceSubmission(container, inp.value);
+        return;
       }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeActivePromptToSubmenu(container);
+        return;
+      }
+      const allowed = Core.isAllowedPriceKeystroke(
+        inp.value,
+        e.key,
+        inp.selectionStart,
+        inp.selectionEnd,
+        e
+      );
+      if (!allowed) e.preventDefault();
     });
 
     // Document-level Escape steps cleanly back from ZIP Pane -> Submenu/Home, Prompt -> Submenu, or Submenu -> Home,
@@ -938,6 +991,7 @@
         }
         if (activeZipGatePrompt) {
           e.preventDefault();
+          captureBodyHeightForTransition(panel);
           activeZipGatePrompt = false;
           renderPanel(panel);
         } else if (activePromptItem) {
@@ -1001,9 +1055,17 @@
     renderPanel(panel);
   }
 
-  // Observe Lightspeed Register DOM mutations while ignoring Warp-Speed's own UI renders
+  // Observe Lightspeed Register DOM mutations (active from document_start so #bici-quick-tile-root
+  // mounts synchronously in the microtask BEFORE First Paint across full-page customer-attach reloads).
   const observer = new MutationObserver((mutations) => {
     if (Adapter.isSelfMutationBatch(mutations)) return;
+
+    if (!document.getElementById(Adapter.PANEL_ROOT_ID) && !document.getElementById("transaction_discount_select")) {
+      const { input } = Adapter.findRegisterSearchControls();
+      if (input) {
+        mountQuickTileOverlay();
+      }
+    }
 
     if (pendingCustomPrice) {
       tryApplyPendingPrice();
@@ -1012,17 +1074,20 @@
     observerSyncPending = true;
     setTimeout(() => {
       observerSyncPending = false;
+      if (!document.body) return;
       Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
-      const crossPageResult = Adapter.safeRun("crossPageAutomations", () =>
-        Adapter.handleCrossPageAutomations()
-      );
-      if (crossPageResult === "discount_page" || crossPageResult === "completed_zero_sale") {
-        return;
+      if (document.readyState !== "loading") {
+        const crossPageResult = Adapter.safeRun("crossPageAutomations", () =>
+          Adapter.handleCrossPageAutomations()
+        );
+        if (crossPageResult === "discount_page" || crossPageResult === "completed_zero_sale") {
+          return;
+        }
       }
 
       if (!document.getElementById(Adapter.PANEL_ROOT_ID)) {
         const { input } = Adapter.findRegisterSearchControls();
-        if (input) {
+        if (input && !document.getElementById("transaction_discount_select")) {
           mountQuickTileOverlay();
         }
       } else {
@@ -1034,14 +1099,32 @@
     }, 0);
   });
 
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  if (document.documentElement) {
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  }
 
-  // Run initial setup for discount/payment sub-pages or main register view
-  Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
-  const initialCrossPage = Adapter.safeRun("crossPageAutomations", () =>
-    Adapter.handleCrossPageAutomations()
-  );
-  if (initialCrossPage !== "discount_page") {
+  function runPostParseSetup() {
+    Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
+    const initialCrossPage = Adapter.safeRun("crossPageAutomations", () =>
+      Adapter.handleCrossPageAutomations()
+    );
+    if (initialCrossPage !== "discount_page") {
+      if (!document.getElementById(Adapter.PANEL_ROOT_ID)) {
+        mountQuickTileOverlay();
+      } else {
+        syncAllRegisterEnhancements();
+      }
+    }
+  }
+
+  // Mount immediately if register controls are already parsed (e.g. script loaded at bottom of body),
+  // and run post-parse setup once full HTML is parsed (avoiding partial-DOM false negatives at document_start).
+  if (document.body && !document.getElementById("transaction_discount_select")) {
     mountQuickTileOverlay();
+  }
+  if (document.readyState === "loading" && typeof document.addEventListener === "function") {
+    document.addEventListener("DOMContentLoaded", runPostParseSetup, { once: true });
+  } else {
+    runPostParseSetup();
   }
 })(typeof globalThis !== "undefined" ? globalThis : this);
