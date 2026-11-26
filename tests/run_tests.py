@@ -238,6 +238,12 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["safetyQtyKeptVisible"] is True, "Qty. stays visible on Tile 6 Safety Gear")
         check(data["fleetQtyHidden"] is True, "Qty. label & input hidden on Tile 7 Fleet Parts while value=1 preserved")
         check(data["descLinkCollapsedRow"] is True, "Clicking description link collapsed row")
+    elif mode == "fleet_and_unpriced_guards":
+        check(data["fleetDisablesSelectZip"] is True, "Guard #1a: Fleet Parts disables Select ZIP as No ZIP (Fleet Use)")
+        check(data["fleetDonationConflict"] is True, "Guard #2: Fleet Parts + Cash Donation triggers conflict & hides 100% discount")
+        check(data["fleetWithCustomerConflict"] is True, "Guard #1b: Fleet Parts + attached customer triggers conflict & locks payment")
+        check(data["unpricedBikeBlocked"] is True, "Guard #3a: Unpriced $0 Used Bike locks payment even with customer attached")
+        check(data["discounted100PercentBikeAllowed"] is True, "Guard #3b: $150 Used Bike discounted 100% to $0 unlocks cleanly")
     elif mode == "payment_ttl_expired":
         check(data["finishSaleClicks"] == 0, "Expired sessionStorage token MUST NOT auto-click Finish Sale")
     elif mode == "payment_nonzero_blocked":
@@ -255,7 +261,7 @@ def run_chrome_scenarios() -> None:
         print("[SKIP] Chrome/Chromium binary not found; skipping headless DOM integration scenarios.")
         return
 
-    print("\n=== 3. Headless Chrome Runtime DOM Integration Suite (10 Scenarios) ===")
+    print("\n=== 3. Headless Chrome Runtime DOM Integration Suite (11 Scenarios) ===")
     harness_uri = (TESTS_DIR / "register_harness.html").as_uri()
     scenarios = [
         "e2e",
@@ -265,6 +271,7 @@ def run_chrome_scenarios() -> None:
         "fleet_discount_loop",
         "mixed_cart_and_collapse",
         "shared_wrapper_and_escape",
+        "fleet_and_unpriced_guards",
         "payment_ttl_expired",
         "payment_nonzero_blocked",
         "payment_zero_allowed",
@@ -293,7 +300,7 @@ def run_chrome_scenarios() -> None:
             verify_scenario_telemetry(mode, data)
             print(f"[OK] Scenario {mode} passed.")
 
-    print("[PASS] All 10 headless Chrome runtime integration scenarios passed.")
+    print("[PASS] All 11 headless Chrome runtime integration scenarios passed.")
 
 
 def main() -> None:

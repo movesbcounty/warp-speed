@@ -97,6 +97,14 @@
   );
   assert(!DERIVED.hideQtyDescriptions.includes("free light set"), "Tile 6 keeps Qty visible");
   assertEqual(DERIVED.allowedWalkInZips.length, 18, "Derived allowedWalkInZips has all 18 configured ZIPs");
+  assertEqual(DERIVED.promptPriceSpecs.length, 10, "Derived promptPriceSpecs covers all 10 promptPrice SKUs");
+  assert(
+    DERIVED.fleetConflictDescriptions.includes("cash / register donation") &&
+      DERIVED.fleetConflictDescriptions.includes("labor - flat fix") &&
+      DERIVED.fleetConflictDescriptions.includes("free helmet") &&
+      !DERIVED.fleetConflictDescriptions.includes("repair"),
+    "Derived fleetConflictDescriptions includes Labor/DIY/Donations/Safety without broad 'repair' alias"
+  );
   assertEqual(DERIVED.timedSpecsByDesc.length, 4, "3 active timed items + 1 legacy stand time spec");
 
   // Check unique 5-digit ZIPs
@@ -183,9 +191,14 @@
     "",
     "Returns empty string for named customer"
   );
-  assertEqual(Core.formatSidebarZipButtonLabel(true, ""), "Select ZIP", "Unattached label is Select ZIP");
-  assertEqual(Core.formatSidebarZipButtonLabel(false, "93101"), "✓ ZIP 93101", "Attached Walk-In ZIP shows ✓ ZIP 93101");
-  assertEqual(Core.formatSidebarZipButtonLabel(false, ""), "✓ Customer Set", "Attached named customer shows ✓ Customer Set");
+  assertEqual(Core.formatSidebarZipButtonLabel(true, "", false), "Select ZIP", "Unattached label is Select ZIP");
+  assertEqual(
+    Core.formatSidebarZipButtonLabel(true, "", true),
+    "No ZIP (Fleet Use)",
+    "Fleet checkout disables ZIP with No ZIP (Fleet Use) label"
+  );
+  assertEqual(Core.formatSidebarZipButtonLabel(false, "93101", false), "✓ ZIP 93101", "Attached Walk-In ZIP shows ✓ ZIP 93101");
+  assertEqual(Core.formatSidebarZipButtonLabel(false, "", false), "✓ Customer Set", "Attached named customer shows ✓ Customer Set");
 
   // 5. Expiring Session Token & Subtotal/Total Boundary Safety
   const tok = Core.createExpiringToken(1000, 8000);
@@ -220,7 +233,7 @@
     "hasPositivePaymentBalance returns true on paid $200.00 screen"
   );
 
-  // 6. Payment Lock & Banner Truth Table (10 states)
+  // 6. Payment Lock & Banner Truth Table (14 states including Section B Guards #1, #2, #3)
   assertEqual(
     Core.evaluatePaymentGate({
       isCollapsed: false,
@@ -230,7 +243,7 @@
       hasSafetyItem: false,
       currentTotal: 0
     }),
-    { lockPaymentButtons: true, bannerMode: "hidden" },
+    { lockPaymentButtons: true, disableSidebarZip: false, bannerMode: "hidden", lockReason: "missing_zip" },
     "Empty cart without customer locks payment"
   );
   assertEqual(
@@ -242,7 +255,7 @@
       hasSafetyItem: false,
       currentTotal: 35
     }),
-    { lockPaymentButtons: true, bannerMode: "hidden" },
+    { lockPaymentButtons: true, disableSidebarZip: false, bannerMode: "hidden", lockReason: "missing_zip" },
     "Paid cart without customer locks payment"
   );
   assertEqual(
@@ -254,7 +267,7 @@
       hasSafetyItem: false,
       currentTotal: 35
     }),
-    { lockPaymentButtons: false, bannerMode: "hidden" },
+    { lockPaymentButtons: false, disableSidebarZip: true, bannerMode: "hidden", lockReason: "none" },
     "Paid cart with customer unlocks payment"
   );
   assertEqual(
@@ -266,7 +279,7 @@
       hasSafetyItem: true,
       currentTotal: 0
     }),
-    { lockPaymentButtons: true, bannerMode: "safetyNeedsZip" },
+    { lockPaymentButtons: true, disableSidebarZip: false, bannerMode: "safetyNeedsZip", lockReason: "missing_zip" },
     "Free Safety Gear without customer requires ZIP"
   );
   assertEqual(
@@ -278,7 +291,7 @@
       hasSafetyItem: true,
       currentTotal: 0
     }),
-    { lockPaymentButtons: false, bannerMode: "safetyReadyZero" },
+    { lockPaymentButtons: false, disableSidebarZip: true, bannerMode: "safetyReadyZero", lockReason: "none" },
     "Free Safety Gear with customer unlocks 1-click completion"
   );
   assertEqual(
@@ -290,7 +303,7 @@
       hasSafetyItem: true,
       currentTotal: 25
     }),
-    { lockPaymentButtons: false, bannerMode: "hidden" },
+    { lockPaymentButtons: false, disableSidebarZip: true, bannerMode: "hidden", lockReason: "none" },
     "Safety Gear + $25 paid item hides $0 banner so paid checkout proceeds normally"
   );
   assertEqual(
@@ -302,8 +315,8 @@
       hasSafetyItem: false,
       currentTotal: 0
     }),
-    { lockPaymentButtons: false, bannerMode: "fleetReadyZero" },
-    "Internal $0 Fleet Parts checkout unlocks without requiring a customer ZIP"
+    { lockPaymentButtons: false, disableSidebarZip: true, bannerMode: "fleetReadyZero", lockReason: "none" },
+    "Internal $0 Fleet Parts checkout unlocks without ZIP and disables Select ZIP"
   );
   assertEqual(
     Core.evaluatePaymentGate({
@@ -314,8 +327,20 @@
       hasSafetyItem: false,
       currentTotal: 5.98
     }),
-    { lockPaymentButtons: true, bannerMode: "fleetNeedsDiscount" },
-    "Fleet Parts + unzeroed retail part prompts 100% discount and keeps payment locked"
+    { lockPaymentButtons: true, disableSidebarZip: true, bannerMode: "fleetNeedsDiscount", lockReason: "fleet_needs_discount" },
+    "Fleet Parts + unzeroed retail part prompts 100% discount, locks payment, and disables Select ZIP"
+  );
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: false,
+      customerMissing: false,
+      itemCount: 2,
+      hasFleetItem: true,
+      hasSafetyItem: false,
+      currentTotal: 150
+    }),
+    { lockPaymentButtons: true, disableSidebarZip: true, bannerMode: "fleetHasCustomerConflict", lockReason: "fleet_has_customer" },
+    "Guard #1: Fleet Parts with attached customer/ZIP locks payment and blocks 100% discount button"
   );
   assertEqual(
     Core.evaluatePaymentGate({
@@ -324,10 +349,48 @@
       itemCount: 2,
       hasFleetItem: true,
       hasSafetyItem: true,
+      hasFleetIncompatibleItem: true,
       currentTotal: 0
     }),
-    { lockPaymentButtons: true, bannerMode: "safetyNeedsZip" },
-    "Mixed Fleet + Safety Gear still requires ZIP for community giveaway"
+    { lockPaymentButtons: true, disableSidebarZip: true, bannerMode: "fleetIncompatibleItemConflict", lockReason: "fleet_incompatible_mix" },
+    "Guard #2a: Mixed Fleet + Safety Gear blocks checkout with incompatible-item conflict"
+  );
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: false,
+      customerMissing: true,
+      itemCount: 2,
+      hasFleetItem: true,
+      hasSafetyItem: false,
+      hasFleetIncompatibleItem: true,
+      currentTotal: 5
+    }),
+    { lockPaymentButtons: true, disableSidebarZip: true, bannerMode: "fleetIncompatibleItemConflict", lockReason: "fleet_incompatible_mix" },
+    "Guard #2b: Mixed Fleet + Cash Donation blocks 100% Fleet write-off"
+  );
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: false,
+      customerMissing: false,
+      itemCount: 1,
+      unpricedPromptItemName: "Refurbished Adult Bike",
+      hasPendingCustomPrice: false,
+      currentTotal: 0
+    }),
+    { lockPaymentButtons: true, disableSidebarZip: true, bannerMode: "unpricedPromptItem", lockReason: "unpriced_item" },
+    "Guard #3a: Unpriced prompt-price item locks payment and shows warning banner"
+  );
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: false,
+      customerMissing: true,
+      itemCount: 1,
+      unpricedPromptItemName: "Refurbished Adult Bike",
+      hasPendingCustomPrice: true,
+      currentTotal: 0
+    }),
+    { lockPaymentButtons: true, disableSidebarZip: false, bannerMode: "hidden", lockReason: "unpriced_item" },
+    "Guard #3b: While pendingCustomPrice is actively saving, locks payment without flashing error banner"
   );
   assertEqual(
     Core.evaluatePaymentGate({
@@ -338,7 +401,7 @@
       hasSafetyItem: true,
       currentTotal: 0
     }),
-    { lockPaymentButtons: false, bannerMode: "hidden" },
+    { lockPaymentButtons: false, disableSidebarZip: false, bannerMode: "hidden", lockReason: "none" },
     "Collapsed mode completely unlocks native Lightspeed controls"
   );
 

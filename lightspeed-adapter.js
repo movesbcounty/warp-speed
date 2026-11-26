@@ -441,8 +441,12 @@
       });
 
       const rows = Array.from(table.querySelectorAll("tr"));
+      const pairedEditRows = new Set();
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
+        if (pairedEditRows.has(row)) {
+          continue;
+        }
         const rowText = (row.textContent || "").toLowerCase();
         const hideTax = DERIVED.hideTaxDescriptions.some((desc) => rowText.includes(desc));
         const hidePrice = DERIVED.hidePriceDescriptions.some((desc) => rowText.includes(desc));
@@ -521,6 +525,7 @@
             nextText.includes("nutrition")
           ) {
             candidateContainers.push(nextRow);
+            pairedEditRows.add(nextRow);
           }
         }
 
@@ -766,6 +771,43 @@
       const rowTxt = (tr.textContent || "").toLowerCase();
       return DERIVED.safetyDescriptions.some((desc) => rowTxt.includes(desc));
     });
+    const hasFleetIncompatibleItem = itemRows.some((tr) => {
+      const rowTxt = (tr.textContent || "").toLowerCase();
+      return DERIVED.fleetConflictDescriptions.some((desc) => rowTxt.includes(desc));
+    });
+
+    let unpricedPromptItemName = "";
+    for (const tr of itemRows) {
+      const rowRaw = tr.textContent || "";
+      const rowLower = rowRaw.toLowerCase();
+      const matchedPromptSpec = DERIVED.promptPriceSpecs.find((spec) => rowLower.includes(spec.lsDescLower));
+      if (!matchedPromptSpec) continue;
+
+      const nextSibling = tr.nextElementSibling;
+      const openPriceInput =
+        nextSibling && nextSibling.classList.contains("edit_row")
+          ? nextSibling.querySelector('input[name="edit_item_price"], input[id^="edit_item_price_"], input[name*="price"]')
+          : null;
+      if (openPriceInput && isZeroOrEmptyPriceInput(openPriceInput)) {
+        unpricedPromptItemName = matchedPromptSpec.displayName;
+        break;
+      }
+
+      const dollarRegex = /\$([0-9,]+(?:\.[0-9]{1,2})?)/g;
+      let m = null;
+      let hasPositiveDollarOnRow = false;
+      while ((m = dollarRegex.exec(rowRaw)) !== null) {
+        const amt = parseFloat(m[1].replace(/,/g, "")) || 0;
+        if (amt > CONFIG.limitsAndTiming.zeroDollarEpsilon) {
+          hasPositiveDollarOnRow = true;
+          break;
+        }
+      }
+      if (!hasPositiveDollarOnRow) {
+        unpricedPromptItemName = matchedPromptSpec.displayName;
+        break;
+      }
+    }
 
     let currentTotal = 0;
     let foundTotalsPanel = false;
@@ -794,6 +836,8 @@
       itemCount: itemRows.length,
       hasFleetItem,
       hasSafetyItem,
+      hasFleetIncompatibleItem,
+      unpricedPromptItemName,
       currentTotal
     };
   }

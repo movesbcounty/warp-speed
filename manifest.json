@@ -10,13 +10,20 @@
         "https://*.merchantos.com/register.php*"
       ],
       "css": ["styles.css"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://us.merchantos.com/register.php*",
+        "https://*.merchantos.com/register.php*"
+      ],
       "js": [
         "config.js",
         "core.js",
         "lightspeed-adapter.js",
         "content.js"
       ],
-      "run_at": "document_start"
+      "run_at": "document_end"
     }
   ]
 }

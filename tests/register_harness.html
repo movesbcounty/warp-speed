@@ -283,15 +283,22 @@
             telemetry.addMultipleCalls.push({ itemId: String(itemId), qty: String(qty), lineId });
             setTimeout(() => {
               const tbody = document.getElementById("mock-cart-body");
-              const descByItemId = {
+              const legacyDescOverrides = {
                 "7856": "Labor - Acoustic Bike (10 Min Min)",
-                "7870": "Safety Light Set - Community Distribution",
-                "7871": "Safety Helmet - Community Distribution",
                 "7873": "Fleet Maint - Education South County (10m)"
               };
-              const unitByItemId = { "7856": 10 };
-              const desc = descByItemId[String(itemId)] || "Fleet Maint - Education South County (10m)";
-              const unit = unitByItemId[String(itemId)] || 0;
+              let matchedCfg = null;
+              if (window.BiciWarpSpeed && window.BiciWarpSpeed.CONFIG) {
+                Object.values(window.BiciWarpSpeed.CONFIG.menus).forEach((m) => {
+                  (m.items || []).forEach((it) => {
+                    if (String(it.itemId) === String(itemId)) matchedCfg = it;
+                  });
+                });
+              }
+              const desc =
+                legacyDescOverrides[String(itemId)] ||
+                (matchedCfg ? matchedCfg.lsDescription : "Fleet Maint - Education South County (10m)");
+              const unit = matchedCfg ? Number(matchedCfg.unitPrice || 0) : 0;
               const sub = (unit * (parseInt(qty, 10) || 1)).toFixed(2);
               tbody.insertAdjacentHTML(
                 "beforeend",
@@ -349,6 +356,7 @@
       out.textContent = JSON.stringify(telemetry, null, 2);
     }
 
+    function runHarnessScenario() {
     if (testMode === "payment_ttl_expired" || testMode === "payment_nonzero_blocked" || testMode === "payment_zero_allowed") {
       setTimeout(finishTelemetry, 120);
     } else if (testMode === "e2e") {
@@ -422,44 +430,38 @@
           document.querySelector('.bici-price-preset-btn[data-preset-price="175"]').click();
 
           setTimeout(() => {
-            // Fleet Parts & Safety Gear
+            // Free Safety Gear added to customer sale (Fleet Parts tested separately in zero_gate & fleet_and_unpriced_guards)
             document.querySelector("#bici-qt-back-btn").click();
-            document.querySelector('.bici-qt-tile[data-menu="bench"]').click();
-            document.querySelector('.bici-qt-item-btn[data-sku="210000008180"]').click();
+            document.querySelector('.bici-qt-tile[data-menu="safety"]').click();
+            document.querySelector('.bici-qt-item-btn[data-sku="210000008177"]').click();
 
             setTimeout(() => {
-              document.querySelector("#bici-qt-back-btn").click();
-              document.querySelector('.bici-qt-tile[data-menu="safety"]').click();
-              document.querySelector('.bici-qt-item-btn[data-sku="210000008177"]').click();
+              document.getElementById("bici-sidebar-select-zip-btn").click();
+              telemetry.zipGateOpened = document.getElementById("bici-zip-gate-box") !== null;
+              telemetry.zipGateHasNoManualInput = document.getElementById("bici-qt-gate-zip-form") === null;
 
               setTimeout(() => {
-                document.getElementById("bici-sidebar-select-zip-btn").click();
-                telemetry.zipGateOpened = document.getElementById("bici-zip-gate-box") !== null;
-                telemetry.zipGateHasNoManualInput = document.getElementById("bici-qt-gate-zip-form") === null;
+                document.querySelector('.bici-zip-gate-btn[data-zip="93101"]').click();
 
                 setTimeout(() => {
-                  document.querySelector('.bici-zip-gate-btn[data-zip="93101"]').click();
-
-                  setTimeout(() => {
-                    const zipBtnAfter = document.getElementById("bici-sidebar-select-zip-btn");
-                    const zipWrapAfter = document.getElementById("bici-sidebar-select-zip-wrap");
-                    telemetry.zipGateClosedAfterPick = document.getElementById("bici-zip-gate-box") === null;
-                    telemetry.returnedToHomePaneOnZipPick = document.querySelector(".bici-qt-grid-home") !== null;
-                    telemetry.selectZipDisabledAfterPick = zipBtnAfter.disabled;
-                    telemetry.selectZipLabelAfterPick = zipBtnAfter.textContent;
-                    zipWrapAfter.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
-                    const tipAfterZip = document.getElementById("bici-custom-tooltip");
-                    telemetry.attachedZipTooltipText =
-                      tipAfterZip && tipAfterZip.classList.contains("is-visible")
-                        ? tipAfterZip.textContent.trim()
-                        : null;
-                    cardBtn.click();
-                    otherPayBtn.click();
-                    telemetry.editRowOpenCountAfterAll = document.querySelectorAll("tr.edit_row").length;
-                    finishTelemetry();
-                  }, 260);
-                }, 180);
-              }, 120);
+                  const zipBtnAfter = document.getElementById("bici-sidebar-select-zip-btn");
+                  const zipWrapAfter = document.getElementById("bici-sidebar-select-zip-wrap");
+                  telemetry.zipGateClosedAfterPick = document.getElementById("bici-zip-gate-box") === null;
+                  telemetry.returnedToHomePaneOnZipPick = document.querySelector(".bici-qt-grid-home") !== null;
+                  telemetry.selectZipDisabledAfterPick = zipBtnAfter.disabled;
+                  telemetry.selectZipLabelAfterPick = zipBtnAfter.textContent;
+                  zipWrapAfter.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+                  const tipAfterZip = document.getElementById("bici-custom-tooltip");
+                  telemetry.attachedZipTooltipText =
+                    tipAfterZip && tipAfterZip.classList.contains("is-visible")
+                      ? tipAfterZip.textContent.trim()
+                      : null;
+                  cardBtn.click();
+                  otherPayBtn.click();
+                  telemetry.editRowOpenCountAfterAll = document.querySelectorAll("tr.edit_row").length;
+                  finishTelemetry();
+                }, 260);
+              }, 180);
             }, 120);
           }, 220);
         }, 220);
@@ -710,6 +712,76 @@
           finishTelemetry();
         }, 80);
       }, 80);
+    } else if (testMode === "fleet_and_unpriced_guards") {
+      // 1. Guard #1a: Adding Fleet Parts disables Select ZIP as "No ZIP (Fleet Use)"
+      document.querySelector('.bici-qt-tile[data-menu="bench"]').click();
+      document.querySelector('.bici-qt-item-btn[data-sku="210000008180"]').click();
+      setTimeout(() => {
+        const zipBtn = document.getElementById("bici-sidebar-select-zip-btn");
+        const cardBtn = document.getElementById("cardPaymentButton");
+        const banner = document.getElementById("bici-bench-mode-banner");
+        const zeroBtn = document.getElementById("bici-bench-zero-btn");
+        telemetry.fleetDisablesSelectZip = zipBtn.disabled && zipBtn.textContent === "No ZIP (Fleet Use)";
+
+        // 2. Guard #2: Adding $5 Cash Donation alongside Fleet Parts triggers red conflict banner & locks Card
+        document.querySelector("#bici-qt-back-btn").click();
+        document.querySelector('.bici-qt-tile[data-menu="diy"]').click();
+        document.querySelector('.bici-qt-item-btn[data-sku="210000008197"]').click();
+        setTimeout(() => {
+          telemetry.fleetDonationConflict =
+            banner.classList.contains("is-conflict") &&
+            window.getComputedStyle(zeroBtn).display === "none" &&
+            cardBtn.classList.contains("bici-payment-locked");
+
+          // 3. Guard #1b: Fleet Parts + Attached Customer triggers red conflict banner & hides 100% discount button
+          document.getElementById("mock-cart-body").innerHTML = "";
+          window.refreshMockTotal();
+          const custInput = document.getElementById("find_customer_text");
+          custInput.value = "Jane Doe";
+          document.getElementById("searchCustomerButton").click();
+          document.querySelector("#bici-qt-back-btn").click();
+          document.querySelector('.bici-qt-tile[data-menu="bench"]').click();
+          document.querySelector('.bici-qt-item-btn[data-sku="210000008180"]').click();
+          document.querySelector("#bici-qt-back-btn").click();
+          document.querySelector('.bici-qt-tile[data-menu="newParts"]').click();
+          document.querySelector('.bici-qt-item-btn[data-sku="210000000183"]').click();
+          setTimeout(() => {
+            telemetry.fleetWithCustomerConflict =
+              banner.classList.contains("is-conflict") &&
+              window.getComputedStyle(zeroBtn).display === "none" &&
+              cardBtn.classList.contains("bici-payment-locked");
+
+            // 4. Guard #3: Unpriced $0 Used Bike blocks payment even with customer attached, while $150 unit price (100% discounted to $0 subtotal) unlocks!
+            document.getElementById("mock-cart-body").innerHTML =
+              '<tr id="line_501_3" class="popdisplay_line">' +
+              '<td><a data-automation="saleLineItemDescriptionLink" href="#">Used Bike - Refurbished Adult</a></td>' +
+              '<td id="bike-unit-price">$0.00</td><td>1</td><td>Yes</td><td class="popdisplay_subtotal">$0.00</td>' +
+              "</tr>";
+            window.refreshMockTotal();
+            setTimeout(() => {
+              telemetry.unpricedBikeBlocked =
+                banner.classList.contains("is-conflict") &&
+                cardBtn.classList.contains("bici-payment-locked");
+
+              // Simulate legitimate $150.00 unit price with 100% Community Access discount ($0.00 subtotal)
+              document.getElementById("bike-unit-price").textContent = "$150.00";
+              setTimeout(() => {
+                telemetry.discounted100PercentBikeAllowed =
+                  window.getComputedStyle(banner).display === "none" &&
+                  !cardBtn.classList.contains("bici-payment-locked");
+                finishTelemetry();
+              }, 80);
+            }, 80);
+          }, 80);
+        }, 80);
+      }, 80);
+    }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", runHarnessScenario, { once: true });
+    } else {
+      runHarnessScenario();
     }
   </script>
 </body>

@@ -50,12 +50,15 @@
     diy: CONFIG.durationBars.diy.defaultMultiplier
   };
   let autoDiscountInFlight = false;
+  let zipAttachmentInFlight = false;
   let observerSyncPending = false;
   let pendingFlipOpen = null;
   let pendingFlipClose = null;
   let pendingHeightTransition = null;
   let activeHeightAnim = null;
   let activeTooltipAnchor = null;
+  let currentPaymentLockMessage = CONFIG.messages.lockedPaymentPrompt;
+  let currentLockShouldShakeZip = true;
   let toastTimerId = null;
   let zipShakeTimerId = null;
 
@@ -507,6 +510,9 @@
   }
 
   function openZipPaneFromSidebar() {
+    if (zipAttachmentInFlight) return false;
+    const zipBtn = document.getElementById(Adapter.SIDEBAR_ZIP_BTN_ID);
+    if (zipBtn && zipBtn.disabled) return false;
     const panel = document.getElementById(Adapter.PANEL_ROOT_ID);
     if (!panel) return false;
     captureBodyHeightForTransition(panel);
@@ -523,12 +529,18 @@
   }
 
   function handleSelectZipSubmission(container, rawZip) {
+    if (zipAttachmentInFlight) return false;
     const parsed = Core.parseValidZipCode(
       rawZip,
       CONFIG.limitsAndTiming.zipCodeLength,
       DERIVED.allowedWalkInZips
     );
     if (!parsed.valid) return false;
+
+    zipAttachmentInFlight = true;
+    setTimeout(() => {
+      zipAttachmentInFlight = false;
+    }, CONFIG.limitsAndTiming.discountInFlightResetMs);
 
     const bodyEl = container.querySelector("#bici-qt-body");
     const prevHeight = bodyEl ? bodyEl.getBoundingClientRect().height : 0;
@@ -545,7 +557,9 @@
     renderPanel(container);
 
     const submitAttach = () => {
+      cancelActiveHeightAnim(container.querySelector("#bici-qt-body"));
       const res = Adapter.attachWalkInZipCustomer(parsed.zip);
+      zipAttachmentInFlight = false;
       if (!res.ok) {
         showHeaderToast(CONFIG.messages.alreadyAttachedCustomerError);
       }
@@ -606,9 +620,25 @@
    */
   function syncBannerAndPaymentGate() {
     const customerMissing = Adapter.isCustomerMissingFromSale();
+    const cart = Adapter.getCartSummary();
+    const hasPendingCustomPrice = Boolean(
+      pendingCustomPrice && Date.now() <= pendingCustomPrice.expiresAt
+    );
+    const gate = Core.evaluatePaymentGate({
+      isCollapsed,
+      customerMissing,
+      itemCount: cart.itemCount,
+      hasFleetItem: cart.hasFleetItem,
+      hasSafetyItem: cart.hasSafetyItem,
+      hasFleetIncompatibleItem: cart.hasFleetIncompatibleItem,
+      unpricedPromptItemName: cart.unpricedPromptItemName,
+      hasPendingCustomPrice,
+      currentTotal: cart.currentTotal,
+      zeroEpsilon: CONFIG.limitsAndTiming.zeroDollarEpsilon
+    });
 
-    // Auto-close Select ZIP pane if a customer was attached via Lightspeed's native Search Customers bar
-    if (activeZipGatePrompt && !customerMissing) {
+    // Auto-close Select ZIP pane if a customer was attached or Fleet Parts disabled ZIP selection
+    if (activeZipGatePrompt && gate.disableSidebarZip) {
       activeZipGatePrompt = false;
       const panel = document.getElementById(Adapter.PANEL_ROOT_ID);
       if (panel) {
@@ -618,18 +648,24 @@
       }
     }
 
-    const cart = Adapter.getCartSummary();
-    const gate = Core.evaluatePaymentGate({
-      isCollapsed,
-      customerMissing,
-      itemCount: cart.itemCount,
-      hasFleetItem: cart.hasFleetItem,
-      hasSafetyItem: cart.hasSafetyItem,
-      currentTotal: cart.currentTotal,
-      zeroEpsilon: CONFIG.limitsAndTiming.zeroDollarEpsilon
-    });
+    if (gate.lockReason === "unpriced_item") {
+      currentPaymentLockMessage = `Enter a price greater than $0 on ${cart.unpricedPromptItemName} before payment.`;
+      currentLockShouldShakeZip = false;
+    } else if (gate.lockReason === "fleet_has_customer") {
+      currentPaymentLockMessage = CONFIG.messages.fleetHasCustomerPrompt;
+      currentLockShouldShakeZip = false;
+    } else if (gate.lockReason === "fleet_incompatible_mix") {
+      currentPaymentLockMessage = CONFIG.messages.fleetIncompatibleMixPrompt;
+      currentLockShouldShakeZip = false;
+    } else if (gate.lockReason === "fleet_needs_discount") {
+      currentPaymentLockMessage = CONFIG.messages.fleetNeedsDiscountPrompt;
+      currentLockShouldShakeZip = false;
+    } else {
+      currentPaymentLockMessage = CONFIG.messages.lockedPaymentPrompt;
+      currentLockShouldShakeZip = true;
+    }
 
-    // 1. Update Fleet / Safety Gear Checkout Banner
+    // 1. Update Fleet / Safety Gear / Conflict Checkout Banner
     const banner = document.getElementById("bici-bench-mode-banner");
     if (banner) {
       const msgSpan = banner.querySelector("#bici-bench-mode-msg");
@@ -641,8 +677,33 @@
       } else {
         if (banner.style.display !== "flex") banner.style.display = "flex";
 
-        if (gate.bannerMode === "fleetNeedsDiscount") {
+        if (gate.bannerMode === "unpricedPromptItem") {
           banner.classList.remove("is-zeroed");
+          banner.classList.add("is-conflict");
+          const nextHtml = `⛔ <strong>PRICE REQUIRED:</strong> <strong>${Core.escapeHtml(
+            cart.unpricedPromptItemName
+          )}</strong> is still at <strong>$0</strong> — click the item in the cart to enter a price (or remove it) before payment.`;
+          if (msgSpan && msgSpan.innerHTML !== nextHtml) msgSpan.innerHTML = nextHtml;
+          if (zeroBtn) zeroBtn.style.display = "none";
+          if (finishBtn) finishBtn.style.display = "none";
+        } else if (gate.bannerMode === "fleetHasCustomerConflict") {
+          banner.classList.remove("is-zeroed");
+          banner.classList.add("is-conflict");
+          const nextHtml =
+            "⛔ <strong>FLEET PARTS CONFLICT:</strong> Internal Fleet Parts cannot be attached to a customer or ZIP — click <strong>Remove</strong> next to the customer above, or delete the Fleet Parts line.";
+          if (msgSpan && msgSpan.innerHTML !== nextHtml) msgSpan.innerHTML = nextHtml;
+          if (zeroBtn) zeroBtn.style.display = "none";
+          if (finishBtn) finishBtn.style.display = "none";
+        } else if (gate.bannerMode === "fleetIncompatibleItemConflict") {
+          banner.classList.remove("is-zeroed");
+          banner.classList.add("is-conflict");
+          const nextHtml =
+            "⛔ <strong>FLEET PARTS CONFLICT:</strong> Separate customer items (<strong>Labor, Stand Time, Donations, or Free Safety Gear</strong>) from internal <strong>Fleet Parts</strong> checkouts.";
+          if (msgSpan && msgSpan.innerHTML !== nextHtml) msgSpan.innerHTML = nextHtml;
+          if (zeroBtn) zeroBtn.style.display = "none";
+          if (finishBtn) finishBtn.style.display = "none";
+        } else if (gate.bannerMode === "fleetNeedsDiscount") {
+          banner.classList.remove("is-zeroed", "is-conflict");
           const nextHtml = `🔧 <strong>FLEET PARTS CHECKOUT:</strong> Cart has <strong>${Core.escapeHtml(
             Core.formatCurrency(cart.currentTotal)
           )}</strong> in parts — click button on right to zero out via <strong>100% Shop / Fleet Use Discount ($0 Due)</strong>.`;
@@ -650,6 +711,7 @@
           if (zeroBtn) zeroBtn.style.display = "inline-block";
           if (finishBtn) finishBtn.style.display = "none";
         } else if (gate.bannerMode === "fleetReadyZero") {
+          banner.classList.remove("is-conflict");
           banner.classList.add("is-zeroed");
           const nextHtml =
             "✅ <strong>FLEET PARTS CHECKOUT ($0 Total Due):</strong> Ready to record! Add any parts used, or click <strong>Complete $0 Checkout →</strong> on the right.";
@@ -667,6 +729,7 @@
           }
         } else {
           const needsZip = gate.bannerMode === "safetyNeedsZip";
+          banner.classList.remove("is-conflict");
           banner.classList.toggle("is-zeroed", !needsZip);
           const nextHtml = needsZip
             ? "⚠️ <strong>FREE SAFETY GEAR ($0 Total Due):</strong> Click <strong>Select ZIP</strong> on the right first, then click <strong>Complete $0 Distribution Now</strong>."
@@ -713,7 +776,7 @@
           zipBtn.className = "bici-sidebar-zip-btn";
           zipBtn.textContent = "Select ZIP";
           zipBtn.addEventListener("click", () => {
-            if (!Adapter.isCustomerMissingFromSale()) return;
+            if (zipBtn.disabled || !Adapter.isCustomerMissingFromSale()) return;
             openZipPaneFromSidebar();
           });
           wrap.appendChild(zipBtn);
@@ -730,22 +793,29 @@
       const zipBtn = wrap.querySelector(`#${Adapter.SIDEBAR_ZIP_BTN_ID}`);
       if (zipBtn) {
         const attachedZip = customerMissing ? "" : Adapter.getAttachedWalkInZip();
-        const nextBtnLabel = Core.formatSidebarZipButtonLabel(customerMissing, attachedZip);
+        const nextBtnLabel = Core.formatSidebarZipButtonLabel(
+          customerMissing,
+          attachedZip,
+          cart.hasFleetItem
+        );
         if (zipBtn.textContent !== nextBtnLabel) zipBtn.textContent = nextBtnLabel;
-        zipBtn.disabled = !customerMissing;
-        zipBtn.classList.toggle("is-active", Boolean(customerMissing && activeZipGatePrompt));
+        zipBtn.disabled = gate.disableSidebarZip;
+        zipBtn.classList.toggle("is-fleet-disabled", Boolean(customerMissing && cart.hasFleetItem));
+        zipBtn.classList.toggle("is-active", Boolean(!gate.disableSidebarZip && activeZipGatePrompt));
         zipBtn.removeAttribute("title");
-        const zipTooltip = customerMissing
-          ? CONFIG.messages.selectZipUnsetTooltip
-          : attachedZip
-          ? `ZIP ${attachedZip} attached to sale.`
-          : CONFIG.messages.customerAttachedTooltip;
+        const zipTooltip = !customerMissing
+          ? attachedZip
+            ? `ZIP ${attachedZip} attached to sale.`
+            : CONFIG.messages.customerAttachedTooltip
+          : cart.hasFleetItem
+          ? CONFIG.messages.fleetNoZipTooltip
+          : CONFIG.messages.selectZipUnsetTooltip;
         zipBtn.setAttribute("data-bici-tooltip", zipTooltip);
         // Mirror tooltip onto wrapper when button is disabled so Chrome mouseover always fires
-        if (customerMissing) {
-          wrap.removeAttribute("data-bici-tooltip");
-        } else {
+        if (gate.disableSidebarZip) {
           wrap.setAttribute("data-bici-tooltip", zipTooltip);
+        } else {
+          wrap.removeAttribute("data-bici-tooltip");
         }
       }
     }
@@ -759,7 +829,7 @@
         btn.setAttribute("aria-disabled", "true");
         btn.removeAttribute("title");
         if (!isNativeRequestPayment) {
-          btn.setAttribute("data-bici-tooltip", CONFIG.messages.lockedPaymentPrompt);
+          btn.setAttribute("data-bici-tooltip", currentPaymentLockMessage);
         }
       } else {
         btn.classList.remove("bici-payment-locked");
@@ -939,8 +1009,10 @@
         if (typeof e.stopImmediatePropagation === "function") {
           e.stopImmediatePropagation();
         }
-        showHeaderToast(CONFIG.messages.lockedPaymentPrompt);
-        triggerSidebarZipAttentionShake();
+        showHeaderToast(currentPaymentLockMessage);
+        if (currentLockShouldShakeZip) {
+          triggerSidebarZipAttentionShake();
+        }
       },
       true
     );
@@ -952,6 +1024,11 @@
    */
   function bindDelegatedPanelEvents(container) {
     container.addEventListener("click", (e) => {
+      if (zipAttachmentInFlight) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       const target = e.target;
       if (!target || typeof target.closest !== "function") return;
 
@@ -1221,17 +1298,12 @@
     renderPanel(panel);
   }
 
-  // Observe Lightspeed Register DOM mutations (active from document_start so #bici-quick-tile-root
-  // mounts synchronously in the microtask BEFORE First Paint across full-page customer-attach reloads).
+  // Styles are preloaded via manifest `document_start`, while JS DOM mounting and `MutationObserver`
+  // start strictly once HTML parsing finishes (`DOMContentLoaded`) — avoiding mid-parse collisions
+  // with Lightspeed's inline scripts and React sidebar hydration while still mounting hundreds of ms
+  // before `document_idle` / `window.onload`.
   const observer = new MutationObserver((mutations) => {
     if (Adapter.isSelfMutationBatch(mutations)) return;
-
-    if (!document.getElementById(Adapter.PANEL_ROOT_ID) && !document.getElementById("transaction_discount_select")) {
-      const { input } = Adapter.findRegisterSearchControls();
-      if (input) {
-        mountQuickTileOverlay();
-      }
-    }
 
     if (pendingCustomPrice) {
       tryApplyPendingPrice();
@@ -1242,13 +1314,11 @@
       observerSyncPending = false;
       if (!document.body) return;
       Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
-      if (document.readyState !== "loading") {
-        const crossPageResult = Adapter.safeRun("crossPageAutomations", () =>
-          Adapter.handleCrossPageAutomations()
-        );
-        if (crossPageResult === "discount_page" || crossPageResult === "completed_zero_sale") {
-          return;
-        }
+      const crossPageResult = Adapter.safeRun("crossPageAutomations", () =>
+        Adapter.handleCrossPageAutomations()
+      );
+      if (crossPageResult === "discount_page" || crossPageResult === "completed_zero_sale") {
+        return;
       }
 
       if (!document.getElementById(Adapter.PANEL_ROOT_ID)) {
@@ -1265,32 +1335,27 @@
     }, 0);
   });
 
-  if (document.documentElement) {
-    observer.observe(document.documentElement, { childList: true, subtree: true });
-  }
-
-  function runPostParseSetup() {
+  function startDomLifecycle() {
     Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
     const initialCrossPage = Adapter.safeRun("crossPageAutomations", () =>
       Adapter.handleCrossPageAutomations()
     );
-    if (initialCrossPage !== "discount_page") {
+    if (initialCrossPage !== "discount_page" && initialCrossPage !== "completed_zero_sale") {
       if (!document.getElementById(Adapter.PANEL_ROOT_ID)) {
         mountQuickTileOverlay();
       } else {
         syncAllRegisterEnhancements();
       }
     }
+    const observeRoot = document.body || document.documentElement;
+    if (observeRoot) {
+      observer.observe(observeRoot, { childList: true, subtree: true });
+    }
   }
 
-  // Mount immediately if register controls are already parsed (e.g. script loaded at bottom of body),
-  // and run post-parse setup once full HTML is parsed (avoiding partial-DOM false negatives at document_start).
-  if (document.body && !document.getElementById("transaction_discount_select")) {
-    mountQuickTileOverlay();
-  }
   if (document.readyState === "loading" && typeof document.addEventListener === "function") {
-    document.addEventListener("DOMContentLoaded", runPostParseSetup, { once: true });
+    document.addEventListener("DOMContentLoaded", startDomLifecycle, { once: true });
   } else {
-    runPostParseSetup();
+    startDomLifecycle();
   }
 })(typeof globalThis !== "undefined" ? globalThis : this);

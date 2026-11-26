@@ -146,12 +146,15 @@
 
   /**
    * Returns the right-sidebar ZIP button label:
-   *   - `"Select ZIP"` while no customer is attached
+   *   - `"Select ZIP"` while no customer is attached on a customer sale
+   *   - `"No ZIP (Fleet Use)"` while no customer is attached on an internal Fleet Parts checkout
    *   - `"✓ ZIP 93101"` when an anonymous Walk-In ZIP customer is attached
    *   - `"✓ Customer Set"` when a named customer profile is attached
    */
-  function formatSidebarZipButtonLabel(customerMissing, attachedWalkInZip) {
-    if (customerMissing) return "Select ZIP";
+  function formatSidebarZipButtonLabel(customerMissing, attachedWalkInZip, hasFleetItem) {
+    if (customerMissing) {
+      return hasFleetItem ? "No ZIP (Fleet Use)" : "Select ZIP";
+    }
     const zip = String(attachedWalkInZip || "").trim();
     if (/^\d{5}$/.test(zip)) {
       return `✓ ZIP ${zip}`;
@@ -224,44 +227,91 @@
 
   /**
    * Pure decision table governing:
-   *   1. Whether native register payment buttons (`Card`, `Other payments`) must be locked until a Customer/ZIP is attached.
-   *   2. Which checkout banner state (if any) should display for Tile 6 (`Free Safety Gear`) or Tile 7 (`Fleet Parts`).
+   *   1. Whether native register payment buttons (`Card`, `Other payments`) must be locked, and why (`lockReason`).
+   *   2. Whether the right-sidebar `Select ZIP` button should be disabled (`disableSidebarZip`).
+   *   3. Which checkout/conflict banner state (`bannerMode`) should display.
    */
   function evaluatePaymentGate(state) {
     const isCollapsed = Boolean(state.isCollapsed);
     const customerMissing = Boolean(state.customerMissing);
-    const itemCount = Number(state.itemCount) || 0;
     const hasFleetItem = Boolean(state.hasFleetItem);
     const hasSafetyItem = Boolean(state.hasSafetyItem);
+    const hasFleetIncompatibleItem = Boolean(state.hasFleetIncompatibleItem);
+    const unpricedPromptItemName = String(state.unpricedPromptItemName || "").trim();
+    const hasPendingCustomPrice = Boolean(state.hasPendingCustomPrice);
     const currentTotal = Number(state.currentTotal) || 0;
     const epsilon = typeof state.zeroEpsilon === "number" ? state.zeroEpsilon : 0.001;
     const isZeroTotal = currentTotal <= epsilon;
 
-    // Strictly internal $0.00 Fleet Parts checkouts (with no customer safety gear mixed in) do not require a customer ZIP.
-    const isFleetOnlyZeroCheckout =
-      itemCount > 0 && hasFleetItem && !hasSafetyItem && isZeroTotal;
-
-    const lockPaymentButtons =
-      !isCollapsed && customerMissing && !isFleetOnlyZeroCheckout;
-
-    let bannerMode = "hidden";
-    if (!isCollapsed) {
-      if (hasFleetItem) {
-        if (!isZeroTotal) {
-          bannerMode = "fleetNeedsDiscount";
-        } else if (hasSafetyItem && customerMissing) {
-          bannerMode = "safetyNeedsZip";
-        } else {
-          bannerMode = "fleetReadyZero";
-        }
-      } else if (hasSafetyItem && isZeroTotal) {
-        bannerMode = customerMissing ? "safetyNeedsZip" : "safetyReadyZero";
-      }
+    if (isCollapsed) {
+      return {
+        lockPaymentButtons: false,
+        disableSidebarZip: !customerMissing,
+        bannerMode: "hidden",
+        lockReason: "none"
+      };
     }
 
+    // 1. Guard #3: Prompt-price SKU sitting at raw $0.00 unit price in cart
+    if (unpricedPromptItemName) {
+      return {
+        lockPaymentButtons: true,
+        disableSidebarZip: !customerMissing || hasFleetItem,
+        bannerMode: hasPendingCustomPrice ? "hidden" : "unpricedPromptItem",
+        lockReason: "unpriced_item"
+      };
+    }
+
+    // 2. Guards #1 & #2: Internal Fleet Parts checkouts forbid attached customers & customer-service/giveaway items
+    if (hasFleetItem) {
+      if (!customerMissing) {
+        return {
+          lockPaymentButtons: true,
+          disableSidebarZip: true,
+          bannerMode: "fleetHasCustomerConflict",
+          lockReason: "fleet_has_customer"
+        };
+      }
+      if (hasFleetIncompatibleItem || hasSafetyItem) {
+        return {
+          lockPaymentButtons: true,
+          disableSidebarZip: true,
+          bannerMode: "fleetIncompatibleItemConflict",
+          lockReason: "fleet_incompatible_mix"
+        };
+      }
+      if (!isZeroTotal) {
+        return {
+          lockPaymentButtons: true,
+          disableSidebarZip: true,
+          bannerMode: "fleetNeedsDiscount",
+          lockReason: "fleet_needs_discount"
+        };
+      }
+      return {
+        lockPaymentButtons: false,
+        disableSidebarZip: true,
+        bannerMode: "fleetReadyZero",
+        lockReason: "none"
+      };
+    }
+
+    // 3. Free Safety Gear ($0.00 community distribution): requires customer/ZIP
+    if (hasSafetyItem && isZeroTotal) {
+      return {
+        lockPaymentButtons: customerMissing,
+        disableSidebarZip: !customerMissing,
+        bannerMode: customerMissing ? "safetyNeedsZip" : "safetyReadyZero",
+        lockReason: customerMissing ? "missing_zip" : "none"
+      };
+    }
+
+    // 4. Standard customer cart (empty, paid, or 100% Community Access discounted)
     return {
-      lockPaymentButtons,
-      bannerMode
+      lockPaymentButtons: customerMissing,
+      disableSidebarZip: !customerMissing,
+      bannerMode: "hidden",
+      lockReason: customerMissing ? "missing_zip" : "none"
     };
   }
 

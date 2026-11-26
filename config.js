@@ -41,7 +41,7 @@
       flipCloseDurationMs: 135,
       flipSiblingFadeMs: 120,
       zipHeightAnimDurationMs: 160,
-      zipCloseBeforeSubmitMs: 135,
+      zipCloseBeforeSubmitMs: 165,
       zipAttentionShakeMs: 450
     },
 
@@ -51,6 +51,11 @@
       lockedDistributionPrompt: "Click 'Select ZIP' to complete distribution.",
       selectZipUnsetTooltip: "Select customer ZIP code to enable payment.",
       customerAttachedTooltip: "Customer attached to sale.",
+      fleetNoZipTooltip: "Internal Fleet Parts checkouts do not use a customer or ZIP.",
+      fleetNeedsDiscountPrompt: "Click 'Apply 100% Shop / Fleet Use ($0)' on the banner above first.",
+      fleetHasCustomerPrompt: "Remove the attached customer (or delete the Fleet Parts line) to continue.",
+      fleetIncompatibleMixPrompt:
+        "Separate customer items (Labor, Stand Time, Donations, or Safety Gear) from Fleet Parts.",
       alreadyAttachedCustomerError:
         "A customer is already attached to this sale (click 'Remove' next to the customer name first if you want to change it).",
       missingItemInputError: "Could not locate Lightspeed Item input box on this screen."
@@ -155,6 +160,7 @@
         theme: "bici-theme-blue",
         role: "standard",
         hideCartTaxFields: true,
+        disallowInFleetCheckout: true,
         items: [
           {
             name: "Acoustic Bike Labor — 10 Min ($60/hr)",
@@ -223,6 +229,7 @@
         theme: "bici-theme-green",
         role: "standard",
         hideCartTaxFields: true,
+        disallowInFleetCheckout: true,
         items: [
           {
             name: "DIY Stand Time — 30 Min ($10/hr)",
@@ -484,6 +491,7 @@
         role: "safetyDistribution",
         hideCartTaxFields: true,
         hideCartPriceFields: true,
+        disallowInFleetCheckout: true,
         items: [
           {
             name: "Free Light Set",
@@ -639,10 +647,12 @@
     const itemBySystemId = {};
     const safetyDescriptions = [];
     const fleetDescriptions = [];
+    const fleetConflictDescriptions = [];
     const newPartsDescriptions = [];
     const hideTaxDescriptions = [];
     const hidePriceDescriptions = [];
     const hideQtyDescriptions = [];
+    const promptPriceSpecs = [];
     const timedSpecsByDesc = [];
     const allowedWalkInZips = [];
 
@@ -686,6 +696,11 @@
           matchStrings.forEach((s) => pushUniqueLower(newPartsDescriptions, s));
         }
 
+        if (menu.disallowInFleetCheckout) {
+          // Use exact Lightspeed descriptions & UI names (skipping broad 1-word aliases like "repair" so retail "Tire Repair Kit" is never false-flagged)
+          [item.lsDescription, item.name].forEach((s) => pushUniqueLower(fleetConflictDescriptions, s));
+        }
+
         if (menu.hideCartTaxFields) {
           matchStrings.forEach((s) => pushUniqueLower(hideTaxDescriptions, s));
         }
@@ -694,6 +709,14 @@
         }
         if (menu.hideCartQtyField) {
           matchStrings.forEach((s) => pushUniqueLower(hideQtyDescriptions, s));
+        }
+
+        if (item.promptPrice) {
+          promptPriceSpecs.push({
+            systemId: item.systemId,
+            lsDescLower: String(item.lsDescription).trim().toLowerCase(),
+            displayName: item.name
+          });
         }
 
         if (item.timed && item.timed.unitMinutes) {
@@ -707,6 +730,7 @@
     });
 
     (cfg.legacyTimedItemSpecs || []).forEach((spec) => {
+      pushUniqueLower(fleetConflictDescriptions, spec.match);
       timedSpecsByDesc.push({
         match: String(spec.match).trim().toLowerCase(),
         mins: spec.mins,
@@ -720,11 +744,13 @@
       allowedWalkInZips,
       safetyDescriptions,
       fleetDescriptions,
+      fleetConflictDescriptions,
       zeroDollarDescriptions: safetyDescriptions.concat(fleetDescriptions),
       newPartsDescriptions,
       hideTaxDescriptions,
       hidePriceDescriptions,
       hideQtyDescriptions,
+      promptPriceSpecs,
       timedSpecsByDesc
     };
   }
