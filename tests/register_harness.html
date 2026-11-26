@@ -374,7 +374,14 @@
         otherPayLockedInitially: otherPayBtn ? otherPayBtn.classList.contains("bici-payment-locked") : null
       };
 
-      // Locked clicks must be blocked, Select ZIP button must shake, AND toast must survive subsequent tile navigation!
+      // Locked clicks must be blocked, Select ZIP button must shake, custom dark popover must render on hover, AND toast must survive subsequent tile navigation!
+      cardBtn.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      const customTip = document.getElementById("bici-custom-tooltip");
+      telemetry.customTooltipCheck = {
+        visibleOnHover: Boolean(customTip && customTip.classList.contains("is-visible")),
+        text: customTip ? customTip.textContent.trim() : null,
+        hasNoNativeTitle: !cardBtn.hasAttribute("title")
+      };
       cardBtn.click();
       otherPayBtn.click();
       telemetry.cardClicksBlocked = telemetry.cardClicksAllowed;

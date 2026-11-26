@@ -698,6 +698,47 @@ button.bici-sidebar-zip-btn.bici-zip-attention-shake {
   box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35);
 }
 
+/* Lightspeed-Matched Dark Popover Tooltip (Matches native Request payment tooltip) */
+.bici-ls-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 99999;
+  display: none;
+  max-width: 248px;
+  width: max-content;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: #282c31;
+  border: 1px solid #141619;
+  color: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+}
+
+.bici-ls-tooltip.is-visible {
+  display: block;
+}
+
+.bici-ls-tooltip-caret {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 12px;
+  height: 12px;
+  background: #282c31;
+  border-top: 1px solid #141619;
+  border-left: 1px solid #141619;
+  transform-origin: center;
+  rotate: 45deg;
+}
+
 button.bici-sidebar-zip-btn:hover:not(:disabled) {
   background: linear-gradient(180deg, #fde68a 0%, #fcd34d 100%);
   border-color: #b45309;

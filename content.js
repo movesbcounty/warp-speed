@@ -309,7 +309,7 @@
         <div class="bici-qt-subpane bici-zip-gate-pane" id="bici-zip-gate-box">
           <div class="bici-qt-submenu-header">
             <div class="bici-qt-submenu-title">Select Anonymous Customer ZIP</div>
-            <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" title="Back to Register" aria-label="Back to Register">
+            <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" data-bici-tooltip="Back to Register" aria-label="Back to Register">
               ${BACK_ICON_SVG}
             </button>
           </div>
@@ -357,7 +357,7 @@
         <div class="bici-qt-subpane ${Core.escapeHtml(menu.theme)}">
           <div class="bici-qt-submenu-header">
             <div class="bici-qt-submenu-title">${Core.escapeHtml(activePromptItem.name)} — Enter or Select Price</div>
-            <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" title="${Core.escapeHtml(backTitle)}" aria-label="${Core.escapeHtml(backTitle)}">
+            <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" data-bici-tooltip="${Core.escapeHtml(backTitle)}" aria-label="${Core.escapeHtml(backTitle)}">
               ${BACK_ICON_SVG}
             </button>
           </div>
@@ -431,7 +431,7 @@
       <div class="bici-qt-subpane ${Core.escapeHtml(menu.theme)}">
         <div class="bici-qt-submenu-header">
           <div class="bici-qt-submenu-title">${Core.escapeHtml(menu.title)}</div>
-          <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" title="Back to Tile Home" aria-label="Back to Tile Home">
+          <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" data-bici-tooltip="Back to Tile Home" aria-label="Back to Tile Home">
             ${BACK_ICON_SVG}
           </button>
         </div>
@@ -447,6 +447,7 @@
    */
   function renderPanel(container) {
     if (!container) return;
+    hideCustomTooltip();
     container.classList.toggle("bici-collapsed", isCollapsed);
 
     const headerBar = container.querySelector(".bici-qt-header");
@@ -456,9 +457,9 @@
 
     if (headerBar) {
       if (isCollapsed) {
-        headerBar.setAttribute("title", "Click anywhere on this bar to expand the MOVE Warp-Speed Panel");
+        headerBar.setAttribute("data-bici-tooltip", "Click anywhere on this bar to expand the MOVE Warp-Speed Panel");
       } else {
-        headerBar.removeAttribute("title");
+        headerBar.removeAttribute("data-bici-tooltip");
       }
     }
     if (subtitleEl) {
@@ -469,7 +470,7 @@
         ? "Expand MOVE Warp-Speed Panel"
         : "Collapse MOVE Warp-Speed Panel (Show Standard Lightspeed View)";
       toggleBtn.classList.toggle("is-collapsed", isCollapsed);
-      toggleBtn.title = collapseTooltip;
+      toggleBtn.setAttribute("data-bici-tooltip", collapseTooltip);
       toggleBtn.setAttribute("aria-label", collapseTooltip);
       toggleBtn.innerHTML = isCollapsed ? CHEVRON_DOWN_SVG : CHEVRON_UP_SVG;
     }
@@ -652,7 +653,7 @@
             if (finishBtn.textContent !== label) finishBtn.textContent = label;
             finishBtn.disabled = false;
             finishBtn.classList.remove("bici-payment-locked");
-            finishBtn.removeAttribute("title");
+            finishBtn.removeAttribute("data-bici-tooltip");
             finishBtn.style.display = "inline-block";
           }
         } else {
@@ -669,9 +670,12 @@
             finishBtn.disabled = needsZip;
             finishBtn.classList.toggle("bici-payment-locked", needsZip);
             if (needsZip) {
-              finishBtn.title = "Select a Customer or click 'Select ZIP' first";
+              finishBtn.setAttribute(
+                "data-bici-tooltip",
+                "Attach a customer to the sale to enable free gear distribution."
+              );
             } else {
-              finishBtn.removeAttribute("title");
+              finishBtn.removeAttribute("data-bici-tooltip");
             }
             finishBtn.style.display = "inline-block";
           }
@@ -720,27 +724,37 @@
         if (zipBtn.textContent !== nextBtnLabel) zipBtn.textContent = nextBtnLabel;
         zipBtn.disabled = !customerMissing;
         zipBtn.classList.toggle("is-active", Boolean(customerMissing && activeZipGatePrompt));
-        zipBtn.title = customerMissing
-          ? "Select Anonymous Customer ZIP (Walk-In ZIP 93xxx) to unlock Payment"
-          : attachedZip
-          ? `Walk-In, ZIP ${attachedZip} attached (click 'Remove' in top customer bar to change)`
-          : "Customer attached to this sale (click 'Remove' in top customer bar to change)";
+        zipBtn.removeAttribute("title");
+        zipBtn.setAttribute(
+          "data-bici-tooltip",
+          customerMissing
+            ? "Attach an anonymous customer ZIP to the sale to enable payment."
+            : attachedZip
+            ? `Walk-In ZIP ${attachedZip} is attached to the sale.`
+            : "A customer is attached to the sale."
+        );
       }
     }
 
     paymentBtns.forEach((btn) => {
+      const btnText = (btn.textContent || btn.value || "").replace(/\s+/g, " ").trim().toLowerCase();
+      const isNativeRequestPayment = /^request payment$/i.test(btnText);
       if (gate.lockPaymentButtons) {
         btn.classList.add("bici-payment-locked");
         btn.dataset.biciLocked = "1";
         btn.setAttribute("aria-disabled", "true");
-        btn.title = "Select a Customer or click 'Select ZIP' above to enable payment";
+        btn.removeAttribute("title");
+        if (!isNativeRequestPayment) {
+          btn.setAttribute(
+            "data-bici-tooltip",
+            "Attach a customer to the sale to enable payment."
+          );
+        }
       } else {
         btn.classList.remove("bici-payment-locked");
         delete btn.dataset.biciLocked;
         btn.removeAttribute("aria-disabled");
-        if (btn.title === "Select a Customer or click 'Select ZIP' above to enable payment") {
-          btn.removeAttribute("title");
-        }
+        btn.removeAttribute("data-bici-tooltip");
       }
     });
   }
@@ -750,6 +764,102 @@
     Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
     Adapter.safeRun("sanitizeCart", () => Adapter.sanitizeCartAndLineEditors(clearPendingCustomPrice));
     Adapter.safeRun("bannerAndPaymentGate", () => syncBannerAndPaymentGate());
+  }
+
+  function ensureCustomTooltipElement() {
+    let tip = document.getElementById(Adapter.CUSTOM_TOOLTIP_ID);
+    if (!tip && document.body) {
+      tip = document.createElement("div");
+      tip.id = Adapter.CUSTOM_TOOLTIP_ID;
+      tip.className = "bici-ls-tooltip";
+      tip.setAttribute("role", "tooltip");
+      tip.innerHTML =
+        '<div class="bici-ls-tooltip-caret" id="bici-custom-tooltip-caret"></div>' +
+        '<span id="bici-custom-tooltip-text"></span>';
+      document.body.appendChild(tip);
+    }
+    return tip;
+  }
+
+  function showCustomTooltipForElement(anchorEl) {
+    if (!anchorEl || !anchorEl.isConnected) return;
+    const msg = anchorEl.getAttribute("data-bici-tooltip");
+    if (!msg) return;
+    const tip = ensureCustomTooltipElement();
+    if (!tip) return;
+    const textEl = tip.querySelector("#bici-custom-tooltip-text");
+    const caretEl = tip.querySelector("#bici-custom-tooltip-caret");
+    if (textEl && textEl.textContent !== msg) {
+      textEl.textContent = msg;
+    }
+    tip.classList.add("is-visible");
+
+    const anchorRect = anchorEl.getBoundingClientRect();
+    const tipRect = tip.getBoundingClientRect();
+    const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 1024;
+    const anchorCenterX = anchorRect.left + anchorRect.width / 2;
+
+    let left = anchorCenterX - tipRect.width / 2;
+    const minLeft = 8;
+    const maxLeft = Math.max(minLeft, viewportWidth - tipRect.width - 8);
+    if (left < minLeft) left = minLeft;
+    if (left > maxLeft) left = maxLeft;
+
+    const top = anchorRect.bottom + 8;
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(top)}px`;
+
+    if (caretEl) {
+      const caretX = Math.max(14, Math.min(tipRect.width - 14, anchorCenterX - left));
+      caretEl.style.left = `${Math.round(caretX)}px`;
+    }
+  }
+
+  function hideCustomTooltip() {
+    const tip = document.getElementById(Adapter.CUSTOM_TOOLTIP_ID);
+    if (tip) {
+      tip.classList.remove("is-visible");
+    }
+  }
+
+  function installCustomTooltipListeners() {
+    if (window.__biciTooltipListenersInstalled) return;
+    window.__biciTooltipListenersInstalled = true;
+
+    document.addEventListener(
+      "mouseover",
+      (e) => {
+        const target = e.target;
+        const anchor =
+          target && typeof target.closest === "function"
+            ? target.closest("[data-bici-tooltip]")
+            : null;
+        if (anchor) {
+          showCustomTooltipForElement(anchor);
+        } else {
+          hideCustomTooltip();
+        }
+      },
+      true
+    );
+
+    document.addEventListener(
+      "mouseout",
+      (e) => {
+        const target = e.target;
+        const anchor =
+          target && typeof target.closest === "function"
+            ? target.closest("[data-bici-tooltip]")
+            : null;
+        if (anchor && (!e.relatedTarget || !anchor.contains(e.relatedTarget))) {
+          hideCustomTooltip();
+        }
+      },
+      true
+    );
+
+    document.addEventListener("mousedown", hideCustomTooltip, true);
+    document.addEventListener("scroll", hideCustomTooltip, true);
   }
 
   function triggerSidebarZipAttentionShake() {
@@ -770,6 +880,7 @@
   }
 
   function installPaymentGateInterceptor() {
+    installCustomTooltipListeners();
     if (window.__biciZipGateListenerInstalled) return;
     window.__biciZipGateListenerInstalled = true;
     document.addEventListener(
@@ -788,7 +899,7 @@
         if (typeof e.stopImmediatePropagation === "function") {
           e.stopImmediatePropagation();
         }
-        showHeaderToast("Click 'Select ZIP' above Payment (or attach a Customer) first.");
+        showHeaderToast("Attach a customer to the sale to enable payment.");
         triggerSidebarZipAttentionShake();
       },
       true
@@ -834,7 +945,7 @@
       const finishBtn = target.closest("#bici-bench-finish-btn");
       if (finishBtn) {
         if (finishBtn.disabled || finishBtn.classList.contains("bici-payment-locked")) {
-          showHeaderToast("Click 'Select ZIP' above Payment (or attach a Customer) first.");
+          showHeaderToast("Attach a customer to the sale to enable free gear distribution.");
           triggerSidebarZipAttentionShake();
           return;
         }

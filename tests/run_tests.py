@@ -139,6 +139,12 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["sidebarZipCheck"]["isDirectlyAboveCard"] is True, "Select ZIP above Card")
         check(data["sidebarZipCheck"]["cardLockedInitially"] is True, "Card locked initially")
         check(data["cardClicksBlocked"] == 0 and data["otherPayBlocked"] == 0, "Locked payment clicks blocked")
+        check(
+            data["customTooltipCheck"]["visibleOnHover"] is True
+            and data["customTooltipCheck"]["text"] == "Attach a customer to the sale to enable payment."
+            and data["customTooltipCheck"]["hasNoNativeTitle"] is True,
+            "Lightspeed-styled dark popover tooltip rendered on locked Card hover",
+        )
         check(data["zipBtnShookOnBlockedClick"] is True, "Select ZIP shook with red focus ring on blocked payment click")
         check(data["toastVisibleAfterBlockedPay"] is True, "Toast displayed on blocked payment")
         check(data["toastSurvivedRender"] is True, "Toast survived tile navigation renderPanel()")

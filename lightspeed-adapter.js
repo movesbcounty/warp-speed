@@ -14,6 +14,7 @@
   const PANEL_ROOT_ID = "bici-quick-tile-root";
   const SIDEBAR_ZIP_WRAP_ID = "bici-sidebar-select-zip-wrap";
   const SIDEBAR_ZIP_BTN_ID = "bici-sidebar-select-zip-btn";
+  const CUSTOM_TOOLTIP_ID = "bici-custom-tooltip";
   const HIDDEN_FIELD_CLASS = "bici-hidden-cart-editor-field";
 
   const PAYMENT_EXCLUDED_BUTTON_TEXTS = [
@@ -61,7 +62,9 @@
       const target = m.target && m.target.nodeType === 1 ? m.target : m.target ? m.target.parentElement : null;
       return Boolean(
         target &&
-          (target.closest(`#${PANEL_ROOT_ID}`) || target.closest(`#${SIDEBAR_ZIP_WRAP_ID}`))
+          (target.closest(`#${PANEL_ROOT_ID}`) ||
+            target.closest(`#${SIDEBAR_ZIP_WRAP_ID}`) ||
+            target.closest(`#${CUSTOM_TOOLTIP_ID}`))
       );
     });
   }
@@ -964,6 +967,7 @@
     PANEL_ROOT_ID,
     SIDEBAR_ZIP_WRAP_ID,
     SIDEBAR_ZIP_BTN_ID,
+    CUSTOM_TOOLTIP_ID,
     HIDDEN_FIELD_CLASS,
     safeRun,
     isSelfMutationBatch,
