@@ -374,11 +374,12 @@
         otherPayLockedInitially: otherPayBtn ? otherPayBtn.classList.contains("bici-payment-locked") : null
       };
 
-      // Locked clicks must be blocked AND toast must survive subsequent tile navigation!
+      // Locked clicks must be blocked, Select ZIP button must shake, AND toast must survive subsequent tile navigation!
       cardBtn.click();
       otherPayBtn.click();
       telemetry.cardClicksBlocked = telemetry.cardClicksAllowed;
       telemetry.otherPayBlocked = telemetry.paymentClicksAllowed;
+      telemetry.zipBtnShookOnBlockedClick = selectZipBtn.classList.contains("bici-zip-attention-shake");
 
       const toastEl = document.getElementById("bici-qt-toast");
       telemetry.toastVisibleAfterBlockedPay = toastEl ? window.getComputedStyle(toastEl).display !== "none" : false;

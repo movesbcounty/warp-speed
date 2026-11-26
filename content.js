@@ -52,6 +52,7 @@
   let pendingHeightTransition = null;
   let activeHeightAnim = null;
   let toastTimerId = null;
+  let zipShakeTimerId = null;
 
   function setCollapsedState(nextCollapsed) {
     isCollapsed = Boolean(nextCollapsed);
@@ -751,6 +752,23 @@
     Adapter.safeRun("bannerAndPaymentGate", () => syncBannerAndPaymentGate());
   }
 
+  function triggerSidebarZipAttentionShake() {
+    const zipBtn = document.getElementById(Adapter.SIDEBAR_ZIP_BTN_ID);
+    if (!zipBtn || zipBtn.disabled) return;
+    if (zipShakeTimerId) {
+      clearTimeout(zipShakeTimerId);
+      zipShakeTimerId = null;
+    }
+    zipBtn.classList.remove("bici-zip-attention-shake");
+    // Force reflow so rapid consecutive clicks restart the CSS keyframe shake cleanly
+    void zipBtn.offsetWidth;
+    zipBtn.classList.add("bici-zip-attention-shake");
+    zipShakeTimerId = setTimeout(() => {
+      zipShakeTimerId = null;
+      zipBtn.classList.remove("bici-zip-attention-shake");
+    }, 450);
+  }
+
   function installPaymentGateInterceptor() {
     if (window.__biciZipGateListenerInstalled) return;
     window.__biciZipGateListenerInstalled = true;
@@ -771,6 +789,7 @@
           e.stopImmediatePropagation();
         }
         showHeaderToast("Click 'Select ZIP' above Payment (or attach a Customer) first.");
+        triggerSidebarZipAttentionShake();
       },
       true
     );
@@ -816,6 +835,7 @@
       if (finishBtn) {
         if (finishBtn.disabled || finishBtn.classList.contains("bici-payment-locked")) {
           showHeaderToast("Click 'Select ZIP' above Payment (or attach a Customer) first.");
+          triggerSidebarZipAttentionShake();
           return;
         }
         Adapter.navigateToCompleteZeroDollarSale();
