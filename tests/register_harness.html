@@ -442,10 +442,17 @@
 
                   setTimeout(() => {
                     const zipBtnAfter = document.getElementById("bici-sidebar-select-zip-btn");
+                    const zipWrapAfter = document.getElementById("bici-sidebar-select-zip-wrap");
                     telemetry.zipGateClosedAfterPick = document.getElementById("bici-zip-gate-box") === null;
                     telemetry.returnedToHomePaneOnZipPick = document.querySelector(".bici-qt-grid-home") !== null;
                     telemetry.selectZipDisabledAfterPick = zipBtnAfter.disabled;
                     telemetry.selectZipLabelAfterPick = zipBtnAfter.textContent;
+                    zipWrapAfter.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+                    const tipAfterZip = document.getElementById("bici-custom-tooltip");
+                    telemetry.attachedZipTooltipText =
+                      tipAfterZip && tipAfterZip.classList.contains("is-visible")
+                        ? tipAfterZip.textContent.trim()
+                        : null;
                     cardBtn.click();
                     otherPayBtn.click();
                     telemetry.editRowOpenCountAfterAll = document.querySelectorAll("tr.edit_row").length;
@@ -477,13 +484,24 @@
 
         setTimeout(() => {
           const finishBtnSafety = document.getElementById("bici-bench-finish-btn");
-          telemetry.safetyFinishDisabledBeforeZip = finishBtnSafety.disabled;
+          const zipBtnBefore = document.getElementById("bici-sidebar-select-zip-btn");
+          telemetry.safetyFinishDisabledBeforeZip =
+            finishBtnSafety.classList.contains("bici-payment-locked") &&
+            finishBtnSafety.getAttribute("aria-disabled") === "true";
+          const clicksBeforeLockedFinish = telemetry.paymentClicksAllowed;
+          finishBtnSafety.click();
+          const toastEl = document.getElementById("bici-qt-toast");
+          telemetry.lockedSafetyClickBlockedAndAlerted =
+            telemetry.paymentClicksAllowed === clicksBeforeLockedFinish &&
+            Boolean(toastEl && window.getComputedStyle(toastEl).display !== "none") &&
+            toastEl.textContent === "Click 'Select ZIP' to complete distribution." &&
+            zipBtnBefore.classList.contains("bici-zip-attention-shake");
           document.getElementById("bici-sidebar-select-zip-btn").click();
           document.querySelector('.bici-zip-gate-btn[data-zip="93103"]').click();
 
           setTimeout(() => {
             const finishBtnAfter = document.getElementById("bici-bench-finish-btn");
-            telemetry.safetyFinishDisabledAfterZip = finishBtnAfter.disabled;
+            telemetry.safetyFinishDisabledAfterZip = finishBtnAfter.classList.contains("bici-payment-locked");
             finishBtnAfter.click();
             const rawToken = sessionStorage.getItem("bici_auto_finish_zero_sale");
             telemetry.safetyExpiringTokenValid = window.BiciWarpSpeed.Core.isExpiringTokenFresh(rawToken, Date.now());
@@ -676,8 +694,11 @@
         telemetry.safetyQtyKeptVisible =
           window.getComputedStyle(document.getElementById("safety-qty-inp")).display !== "none";
         const fleetTd = document.getElementById("fleet-edit-td");
+        const fleetTextarea = fleetTd.querySelector("textarea");
         const fleetQtyInp = document.getElementById("fleet-qty-inp");
         telemetry.fleetQtyHidden =
+          window.getComputedStyle(fleetTd).display !== "none" &&
+          window.getComputedStyle(fleetTextarea).display !== "none" &&
           window.getComputedStyle(fleetQtyInp).display === "none" &&
           !(fleetTd.innerText || "").toLowerCase().includes("qty") &&
           fleetQtyInp.value === "1";

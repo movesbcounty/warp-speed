@@ -41,7 +41,19 @@
       flipCloseDurationMs: 135,
       flipSiblingFadeMs: 120,
       zipHeightAnimDurationMs: 160,
-      zipCloseBeforeSubmitMs: 135
+      zipCloseBeforeSubmitMs: 135,
+      zipAttentionShakeMs: 450
+    },
+
+    // Centralized user-facing tooltip & alert copy
+    messages: {
+      lockedPaymentPrompt: "Click 'Select ZIP' to enable payment.",
+      lockedDistributionPrompt: "Click 'Select ZIP' to complete distribution.",
+      selectZipUnsetTooltip: "Select customer ZIP code to enable payment.",
+      customerAttachedTooltip: "Customer attached to sale.",
+      alreadyAttachedCustomerError:
+        "A customer is already attached to this sale (click 'Remove' next to the customer name first if you want to change it).",
+      missingItemInputError: "Could not locate Lightspeed Item input box on this screen."
     },
 
     // Short-lived sessionStorage keys (automations use expiring tokens; panelCollapsed persists per tab)
@@ -629,7 +641,10 @@
     const fleetDescriptions = [];
     const newPartsDescriptions = [];
     const hideTaxDescriptions = [];
+    const hidePriceDescriptions = [];
+    const hideQtyDescriptions = [];
     const timedSpecsByDesc = [];
+    const allowedWalkInZips = [];
 
     const pushUniqueLower = (arr, str) => {
       if (!str) return;
@@ -638,6 +653,18 @@
         arr.push(lower);
       }
     };
+
+    if (cfg.zipCapture) {
+      const zipEntries = []
+        .concat((cfg.zipCapture.southCounty && cfg.zipCapture.southCounty.items) || [])
+        .concat((cfg.zipCapture.northCounty && cfg.zipCapture.northCounty.items) || [])
+        .concat(cfg.zipCapture.outOfArea ? [cfg.zipCapture.outOfArea] : []);
+      zipEntries.forEach((entry) => {
+        if (entry && entry.zip && !allowedWalkInZips.includes(entry.zip)) {
+          allowedWalkInZips.push(String(entry.zip));
+        }
+      });
+    }
 
     cfg.menuOrder.forEach((menuKey) => {
       const menu = cfg.menus[menuKey];
@@ -655,13 +682,18 @@
           matchStrings.forEach((s) => pushUniqueLower(safetyDescriptions, s));
         } else if (menu.role === "fleetCheckout") {
           matchStrings.forEach((s) => pushUniqueLower(fleetDescriptions, s));
-        } else {
-          if (menuKey === "newParts") {
-            matchStrings.forEach((s) => pushUniqueLower(newPartsDescriptions, s));
-          }
-          if (menu.hideCartTaxFields) {
-            [item.lsDescription].concat(item.lsAliases || []).forEach((s) => pushUniqueLower(hideTaxDescriptions, s));
-          }
+        } else if (menuKey === "newParts") {
+          matchStrings.forEach((s) => pushUniqueLower(newPartsDescriptions, s));
+        }
+
+        if (menu.hideCartTaxFields) {
+          matchStrings.forEach((s) => pushUniqueLower(hideTaxDescriptions, s));
+        }
+        if (menu.hideCartPriceFields) {
+          matchStrings.forEach((s) => pushUniqueLower(hidePriceDescriptions, s));
+        }
+        if (menu.hideCartQtyField) {
+          matchStrings.forEach((s) => pushUniqueLower(hideQtyDescriptions, s));
         }
 
         if (item.timed && item.timed.unitMinutes) {
@@ -685,11 +717,14 @@
     return {
       systemIdToItemId,
       itemBySystemId,
+      allowedWalkInZips,
       safetyDescriptions,
       fleetDescriptions,
       zeroDollarDescriptions: safetyDescriptions.concat(fleetDescriptions),
       newPartsDescriptions,
       hideTaxDescriptions,
+      hidePriceDescriptions,
+      hideQtyDescriptions,
       timedSpecsByDesc
     };
   }

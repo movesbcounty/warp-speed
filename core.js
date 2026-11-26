@@ -113,19 +113,15 @@
     };
   }
 
-  function sanitizeZipInput(rawValue, zipLength) {
-    const targetLen = zipLength || 5;
-    return String(rawValue || "")
-      .replace(/[^0-9]/g, "")
-      .slice(0, targetLen);
-  }
-
-  function parseValidZipCode(rawValue, zipLength) {
+  function parseValidZipCode(rawValue, zipLength, allowedZips) {
     const targetLen = zipLength || 5;
     const zip = String(rawValue || "")
       .trim()
       .replace(/[^0-9]/g, "");
     if (zip.length !== targetLen) {
+      return { valid: false, zip: "" };
+    }
+    if (Array.isArray(allowedZips) && allowedZips.length > 0 && !allowedZips.includes(zip)) {
       return { valid: false, zip: "" };
     }
     return { valid: true, zip };
@@ -277,7 +273,6 @@
     sanitizePriceInput,
     isAllowedPriceKeystroke,
     parseValidCustomPrice,
-    sanitizeZipInput,
     parseValidZipCode,
     getOrderedZipGroups,
     extractWalkInZipFromCustomerText,

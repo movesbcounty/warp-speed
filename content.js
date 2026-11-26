@@ -34,6 +34,10 @@
     '<path d="M7 9.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />' +
     "</svg>";
 
+  const TOOLTIP_VIEWPORT_MARGIN_PX = 8;
+  const TOOLTIP_VERTICAL_OFFSET_PX = 8;
+  const TOOLTIP_CARET_INSET_PX = 14;
+
   // UI Controller State
   let activeMenu = null;
   let activePromptItem = null;
@@ -51,6 +55,7 @@
   let pendingFlipClose = null;
   let pendingHeightTransition = null;
   let activeHeightAnim = null;
+  let activeTooltipAnchor = null;
   let toastTimerId = null;
   let zipShakeTimerId = null;
 
@@ -75,13 +80,14 @@
     const toast = document.getElementById("bici-qt-toast");
     if (!toast) return;
     toast.textContent = msg;
-    toast.title = msg;
+    toast.setAttribute("data-bici-tooltip", msg);
     toast.style.display = "inline-flex";
     toastTimerId = setTimeout(() => {
       toastTimerId = null;
       const currentToast = document.getElementById("bici-qt-toast");
       if (currentToast) {
         currentToast.style.display = "none";
+        currentToast.removeAttribute("data-bici-tooltip");
       }
     }, ttl);
   }
@@ -183,7 +189,7 @@
         if (innerPane && typeof innerPane.animate === "function") {
           innerPane.animate(
             [{ opacity: 0.72 }, { opacity: 1 }],
-            { duration: 120, easing: "ease-out" }
+            { duration: CONFIG.limitsAndTiming.flipSiblingFadeMs, easing: "ease-out" }
           );
         }
       }
@@ -392,7 +398,7 @@
       }
 
       return `
-        <button type="button" class="bici-qt-item-btn" data-sku="${Core.escapeHtml(item.systemId)}" data-custom="${Core.escapeHtml(item.sku)}" data-label="${Core.escapeHtml(displayName)}" data-timed="${item.timed ? "1" : "0"}" data-prompt="${item.promptPrice ? "1" : "0"}">
+        <button type="button" class="bici-qt-item-btn" data-sku="${Core.escapeHtml(item.systemId)}" data-timed="${item.timed ? "1" : "0"}" data-prompt="${item.promptPrice ? "1" : "0"}">
           <div class="bici-qt-item-name">${Core.escapeHtml(displayName)}</div>
           <div class="bici-qt-item-meta">
             <span class="bici-qt-price${item.promptPrice ? " bici-qt-price-prompt" : ""}">${Core.escapeHtml(displayPrice)}</span>
@@ -517,7 +523,11 @@
   }
 
   function handleSelectZipSubmission(container, rawZip) {
-    const parsed = Core.parseValidZipCode(rawZip, CONFIG.limitsAndTiming.zipCodeLength);
+    const parsed = Core.parseValidZipCode(
+      rawZip,
+      CONFIG.limitsAndTiming.zipCodeLength,
+      DERIVED.allowedWalkInZips
+    );
     if (!parsed.valid) return false;
 
     const bodyEl = container.querySelector("#bici-qt-body");
@@ -532,15 +542,12 @@
     activeMenu = null;
     pendingFlipOpen = null;
     pendingFlipClose = null;
-    container.dataset.zip = parsed.zip;
     renderPanel(container);
 
     const submitAttach = () => {
       const res = Adapter.attachWalkInZipCustomer(parsed.zip);
       if (!res.ok) {
-        showHeaderToast(
-          "A customer is already attached to this sale (click 'Remove' next to the customer name first if you want to change it)."
-        );
+        showHeaderToast(CONFIG.messages.alreadyAttachedCustomerError);
       }
     };
 
@@ -583,7 +590,7 @@
     const added = Adapter.addSkuToRegister(chosen.systemId, 1, true);
     if (!added) {
       clearPendingCustomPrice();
-      showHeaderToast("Could not locate Lightspeed Item input box on this screen.");
+      showHeaderToast(CONFIG.messages.missingItemInputError);
       return false;
     }
 
@@ -652,6 +659,8 @@
             const label = "✓ Complete $0 Checkout →";
             if (finishBtn.textContent !== label) finishBtn.textContent = label;
             finishBtn.disabled = false;
+            delete finishBtn.dataset.biciLocked;
+            finishBtn.removeAttribute("aria-disabled");
             finishBtn.classList.remove("bici-payment-locked");
             finishBtn.removeAttribute("data-bici-tooltip");
             finishBtn.style.display = "inline-block";
@@ -667,14 +676,15 @@
           if (finishBtn) {
             const label = "✓ Complete $0 Distribution Now →";
             if (finishBtn.textContent !== label) finishBtn.textContent = label;
-            finishBtn.disabled = needsZip;
+            finishBtn.disabled = false;
             finishBtn.classList.toggle("bici-payment-locked", needsZip);
             if (needsZip) {
-              finishBtn.setAttribute(
-                "data-bici-tooltip",
-                "Click 'Select ZIP' to complete distribution."
-              );
+              finishBtn.dataset.biciLocked = "1";
+              finishBtn.setAttribute("aria-disabled", "true");
+              finishBtn.setAttribute("data-bici-tooltip", CONFIG.messages.lockedDistributionPrompt);
             } else {
+              delete finishBtn.dataset.biciLocked;
+              finishBtn.removeAttribute("aria-disabled");
               finishBtn.removeAttribute("data-bici-tooltip");
             }
             finishBtn.style.display = "inline-block";
@@ -725,14 +735,18 @@
         zipBtn.disabled = !customerMissing;
         zipBtn.classList.toggle("is-active", Boolean(customerMissing && activeZipGatePrompt));
         zipBtn.removeAttribute("title");
-        zipBtn.setAttribute(
-          "data-bici-tooltip",
-          customerMissing
-            ? "Select customer ZIP code to enable payment."
-            : attachedZip
-            ? `ZIP ${attachedZip} attached to sale.`
-            : "Customer attached to sale."
-        );
+        const zipTooltip = customerMissing
+          ? CONFIG.messages.selectZipUnsetTooltip
+          : attachedZip
+          ? `ZIP ${attachedZip} attached to sale.`
+          : CONFIG.messages.customerAttachedTooltip;
+        zipBtn.setAttribute("data-bici-tooltip", zipTooltip);
+        // Mirror tooltip onto wrapper when button is disabled so Chrome mouseover always fires
+        if (customerMissing) {
+          wrap.removeAttribute("data-bici-tooltip");
+        } else {
+          wrap.setAttribute("data-bici-tooltip", zipTooltip);
+        }
       }
     }
 
@@ -745,10 +759,7 @@
         btn.setAttribute("aria-disabled", "true");
         btn.removeAttribute("title");
         if (!isNativeRequestPayment) {
-          btn.setAttribute(
-            "data-bici-tooltip",
-            "Click 'Select ZIP' to enable payment."
-          );
+          btn.setAttribute("data-bici-tooltip", CONFIG.messages.lockedPaymentPrompt);
         }
       } else {
         btn.classList.remove("bici-payment-locked");
@@ -784,41 +795,68 @@
   function showCustomTooltipForElement(anchorEl) {
     if (!anchorEl || !anchorEl.isConnected) return;
     const msg = anchorEl.getAttribute("data-bici-tooltip");
-    if (!msg) return;
+    if (!msg) {
+      hideCustomTooltip();
+      return;
+    }
     const tip = ensureCustomTooltipElement();
     if (!tip) return;
+    if (
+      activeTooltipAnchor === anchorEl &&
+      tip.classList.contains("is-visible") &&
+      tip.dataset.lastMsg === msg
+    ) {
+      return;
+    }
+    activeTooltipAnchor = anchorEl;
+    tip.dataset.lastMsg = msg;
+
     const textEl = tip.querySelector("#bici-custom-tooltip-text");
     const caretEl = tip.querySelector("#bici-custom-tooltip-caret");
     if (textEl && textEl.textContent !== msg) {
       textEl.textContent = msg;
     }
+    tip.classList.remove("is-above");
     tip.classList.add("is-visible");
 
     const anchorRect = anchorEl.getBoundingClientRect();
     const tipRect = tip.getBoundingClientRect();
     const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 1024;
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 768;
     const anchorCenterX = anchorRect.left + anchorRect.width / 2;
 
     let left = anchorCenterX - tipRect.width / 2;
-    const minLeft = 8;
-    const maxLeft = Math.max(minLeft, viewportWidth - tipRect.width - 8);
+    const minLeft = TOOLTIP_VIEWPORT_MARGIN_PX;
+    const maxLeft = Math.max(minLeft, viewportWidth - tipRect.width - TOOLTIP_VIEWPORT_MARGIN_PX);
     if (left < minLeft) left = minLeft;
     if (left > maxLeft) left = maxLeft;
 
-    const top = anchorRect.bottom + 8;
+    let top = anchorRect.bottom + TOOLTIP_VERTICAL_OFFSET_PX;
+    if (
+      top + tipRect.height > viewportHeight - TOOLTIP_VIEWPORT_MARGIN_PX &&
+      anchorRect.top - TOOLTIP_VERTICAL_OFFSET_PX - tipRect.height >= TOOLTIP_VIEWPORT_MARGIN_PX
+    ) {
+      top = anchorRect.top - TOOLTIP_VERTICAL_OFFSET_PX - tipRect.height;
+      tip.classList.add("is-above");
+    }
+
     tip.style.left = `${Math.round(left)}px`;
     tip.style.top = `${Math.round(top)}px`;
 
     if (caretEl) {
-      const caretX = Math.max(14, Math.min(tipRect.width - 14, anchorCenterX - left));
+      const caretX = Math.max(
+        TOOLTIP_CARET_INSET_PX,
+        Math.min(tipRect.width - TOOLTIP_CARET_INSET_PX, anchorCenterX - left)
+      );
       caretEl.style.left = `${Math.round(caretX)}px`;
     }
   }
 
   function hideCustomTooltip() {
+    activeTooltipAnchor = null;
     const tip = document.getElementById(Adapter.CUSTOM_TOOLTIP_ID);
     if (tip) {
-      tip.classList.remove("is-visible");
+      tip.classList.remove("is-visible", "is-above");
     }
   }
 
@@ -859,7 +897,9 @@
     );
 
     document.addEventListener("mousedown", hideCustomTooltip, true);
+    document.addEventListener("keydown", hideCustomTooltip, true);
     document.addEventListener("scroll", hideCustomTooltip, true);
+    window.addEventListener("resize", hideCustomTooltip);
   }
 
   function triggerSidebarZipAttentionShake() {
@@ -876,7 +916,7 @@
     zipShakeTimerId = setTimeout(() => {
       zipShakeTimerId = null;
       zipBtn.classList.remove("bici-zip-attention-shake");
-    }, 450);
+    }, CONFIG.limitsAndTiming.zipAttentionShakeMs);
   }
 
   function installPaymentGateInterceptor() {
@@ -899,7 +939,7 @@
         if (typeof e.stopImmediatePropagation === "function") {
           e.stopImmediatePropagation();
         }
-        showHeaderToast("Click 'Select ZIP' to enable payment.");
+        showHeaderToast(CONFIG.messages.lockedPaymentPrompt);
         triggerSidebarZipAttentionShake();
       },
       true
@@ -944,8 +984,8 @@
       }
       const finishBtn = target.closest("#bici-bench-finish-btn");
       if (finishBtn) {
-        if (finishBtn.disabled || finishBtn.classList.contains("bici-payment-locked")) {
-          showHeaderToast("Click 'Select ZIP' to complete distribution.");
+        if (finishBtn.dataset.biciLocked === "1" || finishBtn.classList.contains("bici-payment-locked")) {
+          showHeaderToast(CONFIG.messages.lockedDistributionPrompt);
           triggerSidebarZipAttentionShake();
           return;
         }
@@ -1022,7 +1062,7 @@
         clearPendingCustomPrice();
         const added = Adapter.addSkuToRegister(systemId, qty, false);
         if (!added) {
-          showHeaderToast("Could not locate Lightspeed Item input box on this screen.");
+          showHeaderToast(CONFIG.messages.missingItemInputError);
           return;
         }
         setTimeout(

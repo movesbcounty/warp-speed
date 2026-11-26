@@ -23,11 +23,11 @@
 - **DIY Stand Time & Donations:** Defaults to `1 Hour` (\$10 = `2 × 30m` blocks) for **DIY Stand Time**, plus a \$5 donation button and a custom-amount **Cash / Register Donation** prompt.
 - **Used Bikes & Used Parts:** Opens an in-place price prompt (`$____`) with common dollar presets and a sanitized numeric input—writing the custom price directly into Lightspeed's cart line and collapsing the editor automatically.
 - **New Parts:** 1-click access to high-frequency counter staples (tubes, patch kits, U-locks, retail lights, cables, housing). Barcoded parts can still be scanned or searched normally at any time.
-- **Free Safety Gear:** Logs \$0.00 community distributions (**Free Light Set**, **Free Helmet**) and shows a 1-click **Complete \$0.00 Distribution Now →** banner once a customer or Walk-In ZIP is attached.
-- **Fleet Parts:** Tracks retail wall parts used on internal program fleets (Education, Cycling Without Age trishaws, Bike Valet). Add the fleet SKU plus any retail parts used, click **Apply 100% Shop / Fleet Use (\$0.00)** on the banner to zero out the ticket, and click **Complete \$0.00 Checkout →** (no customer ZIP required for internal fleet maintenance).
+- **Free Safety Gear:** Logs \$0 community distributions (**Free Light Set**, **Free Helmet**) and shows a 1-click **Complete \$0 Distribution Now →** banner once a customer or Walk-In ZIP is attached.
+- **Fleet Parts:** Tracks retail wall parts used on internal program fleets (Education, Cycling Without Age trishaws, Bike Valet). Add the fleet SKU plus any retail parts used, click **Apply 100% Shop / Fleet Use (\$0)** on the banner to zero out the ticket, and click **Complete \$0 Checkout →** (no customer ZIP required for internal fleet maintenance).
 
 ### Mandatory Customer / Walk-In ZIP Capture (`Select ZIP`)
-- Whenever a sale has no customer attached (`NO CUSTOMER SELECTED`), the extension places an amber **`Select ZIP`** button directly above **`Card`** and **`Other payments`** in the right sidebar and locks payment buttons until a customer is attached.
+- Whenever a sale has no customer attached (`NO CUSTOMER SELECTED`), the extension places an amber **`Select ZIP`** button directly above **`Card`** and **`Other payments`** in the right sidebar and locks payment buttons until a customer is attached (showing a Lightspeed-matched dark hover popover and shaking `Select ZIP` with a red alert banner if a locked payment button is clicked).
 - Clicking **`Select ZIP`** smoothly expands the pane into a 1-click regional ZIP grid (automatically sorting North County ZIPs first in Santa Maria and South County ZIPs first in Santa Barbara / SBCC, plus **`00000 — Out of Area / Visitor`**) that attaches the corresponding `Walk-In, ZIP <zip>` profile and turns the sidebar button into a green **`✓ ZIP <zip>`** badge.
 - Attaching a named customer in Lightspeed's native **Search Customers** bar also satisfies the requirement automatically, closing the ZIP pane, showing **`✓ Customer Set`**, and unlocking payment.
 
@@ -84,7 +84,7 @@ The extension requires **no bundler, transpiler, or npm dependencies**. Chrome M
 | [`core.js`](core.js) | Pure, stateless logic with **zero DOM dependencies**: HTML escaping, currency/duration formatting, price & keystroke sanitization, ZIP validation, expiring token serialization, and the payment-lock/banner state machine (`evaluatePaymentGate`). |
 | [`lightspeed-adapter.js`](lightspeed-adapter.js) | Isolates all Lightspeed `register.php` DOM selectors, main-world bridges, cart scraping, inline row editor field hiding, and 8-second TTL cross-page automations behind `safeRun()` error boundaries. |
 | [`content.js`](content.js) | Mounts the persistent Warp-Speed shell once, renders `#bici-qt-body`, handles all UI interactions via a single delegated listener, runs GPU FLIP transitions, and manages the `MutationObserver` (ignoring self-mutations). |
-| [`styles.css`](styles.css) | Scoped styles for `#bici-quick-tile-root`, the right-sidebar `Select ZIP` button, and cart-editor field hiding. |
+| [`styles.css`](styles.css) | Scoped styles for `#bici-quick-tile-root`, the right-sidebar `Select ZIP` button & attention shake, Lightspeed-matched dark hover popovers, and cart-editor field hiding. |
 
 ### How Item Addition & Price Prompts Work Under the Hood
 Lightspeed `register.php` exposes two distinct item-add mechanisms:
@@ -111,7 +111,7 @@ py -3 tests\run_tests.py
 
 What `./tests/run_tests.sh` executes:
 1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` validity, asset existence, version parity between `manifest.json` and `config.js`, balanced braces and zero orphaned `.bici-*` selectors in `styles.css`, and absence of machine-specific paths or hardcoded staff names.
-2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 180+ fast assertions directly in `jsc` covering catalog integrity, derived lookup maps, HTML escaping, duration formatting, price/keystroke validation, ZIP ordering, 8-second TTL token expiration, and the 10-state payment-gate/banner truth table.
+2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 440+ fast assertions directly in `jsc` or `Node.js` covering catalog integrity, derived lookup maps, HTML escaping, duration formatting, price/keystroke validation, Walk-In ZIP allowlist & ordering, 8-second TTL token expiration, and the 10-state payment-gate/banner truth table.
 3. **Headless Chrome DOM Integration Suite ([`tests/register_harness.html`](tests/register_harness.html)):** Runs 10 end-to-end scenarios against a mock `register.php` DOM (full 7-tile checkout, custom-price inline `edit_row` save, `Employee`/`Tax` hiding, toast survival across renders, `Select ZIP` lock/unlock, native customer auto-close, Santa Maria location sorting & tax-discount filtering, `Fleet Parts` 100% discount loop, mixed paid + free cart safety, collapsed fallback mode, `Escape` key navigation, and Payment-page TTL/non-zero balance blocking).
 
 ---
@@ -139,7 +139,7 @@ What `./tests/run_tests.sh` executes:
 | **1: Labor** | `Flat Fix Labor` | `Labor - Flat Fix` | `SVC-FLAT-FIX` | \$15.00 | `Labor` (`4`) | `210000008164` | `7857` |
 | **1: Labor** | `Custom Repair Labor` | `Labor - Custom Repair Amount` | `SVC-CUSTOM-LABOR` | Prompt | `Labor` (`4`) | `210000008199` | `7892` |
 | **2: DIY** | `DIY Stand Time — 30 Min ($10/hr)` | `DIY Stand Time - 30 Min` | `DIY-STAND-30M` | \$5.00 | `Labor` (`4`) | `210000008168` | `7861` |
-| **2: DIY** | `Cash / Register Donation — $5.00 Block` | `Cash / Register Donation` | `DONATION-5` | \$5.00 | `Item` (`1`, 0%) | `210000008197` | `7890` |
+| **2: DIY** | `Cash / Register Donation — $5 Block` | `Cash / Register Donation` | `DONATION-5` | \$5.00 | `Item` (`1`, 0%) | `210000008197` | `7890` |
 | **2: DIY** | `Cash / Register Donation` | `Cash / Register Donation (Custom Amount)` | `DONATION-CUSTOM` | Prompt | `Item` (`1`, 0%) | `210000008196` | `7889` |
 | **3: Used Bikes** | `Refurbished Adult Bike` | `Used Bike - Refurbished Adult` | `BIKE-USED-ADULT` | Prompt | `Item` (`1`) | `210000008169` | `7862` |
 | **3: Used Bikes** | `Refurbished Youth Bike` | `Used Bike - Refurbished Youth` | `BIKE-USED-YOUTH` | Prompt | `Item` (`1`) | `210000008170` | `7863` |

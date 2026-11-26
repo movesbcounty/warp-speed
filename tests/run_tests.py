@@ -164,6 +164,10 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["returnedToHomePaneOnZipPick"] is True, "Returned to top-level Home pane on ZIP pick")
         check(data["heightTransitionCount"] >= 2, "Animated #bici-qt-body height on ZIP open and close")
         check(data["selectZipLabelAfterPick"] == "✓ ZIP 93101", "Sidebar button displays ✓ ZIP 93101 once attached")
+        check(
+            data["attachedZipTooltipText"] == "ZIP 93101 attached to sale.",
+            "Disabled ✓ ZIP 93101 wrapper renders dark hover tooltip",
+        )
         check(data["cardClicksAllowed"] == 1 and data["paymentClicksAllowed"] == 1, "Payments unlocked after ZIP")
         check(data["editRowOpenCountAfterAll"] == 0, "Zero edit rows left open")
     elif mode == "zero_gate":
@@ -173,6 +177,10 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         )
         check(data["benchOnlyPaymentAllowed"] == 1, "Fleet $0 checkout allowed")
         check(data["safetyFinishDisabledBeforeZip"] is True, "Safety $0 locked before ZIP")
+        check(
+            data["lockedSafetyClickBlockedAndAlerted"] is True,
+            "Clicking locked Safety $0 finish button triggers alert toast + Select ZIP shake",
+        )
         check(data["safetyFinishDisabledAfterZip"] is False, "Safety $0 unlocked after ZIP")
         check(data["safetyExpiringTokenValid"] is True, "Expiring JSON token written for $0 finish")
     elif mode == "native_cust":

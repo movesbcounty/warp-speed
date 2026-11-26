@@ -149,15 +149,16 @@
       btn.classList.add("bici-legacy-hidden-btn");
       btn.style.display = shouldHide ? "none" : "";
     });
-    document.body.classList.toggle("bici-hide-legacy-buttons", shouldHide);
+    if (document.body) {
+      document.body.classList.toggle("bici-hide-legacy-buttons", shouldHide);
+    }
   }
 
   function findRegisterSearchControls() {
     const input =
       document.getElementById("add_search_item_text") ||
       document.querySelector('input[placeholder="Item"]') ||
-      document.querySelector("#item_search") ||
-      document.querySelector('input[type="search"]');
+      document.querySelector("#item_search");
     let searchBtn = document.getElementById("registerItemSearch");
     if (!searchBtn && input && input.parentElement) {
       const buttons = input.parentElement.querySelectorAll("button, input[type='submit']");
@@ -376,10 +377,10 @@
       .join(" ")
       .trim()
       .toLowerCase()
-      .replace(/:$/, "");
+      .replace(/[.:]+$/, "");
   }
 
-  function canSafelyHideFieldWrapper(wrapper, hideAllPricingAndTax, hideQty) {
+  function canSafelyHideFieldWrapper(wrapper, hidePrice, hideQty) {
     if (!wrapper) return false;
     const tag = wrapper.tagName;
     if (tag === "TR" || tag === "TBODY" || tag === "TABLE") return false;
@@ -401,7 +402,7 @@
       return false;
     }
     if (
-      !hideAllPricingAndTax &&
+      !hidePrice &&
       (wrapperText.includes("price") ||
         wrapperText.includes("discount") ||
         wrapper.querySelector("input[name*='price'], select[name*='discount'], input[name*='discount']"))
@@ -443,9 +444,9 @@
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
         const rowText = (row.textContent || "").toLowerCase();
-        const isSafetyGear = DERIVED.safetyDescriptions.some((desc) => rowText.includes(desc));
-        const isBenchFleet = DERIVED.fleetDescriptions.some((desc) => rowText.includes(desc));
-        const isTile1To5HideTax = DERIVED.hideTaxDescriptions.some((desc) => rowText.includes(desc));
+        const hideTax = DERIVED.hideTaxDescriptions.some((desc) => rowText.includes(desc));
+        const hidePrice = DERIVED.hidePriceDescriptions.some((desc) => rowText.includes(desc));
+        const hideQty = DERIVED.hideQtyDescriptions.some((desc) => rowText.includes(desc));
         const timedSpec = DERIVED.timedSpecsByDesc.find((spec) => rowText.includes(spec.match));
         const isExpandedEditRow =
           row.classList.contains("edit_row") ||
@@ -498,7 +499,7 @@
           }
         });
 
-        if (!isSafetyGear && !isBenchFleet && !isTile1To5HideTax && !timedSpec && !isExpandedEditRow) {
+        if (!hideTax && !hidePrice && !hideQty && !timedSpec && !isExpandedEditRow) {
           continue;
         }
 
@@ -523,10 +524,7 @@
           }
         }
 
-        const hideAllPricingAndTax = isSafetyGear || isBenchFleet;
-        const hideTaxOnly = isTile1To5HideTax && !hideAllPricingAndTax;
-        const hideQty = isBenchFleet;
-        const baseMode = hideQty ? "fleet" : hideAllPricingAndTax ? "safety" : hideTaxOnly ? "tax" : "emp";
+        const baseMode = `${hideTax ? 1 : 0}${hidePrice ? 1 : 0}${hideQty ? 1 : 0}`;
 
         candidateContainers.forEach((container) => {
           const controlCount = container.querySelectorAll("input, select").length;
@@ -541,7 +539,7 @@
 
               const ownText =
                 el.tagName === "LABEL" || el.children.length <= 1 ? extractDirectLabelText(el) : "";
-              const raw = (ownText || (el.textContent || "").trim().toLowerCase()).replace(/[.:]+$/, "");
+              const raw = ownText || (el.textContent || "").trim().toLowerCase().replace(/[.:]+$/, "");
 
               const isEmployeeLabel = raw === "employee";
               const isTaxLabel = raw === "tax" || raw === "tax class" || raw === "taxable";
@@ -549,8 +547,8 @@
               const isQtyLabel = raw === "qty" || raw === "quantity";
               const shouldHideLabel =
                 isEmployeeLabel ||
-                ((hideAllPricingAndTax || hideTaxOnly) && isTaxLabel) ||
-                (hideAllPricingAndTax && isPriceOrDiscountLabel) ||
+                (hideTax && isTaxLabel) ||
+                (hidePrice && isPriceOrDiscountLabel) ||
                 (hideQty && isQtyLabel);
 
               if (shouldHideLabel) {
@@ -559,9 +557,9 @@
                   (el.tagName === "LABEL" && el.parentElement && el.parentElement.children.length <= 3
                     ? el.parentElement
                     : null);
-                if (fieldGroup && canSafelyHideFieldWrapper(fieldGroup, hideAllPricingAndTax, hideQty)) {
+                if (fieldGroup && canSafelyHideFieldWrapper(fieldGroup, hidePrice, hideQty)) {
                   fieldGroup.classList.add(HIDDEN_FIELD_CLASS);
-                } else {
+                } else if (canSafelyHideFieldWrapper(el, hidePrice, hideQty)) {
                   el.classList.add(HIDDEN_FIELD_CLASS);
                   if (el.nextElementSibling) {
                     const nextTag = el.nextElementSibling.tagName;
@@ -596,11 +594,11 @@
 
               const prevLabelText =
                 ctrl.previousElementSibling && ctrl.previousElementSibling.tagName === "LABEL"
-                  ? (ctrl.previousElementSibling.textContent || "").trim().toLowerCase().replace(/[.:]+$/, "")
+                  ? extractDirectLabelText(ctrl.previousElementSibling)
                   : "";
               const parentLabelOwnText =
                 ctrl.parentElement && ctrl.parentElement.tagName === "LABEL"
-                  ? extractDirectLabelText(ctrl.parentElement).replace(/[.:]+$/, "")
+                  ? extractDirectLabelText(ctrl.parentElement)
                   : "";
 
               const isEmployeeControl =
@@ -642,8 +640,8 @@
 
               if (
                 isEmployeeControl ||
-                ((hideAllPricingAndTax || hideTaxOnly) && isTaxControl) ||
-                (hideAllPricingAndTax && isPriceOrDiscountControl) ||
+                (hideTax && isTaxControl) ||
+                (hidePrice && isPriceOrDiscountControl) ||
                 (hideQty && isQtyControl)
               ) {
                 ctrl.classList.add(HIDDEN_FIELD_CLASS);
@@ -656,17 +654,20 @@
                 }
                 const parentWrapper =
                   ctrl.closest("label, .field, .form-group, .select-wrapper") || ctrl.parentElement;
-                if (parentWrapper && canSafelyHideFieldWrapper(parentWrapper, hideAllPricingAndTax, hideQty)) {
+                if (parentWrapper && canSafelyHideFieldWrapper(parentWrapper, hidePrice, hideQty)) {
                   parentWrapper.classList.add(HIDDEN_FIELD_CLASS);
                 } else if (ctrl.parentElement) {
-                  // Strip or hide standalone "$" or "Qty." prefix nodes adjacent to hidden inputs in shared containers
+                  // Non-destructively hide standalone "$" or "Qty." prefix nodes adjacent to hidden inputs in shared containers
                   Array.from(ctrl.parentElement.childNodes).forEach((node) => {
                     const txt = node.textContent || "";
-                    const isIsolatedDollar = hideAllPricingAndTax && isPriceOrDiscountControl && /^\s*\$\s*$/.test(txt);
+                    const isIsolatedDollar = hidePrice && isPriceOrDiscountControl && /^\s*\$\s*$/.test(txt);
                     const isIsolatedQty = hideQty && isQtyControl && /^\s*qty\.?:?\s*$/i.test(txt);
                     if (!isIsolatedDollar && !isIsolatedQty) return;
-                    if (node.nodeType === 3) {
-                      node.textContent = "";
+                    if (node.nodeType === 3 && node.parentNode) {
+                      const wrapSpan = document.createElement("span");
+                      wrapSpan.className = HIDDEN_FIELD_CLASS;
+                      node.parentNode.replaceChild(wrapSpan, node);
+                      wrapSpan.appendChild(node);
                     } else if (node.nodeType === 1 && node.children.length === 0) {
                       node.classList.add(HIDDEN_FIELD_CLASS);
                     }
@@ -968,14 +969,12 @@
     SIDEBAR_ZIP_WRAP_ID,
     SIDEBAR_ZIP_BTN_ID,
     CUSTOM_TOOLTIP_ID,
-    HIDDEN_FIELD_CLASS,
     safeRun,
     isSelfMutationBatch,
     isNorthCountyActiveShop,
     filterLocationSpecificTaxDiscounts,
     syncLegacyButtonsVisibility,
     findRegisterSearchControls,
-    findCustomerSearchControls,
     isCustomerMissingFromSale,
     getAttachedWalkInZip,
     attachWalkInZipCustomer,

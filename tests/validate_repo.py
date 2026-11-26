@@ -119,9 +119,25 @@ def validate_hygiene_and_portability(js_paths: list[Path]) -> None:
     print(f"[OK] Portability & hygiene scan passed across {len(files_to_scan)} files")
 
 
+def validate_module_exports_used(js_paths: list[Path]) -> None:
+    by_name = {p.name: p.read_text(encoding="utf-8") for p in js_paths}
+    for mod_file, ns_prop in [("core.js", "Core"), ("lightspeed-adapter.js", "Adapter")]:
+        src = by_name.get(mod_file, "")
+        m = re.search(rf"namespace\.{ns_prop}\s*=\s*\{{([^}}]+)\}}", src, flags=re.DOTALL)
+        if not m:
+            fail(f"Could not parse namespace.{ns_prop} export block in {mod_file}")
+        exported = [tok.strip() for tok in m.group(1).split(",") if tok.strip()]
+        other_sources = "\n".join(txt for name, txt in by_name.items() if name != mod_file)
+        unused_exports = [sym for sym in exported if not re.search(rf"\b{re.escape(sym)}\b", other_sources)]
+        if unused_exports:
+            fail(f"Dead/unused exported symbols in {mod_file} ({ns_prop}): {unused_exports}")
+    print("[OK] Zero dead module exports in Core and Adapter")
+
+
 def main() -> None:
     js_paths = validate_manifest_and_version()
     validate_css_and_selectors(js_paths)
+    validate_module_exports_used(js_paths)
     validate_hygiene_and_portability(js_paths)
     print("[PASS] Static repository validation succeeded.")
 

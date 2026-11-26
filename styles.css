@@ -729,14 +729,22 @@ button.bici-sidebar-zip-btn.bici-zip-attention-shake {
   position: absolute;
   top: -7px;
   left: 50%;
-  transform: translateX(-50%);
   width: 12px;
   height: 12px;
   background: #282c31;
   border-top: 1px solid #141619;
   border-left: 1px solid #141619;
   transform-origin: center;
-  rotate: 45deg;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.bici-ls-tooltip.is-above .bici-ls-tooltip-caret {
+  top: auto;
+  bottom: -7px;
+  border-top: none;
+  border-left: none;
+  border-bottom: 1px solid #141619;
+  border-right: 1px solid #141619;
 }
 
 button.bici-sidebar-zip-btn:hover:not(:disabled) {
@@ -757,6 +765,7 @@ button.bici-sidebar-zip-btn:disabled {
   cursor: default;
   box-shadow: none;
   opacity: 0.92;
+  pointer-events: none;
 }
 
 .bici-payment-locked {

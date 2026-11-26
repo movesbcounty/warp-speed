@@ -86,6 +86,17 @@
     DERIVED.fleetDescriptions.includes("fleet maint - cwa trishaw fleet"),
     "Derived fleetDescriptions includes Lightspeed description"
   );
+  assert(DERIVED.hidePriceDescriptions.includes("free light set"), "Derived hidePriceDescriptions includes Tile 6");
+  assert(
+    DERIVED.hidePriceDescriptions.includes("fleet maint - education south county"),
+    "Derived hidePriceDescriptions includes Tile 7"
+  );
+  assert(
+    DERIVED.hideQtyDescriptions.includes("fleet maint - education south county"),
+    "Derived hideQtyDescriptions includes Tile 7"
+  );
+  assert(!DERIVED.hideQtyDescriptions.includes("free light set"), "Tile 6 keeps Qty visible");
+  assertEqual(DERIVED.allowedWalkInZips.length, 18, "Derived allowedWalkInZips has all 18 configured ZIPs");
   assertEqual(DERIVED.timedSpecsByDesc.length, 4, "3 active timed items + 1 legacy stand time spec");
 
   // Check unique 5-digit ZIPs
@@ -136,9 +147,17 @@
   assertEqual(Core.parseValidCustomPrice("$1,250.5", 25000).formatted, "1250.50", "Accepts formatted $1,250.5");
 
   // 4. ZIP Validation & Location Group Ordering
-  assertEqual(Core.sanitizeZipInput("93a101-9999", 5), "93101", "Sanitizes ZIP to 5 digits");
-  assertEqual(Core.parseValidZipCode("9310", 5).valid, false, "Rejects 4-digit ZIP");
-  assertEqual(Core.parseValidZipCode("00000", 5), { valid: true, zip: "00000" }, "Accepts 00000 visitor ZIP");
+  assertEqual(Core.parseValidZipCode("9310", 5, DERIVED.allowedWalkInZips).valid, false, "Rejects 4-digit ZIP");
+  assertEqual(
+    Core.parseValidZipCode("99999", 5, DERIVED.allowedWalkInZips).valid,
+    false,
+    "Rejects unprovisioned 5-digit ZIP outside allowlist"
+  );
+  assertEqual(
+    Core.parseValidZipCode("00000", 5, DERIVED.allowedWalkInZips),
+    { valid: true, zip: "00000" },
+    "Accepts 00000 visitor ZIP"
+  );
   assertEqual(
     Core.getOrderedZipGroups(true, CONFIG.zipCapture)[0].items[0].zip,
     "93454",
