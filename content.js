@@ -672,7 +672,7 @@
             if (needsZip) {
               finishBtn.setAttribute(
                 "data-bici-tooltip",
-                "Attach a customer to the sale to enable free gear distribution."
+                "Click 'Select ZIP' to complete distribution."
               );
             } else {
               finishBtn.removeAttribute("data-bici-tooltip");
@@ -728,10 +728,10 @@
         zipBtn.setAttribute(
           "data-bici-tooltip",
           customerMissing
-            ? "Attach an anonymous customer ZIP to the sale to enable payment."
+            ? "Select customer ZIP code to enable payment."
             : attachedZip
-            ? `Walk-In ZIP ${attachedZip} is attached to the sale.`
-            : "A customer is attached to the sale."
+            ? `ZIP ${attachedZip} attached to sale.`
+            : "Customer attached to sale."
         );
       }
     }
@@ -747,7 +747,7 @@
         if (!isNativeRequestPayment) {
           btn.setAttribute(
             "data-bici-tooltip",
-            "Attach a customer to the sale to enable payment."
+            "Click 'Select ZIP' to enable payment."
           );
         }
       } else {
@@ -899,7 +899,7 @@
         if (typeof e.stopImmediatePropagation === "function") {
           e.stopImmediatePropagation();
         }
-        showHeaderToast("Attach a customer to the sale to enable payment.");
+        showHeaderToast("Click 'Select ZIP' to enable payment.");
         triggerSidebarZipAttentionShake();
       },
       true
@@ -945,7 +945,7 @@
       const finishBtn = target.closest("#bici-bench-finish-btn");
       if (finishBtn) {
         if (finishBtn.disabled || finishBtn.classList.contains("bici-payment-locked")) {
-          showHeaderToast("Attach a customer to the sale to enable free gear distribution.");
+          showHeaderToast("Click 'Select ZIP' to complete distribution.");
           triggerSidebarZipAttentionShake();
           return;
         }

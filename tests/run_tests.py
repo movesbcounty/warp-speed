@@ -141,7 +141,7 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["cardClicksBlocked"] == 0 and data["otherPayBlocked"] == 0, "Locked payment clicks blocked")
         check(
             data["customTooltipCheck"]["visibleOnHover"] is True
-            and data["customTooltipCheck"]["text"] == "Attach a customer to the sale to enable payment."
+            and data["customTooltipCheck"]["text"] == "Click 'Select ZIP' to enable payment."
             and data["customTooltipCheck"]["hasNoNativeTitle"] is True,
             "Lightspeed-styled dark popover tooltip rendered on locked Card hover",
         )
