@@ -765,10 +765,19 @@
 
               // Simulate legitimate $150.00 unit price with 100% Community Access discount ($0.00 subtotal)
               document.getElementById("bike-unit-price").textContent = "$150.00";
+
+              // Also simulate Lightspeed's Delete All bug stamping action="/ajax_forms.php" onto a register form
+              const corruptedForm = document.createElement("form");
+              corruptedForm.id = "mock-corrupted-ls-form";
+              corruptedForm.setAttribute("action", "/ajax_forms.php");
+              document.body.appendChild(corruptedForm);
+
               setTimeout(() => {
                 telemetry.discounted100PercentBikeAllowed =
                   window.getComputedStyle(banner).display === "none" &&
                   !cardBtn.classList.contains("bici-payment-locked");
+                telemetry.ajaxFormsActionHealed =
+                  corruptedForm.getAttribute("action") === "/register.php";
                 finishTelemetry();
               }, 80);
             }, 80);

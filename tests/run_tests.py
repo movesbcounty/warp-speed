@@ -244,6 +244,7 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["fleetWithCustomerConflict"] is True, "Guard #1b: Fleet Parts + attached customer triggers conflict & locks payment")
         check(data["unpricedBikeBlocked"] is True, "Guard #3a: Unpriced $0 Used Bike locks payment even with customer attached")
         check(data["discounted100PercentBikeAllowed"] is True, "Guard #3b: $150 Used Bike discounted 100% to $0 unlocks cleanly")
+        check(data["ajaxFormsActionHealed"] is True, "Heals Lightspeed Delete All action=/ajax_forms.php bug back to /register.php")
     elif mode == "payment_ttl_expired":
         check(data["finishSaleClicks"] == 0, "Expired sessionStorage token MUST NOT auto-click Finish Sale")
     elif mode == "payment_nonzero_blocked":

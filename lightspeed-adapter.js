@@ -201,11 +201,28 @@
   }
 
   /**
+   * Repairs Lightspeed's native `Delete All` / XHR bug where `ajax_forms.php` re-renders or mutates
+   * register `<form>` elements with `action="/ajax_forms.php"`, which otherwise navigates the browser
+   * tab to a blank `https://us.merchantos.com/ajax_forms.php` page on the next customer or item search.
+   */
+  function repairAjaxFormActions() {
+    document.querySelectorAll("form").forEach((form) => {
+      if (form.closest(`#${PANEL_ROOT_ID}`)) return;
+      const attrAction = form.getAttribute("action") || "";
+      const propAction = typeof form.action === "string" ? form.action : "";
+      if (/ajax_forms\.php/i.test(attrAction) || /ajax_forms\.php/i.test(propAction)) {
+        form.setAttribute("action", "/register.php");
+      }
+    });
+  }
+
+  /**
    * Shared helper to populate a Lightspeed search input (`Item` or `Search Customers`)
    * and trigger Lightspeed's native search button or Enter handler.
    */
   function submitLightspeedSearchInput(inputEl, searchBtn, queryText) {
     if (!inputEl) return false;
+    repairAjaxFormActions();
     inputEl.focus();
     setNativeInputValue(inputEl, queryText);
     if (searchBtn) {
@@ -276,9 +293,21 @@
     if (!input || !isElementRendered(input)) {
       return { ok: false, reason: "already_attached" };
     }
+    const mappedCustomerId = DERIVED.zipToCustomerId ? DERIVED.zipToCustomerId[zip] : null;
+    const isLiveRegisterPhp =
+      typeof window !== "undefined" &&
+      window.location &&
+      /\/register\.php$/i.test(window.location.pathname || "");
+
+    if (mappedCustomerId && isLiveRegisterPhp) {
+      const targetUrl = `register.php?form_name=select_customer&customer_id=${encodeURIComponent(mappedCustomerId)}`;
+      window.location.href = targetUrl;
+      return { ok: true, method: "direct_select_customer", customerId: mappedCustomerId };
+    }
+
     const query = CONFIG.zipCapture.customerSearchPrefix + zip;
     submitLightspeedSearchInput(input, searchBtn, query);
-    return { ok: true, query };
+    return { ok: true, method: "customer_search", query };
   }
 
   function hasMerchantOsRegisterBridge() {
@@ -1016,6 +1045,7 @@
     safeRun,
     isSelfMutationBatch,
     isNorthCountyActiveShop,
+    repairAjaxFormActions,
     filterLocationSpecificTaxDiscounts,
     syncLegacyButtonsVisibility,
     findRegisterSearchControls,

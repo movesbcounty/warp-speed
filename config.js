@@ -89,37 +89,40 @@
     },
 
     // Anonymous Walk-In Customer ZIP selector groups (`Customers -> Walk-In, ZIP <zip>`)
+    // When `customerId` is set, `Select ZIP` attaches directly via `register.php?form_name=select_customer&customer_id=<id>`,
+    // bypassing Lightspeed's `#register_customer_search` POST form (which Lightspeed's own `Delete All` XHR corrupts to `ajax_forms.php`).
     zipCapture: {
       customerSearchPrefix: "ZIP ",
       southCounty: {
         title: "South County (SB / Goleta / Carp)",
         items: [
-          { zip: "93101", label: "SB Downtown / East / West" },
-          { zip: "93103", label: "SB Eastside / Riviera" },
-          { zip: "93105", label: "SB Midtown / San Roque" },
-          { zip: "93108", label: "Montecito" },
-          { zip: "93109", label: "SB Mesa / SBCC" },
-          { zip: "93110", label: "SB Outer State / Hope" },
-          { zip: "93111", label: "Goleta East" },
-          { zip: "93117", label: "Goleta / Isla Vista / UCSB" },
-          { zip: "93013", label: "Carpinteria" }
+          { zip: "93101", customerId: "8828", label: "SB Downtown / East / West" },
+          { zip: "93103", customerId: "8829", label: "SB Eastside / Riviera" },
+          { zip: "93105", customerId: "8830", label: "SB Midtown / San Roque" },
+          { zip: "93108", customerId: "8831", label: "Montecito" },
+          { zip: "93109", customerId: "8832", label: "SB Mesa / SBCC" },
+          { zip: "93110", customerId: "8833", label: "SB Outer State / Hope" },
+          { zip: "93111", customerId: "8834", label: "Goleta East" },
+          { zip: "93117", customerId: "8835", label: "Goleta / Isla Vista / UCSB" },
+          { zip: "93013", customerId: "8836", label: "Carpinteria" }
         ]
       },
       northCounty: {
         title: "North County & Santa Ynez Valley",
         items: [
-          { zip: "93454", label: "Santa Maria (South / East)" },
-          { zip: "93455", label: "Orcutt / SM South" },
-          { zip: "93458", label: "Santa Maria (North / West)" },
-          { zip: "93434", label: "Guadalupe" },
-          { zip: "93436", label: "Lompoc" },
-          { zip: "93427", label: "Buellton" },
-          { zip: "93463", label: "Solvang" },
-          { zip: "93460", label: "Santa Ynez" }
+          { zip: "93454", customerId: "8837", label: "Santa Maria (South / East)" },
+          { zip: "93455", customerId: "8838", label: "Orcutt / SM South" },
+          { zip: "93458", customerId: "8839", label: "Santa Maria (North / West)" },
+          { zip: "93434", customerId: "8840", label: "Guadalupe" },
+          { zip: "93436", customerId: "8841", label: "Lompoc" },
+          { zip: "93427", customerId: "8842", label: "Buellton" },
+          { zip: "93463", customerId: "8843", label: "Solvang" },
+          { zip: "93460", customerId: "8844", label: "Santa Ynez" }
         ]
       },
       outOfArea: {
         zip: "00000",
+        customerId: "8845",
         label: "Out of Area / Visitor"
       }
     },
@@ -655,6 +658,7 @@
     const promptPriceSpecs = [];
     const timedSpecsByDesc = [];
     const allowedWalkInZips = [];
+    const zipToCustomerId = {};
 
     const pushUniqueLower = (arr, str) => {
       if (!str) return;
@@ -670,8 +674,14 @@
         .concat((cfg.zipCapture.northCounty && cfg.zipCapture.northCounty.items) || [])
         .concat(cfg.zipCapture.outOfArea ? [cfg.zipCapture.outOfArea] : []);
       zipEntries.forEach((entry) => {
-        if (entry && entry.zip && !allowedWalkInZips.includes(entry.zip)) {
-          allowedWalkInZips.push(String(entry.zip));
+        if (entry && entry.zip) {
+          const z = String(entry.zip);
+          if (!allowedWalkInZips.includes(z)) {
+            allowedWalkInZips.push(z);
+          }
+          if (entry.customerId && /^\d+$/.test(String(entry.customerId))) {
+            zipToCustomerId[z] = String(entry.customerId);
+          }
         }
       });
     }
@@ -742,6 +752,7 @@
       systemIdToItemId,
       itemBySystemId,
       allowedWalkInZips,
+      zipToCustomerId,
       safetyDescriptions,
       fleetDescriptions,
       fleetConflictDescriptions,

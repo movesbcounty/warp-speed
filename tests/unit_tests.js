@@ -97,6 +97,10 @@
   );
   assert(!DERIVED.hideQtyDescriptions.includes("free light set"), "Tile 6 keeps Qty visible");
   assertEqual(DERIVED.allowedWalkInZips.length, 18, "Derived allowedWalkInZips has all 18 configured ZIPs");
+  assertEqual(Object.keys(DERIVED.zipToCustomerId).length, 18, "All 18 Walk-In ZIPs mapped to direct Lightspeed customerIds");
+  assertEqual(DERIVED.zipToCustomerId["93101"], "8828", "93101 mapped to Customer ID 8828");
+  assertEqual(DERIVED.zipToCustomerId["93103"], "8829", "93103 mapped to Customer ID 8829");
+  assertEqual(DERIVED.zipToCustomerId["00000"], "8845", "00000 mapped to Customer ID 8845");
   assertEqual(DERIVED.promptPriceSpecs.length, 10, "Derived promptPriceSpecs covers all 10 promptPrice SKUs");
   assert(
     DERIVED.fleetConflictDescriptions.includes("cash / register donation") &&

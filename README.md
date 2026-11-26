@@ -69,7 +69,7 @@ Because the extension drives Lightspeed's native register controls, the target L
 4. **Catalog Items (`Inventory -> Item Search`):**
    - Create `Non-Inventory` SKUs for timed labor, stand time, donations, `$0.00` custom-price categories, free safety gear, and internal fleet tags. Record each item's 12-digit **System ID** (`2100...`) and internal **Item ID** (visible in the browser URL `id=<itemId>` when viewing the item in BackOffice).
 5. **Anonymous Walk-In ZIP Profiles (`Customers -> Customers`):**
-   - Create one customer profile per local ZIP code named **`Walk-In, ZIP <zip>`** (e.g., `First Name: Walk-In`, `Last Name: ZIP 93101`) assigned to customer type `Anonymous ZIP`.
+   - Create one customer profile per local ZIP code named **`Walk-In, ZIP <zip>`** (e.g., `First Name: Walk-In`, `Last Name: ZIP 93101`) assigned to customer type `Anonymous ZIP`. Recording each profile's `customerId` in `config.js` enables 1-step `register.php?form_name=select_customer&customer_id=<id>` attachment (immune to Lightspeed's `Delete All` -> `ajax_forms.php` form-action bug, which the adapter also heals automatically).
 
 ---
 

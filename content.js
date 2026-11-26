@@ -841,6 +841,7 @@
   }
 
   function syncAllRegisterEnhancements() {
+    Adapter.safeRun("repairAjaxForms", () => Adapter.repairAjaxFormActions());
     Adapter.safeRun("legacyButtons", () => Adapter.syncLegacyButtonsVisibility(isCollapsed));
     Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
     Adapter.safeRun("sanitizeCart", () => Adapter.sanitizeCartAndLineEditors(clearPendingCustomPrice));
@@ -1015,6 +1016,13 @@
         }
       },
       true
+    );
+    document.addEventListener(
+      "submit",
+      () => {
+        Adapter.safeRun("repairAjaxFormsOnSubmit", () => Adapter.repairAjaxFormActions());
+      },
+      false
     );
   }
 
