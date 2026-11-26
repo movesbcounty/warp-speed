@@ -574,9 +574,9 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   max-width: 460px;
   overflow: hidden;
   text-overflow: ellipsis;
-  background: #ecfdf5;
-  border: 1px solid #6ee7b7;
-  color: #065f46;
+  background: #fee2e2;
+  border: 1.5px solid #ef4444;
+  color: #991b1b;
 }
 
 /* Select Anonymous Customer ZIP Pane */

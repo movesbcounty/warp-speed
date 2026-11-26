@@ -29,7 +29,6 @@
     // Operational limits, debounce timings, FLIP animation durations, and cross-page TTL safeguards
     limitsAndTiming: {
       defaultToastMs: 3500,
-      zipAttachedToastMs: 4000,
       crossPageActionTtlMs: 8000,
       customPriceExpiryMs: 8000,
       customPriceRetryDelaysMs: [50, 150, 300, 500, 800, 1200],

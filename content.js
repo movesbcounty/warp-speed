@@ -535,12 +535,7 @@
 
     const submitAttach = () => {
       const res = Adapter.attachWalkInZipCustomer(parsed.zip);
-      if (res.ok) {
-        showHeaderToast(
-          `Attached anonymous demographic profile "Walk-In ZIP ${parsed.zip}" to this sale.`,
-          CONFIG.limitsAndTiming.zipAttachedToastMs
-        );
-      } else {
+      if (!res.ok) {
         showHeaderToast(
           "A customer is already attached to this sale (click 'Remove' next to the customer name first if you want to change it)."
         );
