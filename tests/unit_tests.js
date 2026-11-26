@@ -107,7 +107,10 @@
     "escapeHtml escapes all 5 special HTML characters"
   );
   assertEqual(Core.escapeHtml(null), "", "escapeHtml handles null");
-  assertEqual(Core.formatCurrency(48.5), "$48.50", "formatCurrency formats 2 decimals");
+  assertEqual(Core.formatCurrency(48.5), "$48.50", "formatCurrency formats non-zero cents to 2 decimals");
+  assertEqual(Core.formatCurrency(5.98), "$5.98", "formatCurrency preserves .98 cents");
+  assertEqual(Core.formatCurrency(10), "$10", "formatCurrency drops trailing .00 on whole dollars");
+  assertEqual(Core.formatCurrency(0), "$0", "formatCurrency formats zero as $0");
   assertEqual(Core.formatSelectedDuration(3, 10), "30 Min", "3 x 10m = 30 Min");
   assertEqual(Core.formatSelectedDuration(6, 10), "1 Hour", "6 x 10m = 1 Hour");
   assertEqual(Core.formatSelectedDuration(9, 10), "1.5 Hours", "9 x 10m = 1.5 Hours");

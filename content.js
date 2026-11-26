@@ -370,7 +370,7 @@
               </label>
               <button type="submit" class="bici-price-submit-btn" id="bici-qt-price-submit-btn">Add to Sale ↵</button>
             </form>
-            <div class="bici-price-error" id="bici-qt-price-error" style="display:none;">Enter a valid dollar amount greater than $0.00.</div>
+            <div class="bici-price-error" id="bici-qt-price-error" style="display:none;">Enter a valid dollar amount greater than $0.</div>
           </div>
         </div>
       `;
@@ -388,7 +388,7 @@
         displayPrice =
           mult === 1
             ? Core.formatCurrency(totalAmt)
-            : `${mult} × $${item.unitPrice} = ${Core.formatCurrency(totalAmt)}`;
+            : `${mult} × ${Core.formatCurrency(item.unitPrice)} = ${Core.formatCurrency(totalAmt)}`;
       }
 
       return `
@@ -637,18 +637,18 @@
           banner.classList.remove("is-zeroed");
           const nextHtml = `🔧 <strong>FLEET PARTS CHECKOUT:</strong> Cart has <strong>${Core.escapeHtml(
             Core.formatCurrency(cart.currentTotal)
-          )}</strong> in parts — click button on right to zero out via <strong>100% Shop / Fleet Use Discount ($0.00 Due)</strong>.`;
+          )}</strong> in parts — click button on right to zero out via <strong>100% Shop / Fleet Use Discount ($0 Due)</strong>.`;
           if (msgSpan && msgSpan.innerHTML !== nextHtml) msgSpan.innerHTML = nextHtml;
           if (zeroBtn) zeroBtn.style.display = "inline-block";
           if (finishBtn) finishBtn.style.display = "none";
         } else if (gate.bannerMode === "fleetReadyZero") {
           banner.classList.add("is-zeroed");
           const nextHtml =
-            "✅ <strong>FLEET PARTS CHECKOUT ($0.00 Total Due):</strong> Ready to record! Add any parts used, or click <strong>Complete $0.00 Checkout →</strong> on the right.";
+            "✅ <strong>FLEET PARTS CHECKOUT ($0 Total Due):</strong> Ready to record! Add any parts used, or click <strong>Complete $0 Checkout →</strong> on the right.";
           if (msgSpan && msgSpan.innerHTML !== nextHtml) msgSpan.innerHTML = nextHtml;
           if (zeroBtn) zeroBtn.style.display = "none";
           if (finishBtn) {
-            const label = "✓ Complete $0.00 Checkout →";
+            const label = "✓ Complete $0 Checkout →";
             if (finishBtn.textContent !== label) finishBtn.textContent = label;
             finishBtn.disabled = false;
             finishBtn.classList.remove("bici-payment-locked");
@@ -659,12 +659,12 @@
           const needsZip = gate.bannerMode === "safetyNeedsZip";
           banner.classList.toggle("is-zeroed", !needsZip);
           const nextHtml = needsZip
-            ? "⚠️ <strong>FREE SAFETY GEAR ($0.00 Total Due):</strong> Click <strong>Select ZIP</strong> on the right first, then click <strong>Complete $0.00 Distribution Now</strong>."
-            : "✅ <strong>FREE SAFETY GEAR ($0.00 Total Due):</strong> Customer/ZIP attached — click <strong>Complete $0.00 Distribution Now</strong> on the right.";
+            ? "⚠️ <strong>FREE SAFETY GEAR ($0 Total Due):</strong> Click <strong>Select ZIP</strong> on the right first, then click <strong>Complete $0 Distribution Now</strong>."
+            : "✅ <strong>FREE SAFETY GEAR ($0 Total Due):</strong> Customer/ZIP attached — click <strong>Complete $0 Distribution Now</strong> on the right.";
           if (msgSpan && msgSpan.innerHTML !== nextHtml) msgSpan.innerHTML = nextHtml;
           if (zeroBtn) zeroBtn.style.display = "none";
           if (finishBtn) {
-            const label = "✓ Complete $0.00 Distribution Now →";
+            const label = "✓ Complete $0 Distribution Now →";
             if (finishBtn.textContent !== label) finishBtn.textContent = label;
             finishBtn.disabled = needsZip;
             finishBtn.classList.toggle("bici-payment-locked", needsZip);
@@ -1058,8 +1058,8 @@
       <div class="bici-bench-mode-banner" id="bici-bench-mode-banner" style="display:none;">
         <span id="bici-bench-mode-msg">🔧 <strong>FLEET PARTS CHECKOUT</strong></span>
         <div class="bici-bench-banner-actions">
-          <button type="button" class="bici-bench-zero-btn" id="bici-bench-zero-btn" style="display:none;">Apply 100% Shop / Fleet Use ($0.00)</button>
-          <button type="button" class="bici-bench-zero-btn" id="bici-bench-finish-btn" style="display:none;">✓ Complete $0.00 Checkout →</button>
+          <button type="button" class="bici-bench-zero-btn" id="bici-bench-zero-btn" style="display:none;">Apply 100% Shop / Fleet Use ($0)</button>
+          <button type="button" class="bici-bench-zero-btn" id="bici-bench-finish-btn" style="display:none;">✓ Complete $0 Checkout →</button>
         </div>
       </div>
       <div id="bici-qt-body"></div>

@@ -32,8 +32,8 @@
 
   function formatCurrency(amount) {
     const num = Number(amount);
-    if (!Number.isFinite(num)) return "$0.00";
-    return "$" + num.toFixed(2);
+    if (!Number.isFinite(num)) return "$0";
+    return "$" + num.toFixed(2).replace(/\.00$/, "");
   }
 
   function formatSelectedDuration(blocks, unitMinutes) {

@@ -231,7 +231,7 @@
             }
           },
           {
-            name: "Cash / Register Donation — $5.00 Block",
+            name: "Cash / Register Donation — $5 Block",
             lsDescription: "Cash / Register Donation",
             sku: "DONATION-5",
             systemId: "210000008197",
