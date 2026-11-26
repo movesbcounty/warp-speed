@@ -18,9 +18,9 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   color: #1e3a8a;
   border: 1.5px solid #93c5fd;
   border-radius: 6px;
-  padding: 4px 10px;
+  padding: 5px 12px;
   margin-left: 8px;
-  font-size: 13.5px;
+  font-size: 15.5px;
   font-weight: 800;
   vertical-align: middle;
   white-space: nowrap;
@@ -421,16 +421,16 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 14.5px;
+  font-size: 16.5px;
   font-weight: 800;
 }
 
 .bici-qt-price {
   color: #166534;
   background: #dcfce7;
-  padding: 3px 9px;
-  border-radius: 5px;
-  font-size: 14.5px;
+  padding: 4px 11px;
+  border-radius: 6px;
+  font-size: 16.5px;
   font-weight: 800;
 }
 
@@ -438,10 +438,10 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   color: #166534;
   background: #dcfce7;
   border: 1.5px dashed #15803d;
-  padding: 2.5px 10px;
-  border-radius: 5px;
+  padding: 3.5px 11px;
+  border-radius: 6px;
   letter-spacing: 0.03em;
-  font-size: 14.5px;
+  font-size: 16.5px;
   font-weight: 800;
 }
 
