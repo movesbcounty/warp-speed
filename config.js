@@ -94,36 +94,39 @@
     zipCapture: {
       customerSearchPrefix: "ZIP ",
       southCounty: {
-        title: "South County (SB / Goleta / Carp)",
+        key: "south",
+        title: "South County",
         items: [
-          { zip: "93101", customerId: "8828", label: "SB Downtown / East / West" },
-          { zip: "93103", customerId: "8829", label: "SB Eastside / Riviera" },
-          { zip: "93105", customerId: "8830", label: "SB Midtown / San Roque" },
-          { zip: "93108", customerId: "8831", label: "Montecito" },
-          { zip: "93109", customerId: "8832", label: "SB Mesa / SBCC" },
-          { zip: "93110", customerId: "8833", label: "SB Outer State / Hope" },
-          { zip: "93111", customerId: "8834", label: "Goleta East" },
-          { zip: "93117", customerId: "8835", label: "Goleta / Isla Vista / UCSB" },
-          { zip: "93013", customerId: "8836", label: "Carpinteria" }
+          { zip: "93101", customerId: "8828" },
+          { zip: "93103", customerId: "8829" },
+          { zip: "93105", customerId: "8830" },
+          { zip: "93108", customerId: "8831" },
+          { zip: "93109", customerId: "8832" },
+          { zip: "93110", customerId: "8833" },
+          { zip: "93111", customerId: "8834" },
+          { zip: "93117", customerId: "8835" },
+          { zip: "93013", customerId: "8836" }
         ]
       },
       northCounty: {
+        key: "north",
         title: "North County & Santa Ynez Valley",
         items: [
-          { zip: "93454", customerId: "8837", label: "Santa Maria (South / East)" },
-          { zip: "93455", customerId: "8838", label: "Orcutt / SM South" },
-          { zip: "93458", customerId: "8839", label: "Santa Maria (North / West)" },
-          { zip: "93434", customerId: "8840", label: "Guadalupe" },
-          { zip: "93436", customerId: "8841", label: "Lompoc" },
-          { zip: "93427", customerId: "8842", label: "Buellton" },
-          { zip: "93463", customerId: "8843", label: "Solvang" },
-          { zip: "93460", customerId: "8844", label: "Santa Ynez" }
+          { zip: "93454", customerId: "8837" },
+          { zip: "93455", customerId: "8838" },
+          { zip: "93458", customerId: "8839" },
+          { zip: "93434", customerId: "8840" },
+          { zip: "93436", customerId: "8841" },
+          { zip: "93427", customerId: "8842" },
+          { zip: "93463", customerId: "8843" },
+          { zip: "93460", customerId: "8844" }
         ]
       },
       outOfArea: {
+        title: "Other ZIP",
+        tooltip: "Out of Area / Visitor (Walk-In ZIP 00000)",
         zip: "00000",
-        customerId: "8845",
-        label: "Out of Area / Visitor"
+        customerId: "8845"
       }
     },
 

@@ -162,7 +162,7 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         )
         check(data["zipGateHasNoManualInput"] is True, "Manual ZIP trap input removed")
         check(data["returnedToHomePaneOnZipPick"] is True, "Returned to top-level Home pane on ZIP pick")
-        check(data["heightTransitionCount"] >= 2, "Animated #bici-qt-body height on ZIP open and close")
+        check(data["heightTransitionCount"] >= 1, "Animated #bici-qt-body height when pane heights differ")
         check(data["selectZipLabelAfterPick"] == "✓ ZIP 93101", "Sidebar button displays ✓ ZIP 93101 once attached")
         check(
             data["attachedZipTooltipText"] == "ZIP 93101 attached to sale.",

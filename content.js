@@ -295,25 +295,46 @@
         Adapter.isNorthCountyActiveShop(),
         CONFIG.zipCapture
       );
+      const outZip = CONFIG.zipCapture.outOfArea;
       const zipSectionsHtml = zipGroups
-        .map(
-          (group) => `
-            <div class="bici-zip-gate-group-title">${Core.escapeHtml(group.title)}</div>
-            <div class="bici-zip-gate-grid">
-              ${group.items
-                .map(
-                  (z) => `
-                <button type="button" class="bici-zip-gate-btn" data-zip="${Core.escapeHtml(z.zip)}">
-                  <span class="bici-zip-gate-code">${Core.escapeHtml(z.zip)}</span>
-                  <span class="bici-zip-gate-label">${Core.escapeHtml(z.label)}</span>
-                </button>`
-                )
-                .join("")}
-            </div>`
-        )
+        .map((group) => {
+          const buttonsHtml = group.items
+            .map(
+              (z) => `
+              <button type="button" class="bici-zip-gate-btn" data-zip="${Core.escapeHtml(z.zip)}">
+                <span class="bici-zip-gate-code">${Core.escapeHtml(z.zip)}</span>
+              </button>`
+            )
+            .join("");
+
+          if (group.key === "north") {
+            return `
+              <div class="bici-zip-gate-split-row">
+                <div class="bici-zip-split-main">
+                  <div class="bici-zip-gate-group-title">${Core.escapeHtml(group.title)}</div>
+                  <div class="bici-zip-gate-grid bici-zip-grid-8">${buttonsHtml}</div>
+                </div>
+                <div class="bici-zip-split-side">
+                  <div class="bici-zip-gate-group-title">${Core.escapeHtml(outZip.title || "Other ZIP")}</div>
+                  <div class="bici-zip-gate-grid bici-zip-grid-1">
+                    <button type="button" class="bici-zip-gate-btn bici-zip-gate-btn-visitor" data-zip="${Core.escapeHtml(
+                      outZip.zip
+                    )}" data-bici-tooltip="${Core.escapeHtml(outZip.tooltip || "Out of Area / Visitor")}">
+                      <span class="bici-zip-gate-code">${Core.escapeHtml(outZip.zip)}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>`;
+          }
+
+          return `
+            <div class="bici-zip-gate-row">
+              <div class="bici-zip-gate-group-title">${Core.escapeHtml(group.title)}</div>
+              <div class="bici-zip-gate-grid bici-zip-grid-9">${buttonsHtml}</div>
+            </div>`;
+        })
         .join("");
 
-      const outZip = CONFIG.zipCapture.outOfArea;
       return `
         <div class="bici-qt-subpane bici-zip-gate-pane" id="bici-zip-gate-box">
           <div class="bici-qt-submenu-header">
@@ -322,17 +343,7 @@
               ${BACK_ICON_SVG}
             </button>
           </div>
-          <div class="bici-zip-gate-banner">
-            Tap customer's 5-digit ZIP to attach <strong>Walk-In ZIP 93xxx</strong> and unlock Payment.
-          </div>
           ${zipSectionsHtml}
-          <div class="bici-zip-gate-group-title">Outside Santa Barbara County</div>
-          <div class="bici-zip-gate-grid">
-            <button type="button" class="bici-zip-gate-btn bici-zip-gate-btn-visitor" data-zip="${Core.escapeHtml(outZip.zip)}">
-              <span class="bici-zip-gate-code">${Core.escapeHtml(outZip.zip)}</span>
-              <span class="bici-zip-gate-label">${Core.escapeHtml(outZip.label)}</span>
-            </button>
-          </div>
         </div>
       `;
     }

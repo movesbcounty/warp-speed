@@ -28,7 +28,7 @@
 
 ### Mandatory Customer / Walk-In ZIP Capture (`Select ZIP`)
 - Whenever a sale has no customer attached (`NO CUSTOMER SELECTED`), the extension places an amber **`Select ZIP`** button directly above **`Card`** and **`Other payments`** in the right sidebar and locks payment buttons until a customer is attached (showing a Lightspeed-matched dark hover popover and shaking `Select ZIP` with a red alert banner if a locked payment button is clicked).
-- Clicking **`Select ZIP`** smoothly expands the pane into a 1-click regional ZIP grid (automatically sorting North County ZIPs first in Santa Maria and South County ZIPs first in Santa Barbara / SBCC, plus **`00000 — Out of Area / Visitor`**) that attaches the corresponding `Walk-In, ZIP <zip>` profile and turns the sidebar button into a green **`✓ ZIP <zip>`** badge.
+- Clicking **`Select ZIP`** opens a compact 2-row regional ZIP grid (automatically sorting North County ZIPs first in Santa Maria and South County ZIPs first in Santa Barbara / SBCC, plus **`00000`** for Out of Area / Visitor) that attaches the corresponding `Walk-In, ZIP <zip>` profile and turns the sidebar button into a green **`✓ ZIP <zip>`** badge.
 - Attaching a named customer in Lightspeed's native **Search Customers** bar also satisfies the requirement automatically, closing the ZIP pane, showing **`✓ Customer Set`**, and unlocking payment.
 
 ### Cleaner Cart Rows & Instant Escape Hatch
