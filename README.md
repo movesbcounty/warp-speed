@@ -39,6 +39,25 @@
   3. **Off (Stock Lightspeed):** Completely disables Warp-Speed so standard Lightspeed Register (and optional native `Settings -> Custom Menus` dropdowns, staged in `../option2-native-custom-menus/`) runs untouched.
 - **1-Click Header Collapse:** Clicking the top-right chevron button collapses Warp-Speed into a thin bar, restores native toolbar buttons, and unlocks native payment controls immediately.
 
+### How to Complete \$0 Checkouts, Custom Prices & ZIPs in Safe Mode (or Off Mode)
+Because **Safe Mode** (and **Off Mode**) intentionally disables the 1-click Full Mode banners (`Apply 100% Shop / Fleet Use ($0)` and `Complete $0 Checkout →`) and custom-price modal, use Lightspeed's native controls for those steps:
+
+1. **Completing Any \$0.00 Transaction (`Free Safety Gear` or `100% Discounted Sale`):**
+   - Do **not** click **`Card`** (Lightspeed Payments cannot send a \$0.00 charge to the card terminal).
+   - Click **`Other payments`** in the right sidebar (directly below `Card`) to open the Payment screen (`register.php?form_name=payment`).
+   - Verify `Total` and `Balance` read **\$0.00**, then click **`Finish Sale`** (no tender type or cash amount entry is required when Balance is \$0.00).
+2. **Completing an Internal `Fleet Parts` Checkout in Safe Mode / Off Mode:**
+   - Leave the customer blank (`NO CUSTOMER SELECTED`).
+   - Click **`7. Fleet Parts`** and select the program fleet tag (e.g., `Education Fleet — South County`), then scan or add any retail parts used.
+   - If retail parts were added (Total > \$0.00), click Lightspeed's native **`Apply Discount`** button on the gray toolbar above the cart → select **`Shop / Fleet Use - 100%`** → click **`Apply`** (bringing `Total` to **\$0.00**).
+   - Click **`Other payments`** → **`Finish Sale`**.
+3. **Entering a Custom Price (`Used Bikes`, `Used Parts`, `Custom Labor`, `Custom Donation`) in Safe Mode / Off Mode:**
+   - Click the item button. Lightspeed adds the \$0.00 SKU and automatically opens its native inline editor row (`tr.edit_row`) in the cart (if collapsed, click the item's blue description link in the cart to expand it).
+   - Type the dollar amount into Lightspeed's **`Price`** box and click **`Save`** (or press `Enter`).
+4. **Attaching a Walk-In Customer ZIP in Safe Mode vs. Off Mode:**
+   - **In Safe Mode:** Click the amber **`Select ZIP`** button inside the top-right Warp-Speed header bar and click the customer's 5-digit ZIP pill.
+   - **In Off Mode:** Type `ZIP 93101` (or any 5-digit Walk-In ZIP) into Lightspeed's **`Search Customers`** box and click **`Search`**.
+
 ---
 
 ## 2. Installation & Updating (Windows Shop PCs & macOS)
@@ -50,12 +69,14 @@
 2. Open Google Chrome on the counter PC and navigate to `chrome://extensions`.
 3. Enable **Developer mode** (toggle in the top-right corner).
 4. Click **Load unpacked** and select `C:\MOVE\bici-quick-tile-extension` (the folder directly containing `manifest.json`).
-5. **Updating later:** Pull or copy updated files into `C:\MOVE\bici-quick-tile-extension`, click the **Reload** icon (`⟳`) on the MOVE Warp-Speed card in `chrome://extensions`, and press `F5` on the open Lightspeed `register.php` tab.
+5. **Pin the Toolbar Icon:** Click the puzzle-piece **Extensions** icon in Chrome's top-right toolbar and click the **Pin** icon next to **MOVE Warp-Speed Register** so shop staff can open the `Full Mode` / `Safe Mode` / `Off` switcher in one click.
+6. **Updating later:** Pull or copy updated files into `C:\MOVE\bici-quick-tile-extension`, click the **Reload** icon (`⟳`) on the MOVE Warp-Speed card in `chrome://extensions`, and press `F5` on the open Lightspeed `register.php` tab.
 
 ### Installing on macOS / Linux
 1. Clone or unzip this repository into a permanent folder.
 2. Open Google Chrome → `chrome://extensions` → enable **Developer mode** → click **Load unpacked** and select this folder (`bici-quick-tile-extension/`).
-3. After pulling updates, click **Reload** in `chrome://extensions` and refresh any open `register.php` tab.
+3. Click the puzzle-piece **Extensions** icon in Chrome's toolbar and **Pin** **MOVE Warp-Speed Register**.
+4. After pulling updates, click **Reload** in `chrome://extensions` and refresh any open `register.php` tab.
 
 ---
 
@@ -131,6 +152,8 @@ What `./tests/run_tests.sh` executes:
 | Clicking a ZIP in `Select ZIP` opens Lightspeed's customer search results without attaching | Verify that a customer profile named `Walk-In, ZIP <zip>` (exact 5-digit ZIP) exists in `Customers -> Customers` and is not duplicated. |
 | Code edits do not appear on `register.php` | Open `chrome://extensions`, click **Reload** on the MOVE Warp-Speed card, and refresh the `register.php` tab. |
 | Need immediate access to native Lightspeed `Misc.` or `Labor` buttons | Click the dark **chevron collapse button** in the top-right corner of the Warp-Speed header bar to collapse the overlay and restore all native controls. |
+| Need to complete a \$0 transaction (`Free Safety Gear` or `Fleet Parts`) while in **Safe Mode** or **Off Mode** | For `Fleet Parts` with retail items, click native **`Apply Discount`** → **`Shop / Fleet Use - 100%`** → **`Apply`** first. Then on any \$0.00 ticket, click **`Other payments`** (below `Card`) → **`Finish Sale`**. |
+| If a Lightspeed update breaks Full Mode cart or sidebar behavior | Click the pinned **MOVE Warp-Speed** icon in Chrome's browser toolbar and select **Safe Mode (Thin Launcher)** (or **Off**). The open `register.php` tab reloads automatically. |
 
 ---
 
@@ -175,6 +198,26 @@ What `./tests/run_tests.sh` executes:
 | `Partner / Program Referral - 100%` | `17` | 100% | All locations |
 | `Staff / Volunteer - 25%` | `4` | 25% | All locations |
 | `10% off Promotion` | `10` | 10% | All locations |
+
+### Active Retail Staples in Tile 5 (`New Parts` — 7 Items)
+
+| UI Label | Lightspeed Description | Custom SKU | Price | Tax Class | System ID |
+| :--- | :--- | :--- | :-: | :-: | :--- |
+| `New Tube 26x1.95-2.125 Schrader` | `Tube Sunlt 26x1.95-2.125` | `Tube 26 SV` | \$5.98 | `Item` (`1`) | `210000000183` |
+| `New Tube 700x35-40 Schrader` | `Tubes Sunlt Utilit 700x35-40` | `Tube 700 SV` | \$5.98 | `Item` (`1`) | `210000005101` |
+| `Park VP-1 Vulcanized Patch Kit` | `Tire Part Park Vp-1` | `VP-1` | \$4.00 | `Item` (`1`) | `210000000799` |
+| `Sunlite Standard U-Lock 4x7.75` | `Lock Sunlt U Std` | `U-Lock` | \$25.00 | `Item` (`1`) | `210000000108` |
+| `Lights Front/Rear Pair` | `Lights Front/Rear Pair` | `Retail Lights` | \$10.00 | `Item` (`1`) | `210000000736` |
+| `Shift Cable (Standard)` | `Shift Cable` | `Shift Cable` | \$3.75 | `Item` (`1`) | `210000000013` |
+| `Brake Housing (per ft)` | `Brake Housing /Ft` | `Brake Housing` | \$3.00 | `Item` (`1`) | `210000000745` |
+
+### Anonymous Walk-In Customer ZIP Profiles (`Customer Type ID: 12` — 18 Profiles)
+
+| Region | Walk-In ZIP (`Customer ID`) Mapping |
+| :--- | :--- |
+| **South County (9)** | `93101` (`8828`), `93103` (`8829`), `93105` (`8830`), `93108` (`8831`), `93109` (`8832`), `93110` (`8833`), `93111` (`8834`), `93117` (`8835`), `93013` (`8836`) |
+| **North County & SYV (8)** | `93454` (`8837`), `93455` (`8838`), `93458` (`8839`), `93434` (`8840`), `93436` (`8841`), `93427` (`8842`), `93463` (`8843`), `93460` (`8844`) |
+| **Outside SB County (1)** | `00000` (`8845` — Out of Area / Visitor) |
 
 ---
 
