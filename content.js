@@ -307,30 +307,10 @@
             )
             .join("");
 
-          if (group.key === "north") {
-            return `
-              <div class="bici-zip-gate-split-row">
-                <div class="bici-zip-split-main">
-                  <div class="bici-zip-gate-group-title">${Core.escapeHtml(group.title)}</div>
-                  <div class="bici-zip-gate-grid bici-zip-grid-8">${buttonsHtml}</div>
-                </div>
-                <div class="bici-zip-split-side">
-                  <div class="bici-zip-gate-group-title">${Core.escapeHtml(outZip.title || "Other ZIP")}</div>
-                  <div class="bici-zip-gate-grid bici-zip-grid-1">
-                    <button type="button" class="bici-zip-gate-btn bici-zip-gate-btn-visitor" data-zip="${Core.escapeHtml(
-                      outZip.zip
-                    )}" data-bici-tooltip="${Core.escapeHtml(outZip.tooltip || "Out of Area / Visitor")}">
-                      <span class="bici-zip-gate-code">${Core.escapeHtml(outZip.zip)}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>`;
-          }
-
           return `
             <div class="bici-zip-gate-row">
               <div class="bici-zip-gate-group-title">${Core.escapeHtml(group.title)}</div>
-              <div class="bici-zip-gate-grid bici-zip-grid-9">${buttonsHtml}</div>
+              <div class="bici-zip-gate-grid">${buttonsHtml}</div>
             </div>`;
         })
         .join("");
@@ -344,6 +324,18 @@
             </button>
           </div>
           ${zipSectionsHtml}
+          <div class="bici-zip-gate-row">
+            <div class="bici-zip-gate-group-title">${Core.escapeHtml(
+              outZip.title || "Outside Santa Barbara County"
+            )}</div>
+            <div class="bici-zip-gate-grid">
+              <button type="button" class="bici-zip-gate-btn bici-zip-gate-btn-visitor" data-zip="${Core.escapeHtml(
+                outZip.zip
+              )}" data-bici-tooltip="${Core.escapeHtml(outZip.tooltip || "Out of Area / Visitor")}">
+                <span class="bici-zip-gate-code">${Core.escapeHtml(outZip.zip)}</span>
+              </button>
+            </div>
+          </div>
         </div>
       `;
     }

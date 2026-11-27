@@ -94,7 +94,6 @@
     zipCapture: {
       customerSearchPrefix: "ZIP ",
       southCounty: {
-        key: "south",
         title: "South County",
         items: [
           { zip: "93101", customerId: "8828" },
@@ -109,7 +108,6 @@
         ]
       },
       northCounty: {
-        key: "north",
         title: "North County & Santa Ynez Valley",
         items: [
           { zip: "93454", customerId: "8837" },
@@ -123,7 +121,7 @@
         ]
       },
       outOfArea: {
-        title: "Other ZIP",
+        title: "Outside Santa Barbara County",
         tooltip: "Out of Area / Visitor (Walk-In ZIP 00000)",
         zip: "00000",
         customerId: "8845"

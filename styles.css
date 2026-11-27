@@ -588,7 +588,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   color: #991b1b;
 }
 
-/* Select Anonymous Customer ZIP Pane (Compact 2-Row 9-Column Pill Grid) */
+/* Select Anonymous Customer ZIP Pane (3-Section Aligned 9-Column Pill Grid) */
 .bici-zip-gate-pane {
   background: #fffbeb;
   border-color: #d97706;
@@ -604,27 +604,6 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   margin-bottom: 0;
 }
 
-.bici-zip-gate-split-row {
-  display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.bici-zip-gate-split-row:last-child {
-  margin-bottom: 0;
-}
-
-.bici-zip-split-main {
-  grid-column: span 8;
-  min-width: 0;
-}
-
-.bici-zip-split-side {
-  grid-column: span 1;
-  min-width: 0;
-}
-
 .bici-zip-gate-group-title {
   font-size: 11px;
   font-weight: 800;
@@ -637,19 +616,8 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
 
 .bici-zip-gate-grid {
   display: grid;
-  gap: 8px;
-}
-
-.bici-zip-grid-9 {
   grid-template-columns: repeat(9, minmax(0, 1fr));
-}
-
-.bici-zip-grid-8 {
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-}
-
-.bici-zip-grid-1 {
-  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 }
 
 #bici-quick-tile-root button.bici-zip-gate-btn {
@@ -817,19 +785,8 @@ button.bici-sidebar-zip-btn.is-fleet-disabled:disabled {
 }
 
 @media (max-width: 1120px) {
-  .bici-zip-grid-9 {
+  .bici-zip-gate-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  .bici-zip-gate-split-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .bici-zip-split-main,
-  .bici-zip-split-side {
-    grid-column: 1 / -1;
-  }
-  .bici-zip-grid-8,
-  .bici-zip-grid-1 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -838,9 +795,7 @@ button.bici-sidebar-zip-btn.is-fleet-disabled:disabled {
   .bici-qt-grid-items {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .bici-zip-grid-9,
-  .bici-zip-grid-8,
-  .bici-zip-grid-1 {
+  .bici-zip-gate-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
