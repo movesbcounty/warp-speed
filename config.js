@@ -33,24 +33,24 @@
       options: [
         {
           id: "full",
-          title: "Full Mode (Recommended)",
+          title: "Full Mode",
           badge: "Default",
           description:
-            "7-tile menu, mandatory Select ZIP gate, simplified cart rows, custom price presets, and 1-click $0 checkouts."
+            "Standard 7-tile menu with quick price presets, Select ZIP, and 1-click $0 checkouts."
         },
         {
           id: "safe",
-          title: "Safe Mode (Thin Launcher)",
-          badge: "Fallback",
+          title: "Safe Mode",
+          badge: "Backup",
           description:
-            "7-tile menu & header Select ZIP only. Disables cart scraping, field hiding, payment locks, and price timers if a Lightspeed update causes issues."
+            "Basic 7-tile menu and Select ZIP only. Use if Full Mode isn't working properly."
         },
         {
           id: "off",
-          title: "Off (Stock Lightspeed)",
-          badge: "Native Only",
+          title: "Off",
+          badge: "Standard",
           description:
-            "Turns off Warp-Speed completely so standard Lightspeed Register (and native Custom Menus, if enabled) runs untouched."
+            "Turns off MOVE Warp-Speed and shows the standard Lightspeed register."
         }
       ]
     },

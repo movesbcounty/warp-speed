@@ -1332,7 +1332,7 @@
       <div class="bici-qt-header">
         <div class="bici-qt-brand">
           <span class="bici-qt-badge">${Core.escapeHtml(CONFIG.branding.badgeLabel)}</span>
-          <span class="bici-qt-safe-pill" id="bici-qt-safe-mode-pill" style="display:none;" data-bici-tooltip="Safe Mode active: cart/sidebar DOM hooks disabled">${Core.escapeHtml(
+          <span class="bici-qt-safe-pill" id="bici-qt-safe-mode-pill" style="display:none;" data-bici-tooltip="Safe Mode active — basic 7-tile menu only">${Core.escapeHtml(
             CONFIG.branding.safeModeBadgeLabel || "SAFE MODE"
           )}</span>
           <div>

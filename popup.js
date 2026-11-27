@@ -100,7 +100,7 @@
     if (!statusEl) return;
     const modeObj = CONFIG.operatingModes.options.find((o) => o.id === modeId);
     const label = modeObj ? modeObj.title : modeId;
-    statusEl.textContent = `✓ Switched to ${label} — Register tab reloading.`;
+    statusEl.textContent = `✓ Switched to ${label}.`;
     if (statusEl.classList && typeof statusEl.classList.add === "function") {
       statusEl.classList.add("is-visible");
     }
