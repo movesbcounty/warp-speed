@@ -84,7 +84,7 @@
     bridgeBtn.style.display = "none";
     bridgeBtn.setAttribute(
       "onclick",
-      `window.merchantos.register.addMultipleUserItems('${idStr}','${qtyStr}'); return false;`
+      `if (window.merchantos && window.merchantos.register && typeof window.merchantos.register.addMultipleUserItems === 'function') { window.merchantos.register.addMultipleUserItems('${idStr}','${qtyStr}'); } return false;`
     );
     document.body.appendChild(bridgeBtn);
     bridgeBtn.click();
@@ -136,7 +136,7 @@
       if (el) targetBtns.push(el);
     });
 
-    const customLabels = CONFIG.legacyButtons.customButtonLabels;
+    const customLabels = DERIVED.legacyCustomButtonLabels || CONFIG.legacyButtons.customButtonLabels;
     document.querySelectorAll('button[data-automation="customAddItemButton"], button').forEach((el) => {
       if (el.closest(`#${PANEL_ROOT_ID}`)) return;
       const label = (el.textContent || "").trim().toLowerCase();
@@ -170,6 +170,26 @@
       }
     }
     return { input, searchBtn };
+  }
+
+  /**
+   * Resolves the DOM insertion target `{ parent, beforeNode, usedFallback }` for `#bici-quick-tile-root`.
+   * In Safe Mode (`allowBodyFallback = true`), if Lightspeed renamed or removed `#add_search_item_text`,
+   * gracefully falls back to the top of the main register container so the 7-tile launcher still renders.
+   */
+  function findOverlayMountTarget(allowBodyFallback) {
+    const { input } = findRegisterSearchControls();
+    if (input) {
+      const navBar = input.closest("nav, .register-nav, div") || input.parentElement;
+      if (navBar && navBar.parentElement) {
+        return { parent: navBar.parentElement, beforeNode: navBar, usedFallback: false };
+      }
+    }
+    if (!allowBodyFallback || !document.body) return null;
+    if (document.getElementById("transaction_discount_select")) return null;
+    const host =
+      document.querySelector("#register, main, #content, .register-wrapper") || document.body;
+    return { parent: host, beforeNode: host.firstElementChild || null, usedFallback: true };
   }
 
   function findCustomerSearchControls() {
@@ -288,16 +308,29 @@
     return Core.extractWalkInZipFromCustomerText(getVisiblePageText().slice(0, 1600));
   }
 
-  function attachWalkInZipCustomer(zip) {
-    const { input, searchBtn } = findCustomerSearchControls();
-    if (!input || !isElementRendered(input)) {
-      return { ok: false, reason: "already_attached" };
-    }
+  function attachWalkInZipCustomer(zip, bypassInputCheck) {
     const mappedCustomerId = DERIVED.zipToCustomerId ? DERIVED.zipToCustomerId[zip] : null;
     const isLiveRegisterPhp =
       typeof window !== "undefined" &&
       window.location &&
       /\/register\.php$/i.test(window.location.pathname || "");
+
+    if (bypassInputCheck && mappedCustomerId) {
+      if (typeof window !== "undefined" && typeof window.__BICI_MOCK_DIRECT_CUSTOMER === "function") {
+        window.__BICI_MOCK_DIRECT_CUSTOMER(mappedCustomerId, zip);
+        return { ok: true, method: "direct_select_customer", customerId: mappedCustomerId };
+      }
+      if (isLiveRegisterPhp) {
+        const targetUrl = `register.php?form_name=select_customer&customer_id=${encodeURIComponent(mappedCustomerId)}`;
+        window.location.href = targetUrl;
+        return { ok: true, method: "direct_select_customer", customerId: mappedCustomerId };
+      }
+    }
+
+    const { input, searchBtn } = findCustomerSearchControls();
+    if (!input || !isElementRendered(input)) {
+      return { ok: false, reason: "already_attached" };
+    }
 
     if (mappedCustomerId && isLiveRegisterPhp) {
       const targetUrl = `register.php?form_name=select_customer&customer_id=${encodeURIComponent(mappedCustomerId)}`;
@@ -312,16 +345,25 @@
 
   function hasMerchantOsRegisterBridge() {
     const registerSearchBtn = document.getElementById("registerItemSearch");
-    return Boolean(
-      registerSearchBtn && (registerSearchBtn.getAttribute("onclick") || "").includes("merchantos.register")
-    );
+    if (
+      registerSearchBtn &&
+      (registerSearchBtn.getAttribute("onclick") || "").includes("merchantos.register")
+    ) {
+      return true;
+    }
+    if (typeof window !== "undefined") {
+      if (window.__BICI_FORCE_MERCHANTOS_BRIDGE === true) return true;
+      if (window.location && /\/register\.php$/i.test(window.location.pathname || "")) return true;
+    }
+    return false;
   }
 
   /**
    * Adds a catalog SKU to the register:
    *   - Fixed-price mapped SKUs use single-call `addMultipleUserItems(itemId, qty)`.
    *   - `$0.00` price-prompt SKUs (where Lightspeed opens `tr.edit_row` on search) and unmapped Tile 5 SKUs
-   *     use Lightspeed's native `#add_search_item_text` search flow (`qty` is always 1 on this path).
+   *     use Lightspeed's native `#add_search_item_text` search flow (`qty` is always 1 on this path),
+   *     falling back to `addMultipleUserItems` if `#add_search_item_text` is missing in Safe Mode.
    */
   function addSkuToRegister(systemId, qty, isCustomPricePrompt) {
     const internalItemId = DERIVED.systemIdToItemId[systemId];
@@ -332,8 +374,14 @@
     }
 
     const { input, searchBtn } = findRegisterSearchControls();
-    if (!input) return false;
-    return submitLightspeedSearchInput(input, searchBtn, systemId);
+    if (input) {
+      return submitLightspeedSearchInput(input, searchBtn, systemId);
+    }
+
+    if (internalItemId && hasMerchantOsRegisterBridge()) {
+      return addMerchantOsItemById(internalItemId, qtyCount);
+    }
+    return false;
   }
 
   function isZeroOrEmptyPriceInput(ctrl) {
@@ -947,6 +995,71 @@
     );
   }
 
+  function hasChromeStorageLocal() {
+    return Boolean(
+      typeof chrome !== "undefined" &&
+        chrome &&
+        chrome.storage &&
+        chrome.storage.local &&
+        typeof chrome.storage.local.get === "function"
+    );
+  }
+
+  /**
+   * Reads the persistent operating mode (`"full"` | `"safe"` | `"off"`) from `chrome.storage.local`,
+   * with a synchronous fallback to `window.__BICI_OPERATING_MODE_OVERRIDE` / `localStorage` for standalone tests.
+   */
+  function readOperatingMode(callback) {
+    const key = CONFIG.storageKeys.operatingMode;
+    if (typeof window !== "undefined" && window.__BICI_OPERATING_MODE_OVERRIDE) {
+      callback(Core.normalizeOperatingMode(window.__BICI_OPERATING_MODE_OVERRIDE));
+      return;
+    }
+    if (hasChromeStorageLocal()) {
+      try {
+        chrome.storage.local.get([key], (res) => {
+          const raw = res && Object.prototype.hasOwnProperty.call(res, key) ? res[key] : null;
+          callback(Core.normalizeOperatingMode(raw));
+        });
+        return;
+      } catch (_err) {
+        // Fall through to localStorage fallback
+      }
+    }
+    try {
+      callback(Core.normalizeOperatingMode(localStorage.getItem(key)));
+    } catch (_err) {
+      callback(CONFIG.operatingModes.defaultMode);
+    }
+  }
+
+  /**
+   * Listens for live mode changes from the Chrome Toolbar Popup (`popup.html`) so open
+   * `register.php` tabs automatically reload into a clean DOM under the newly selected mode.
+   */
+  function onOperatingModeChanged(onNewMode) {
+    const key = CONFIG.storageKeys.operatingMode;
+    if (
+      typeof chrome !== "undefined" &&
+      chrome &&
+      chrome.storage &&
+      chrome.storage.onChanged &&
+      typeof chrome.storage.onChanged.addListener === "function"
+    ) {
+      chrome.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName !== "local" || !changes || !changes[key]) return;
+        onNewMode(Core.normalizeOperatingMode(changes[key].newValue));
+      });
+    }
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      window.addEventListener("storage", (ev) => {
+        if (ev && ev.key === key) {
+          onNewMode(Core.normalizeOperatingMode(ev.newValue));
+        }
+      });
+    }
+  }
+
   function readCollapsedState() {
     try {
       return sessionStorage.getItem(CONFIG.storageKeys.panelCollapsed) === "1";
@@ -1048,7 +1161,7 @@
     repairAjaxFormActions,
     filterLocationSpecificTaxDiscounts,
     syncLegacyButtonsVisibility,
-    findRegisterSearchControls,
+    findOverlayMountTarget,
     isCustomerMissingFromSale,
     getAttachedWalkInZip,
     attachWalkInZipCustomer,
@@ -1061,6 +1174,8 @@
     handleCrossPageAutomations,
     navigateToFleetDiscountScreen,
     navigateToCompleteZeroDollarSale,
+    readOperatingMode,
+    onOperatingModeChanged,
     readCollapsedState,
     writeCollapsedState
   };

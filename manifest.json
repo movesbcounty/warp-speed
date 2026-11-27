@@ -1,8 +1,13 @@
 {
   "manifest_version": 3,
   "name": "MOVE Warp-Speed Register",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "7-tile Lightspeed R-Series POS overlay for MOVE Santa Barbara County's Bici Centro bike shops.",
+  "permissions": ["storage"],
+  "action": {
+    "default_title": "MOVE Warp-Speed Register — Mode & Settings",
+    "default_popup": "popup.html"
+  },
   "content_scripts": [
     {
       "matches": [

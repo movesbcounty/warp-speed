@@ -1,0 +1,218 @@
+/* MOVE Warp-Speed Register — Chrome Toolbar Popup Styles (`popup.css`) */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  width: 380px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.bici-popup-root {
+  padding: 16px;
+}
+
+.bici-popup-header {
+  margin-bottom: 12px;
+}
+
+.bici-popup-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.bici-popup-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.bici-popup-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.bici-popup-sub {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #475569;
+}
+
+.bici-popup-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bici-popup-mode-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.bici-popup-mode-card:hover {
+  border-color: #64748b;
+  background: #f8fafc;
+}
+
+.bici-popup-mode-card:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.bici-popup-mode-card.is-selected {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.12);
+}
+
+.bici-popup-mode-card[data-mode="safe"].is-selected {
+  border-color: #d97706;
+  background: #fffbeb;
+  box-shadow: 0 1px 3px rgba(217, 119, 6, 0.14);
+}
+
+.bici-popup-mode-card[data-mode="off"].is-selected {
+  border-color: #475569;
+  background: #f1f5f9;
+  box-shadow: 0 1px 3px rgba(71, 85, 105, 0.12);
+}
+
+.bici-popup-radio-dot {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 2px solid #94a3b8;
+  background: #ffffff;
+  position: relative;
+}
+
+.bici-popup-mode-card.is-selected .bici-popup-radio-dot {
+  border-color: #2563eb;
+}
+
+.bici-popup-mode-card.is-selected .bici-popup-radio-dot::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: #2563eb;
+}
+
+.bici-popup-mode-card[data-mode="safe"].is-selected .bici-popup-radio-dot {
+  border-color: #d97706;
+}
+
+.bici-popup-mode-card[data-mode="safe"].is-selected .bici-popup-radio-dot::after {
+  background: #d97706;
+}
+
+.bici-popup-mode-card[data-mode="off"].is-selected .bici-popup-radio-dot {
+  border-color: #475569;
+}
+
+.bici-popup-mode-card[data-mode="off"].is-selected .bici-popup-radio-dot::after {
+  background: #475569;
+}
+
+.bici-popup-mode-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
+}
+
+.bici-popup-mode-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bici-popup-mode-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.bici-popup-mode-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.bici-popup-mode-card.is-selected .bici-popup-mode-pill {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.bici-popup-mode-card[data-mode="safe"].is-selected .bici-popup-mode-pill {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.bici-popup-mode-desc {
+  font-size: 12px;
+  line-height: 1.38;
+  color: #475569;
+}
+
+.bici-popup-footer {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bici-popup-status {
+  display: none;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bici-popup-status.is-visible {
+  display: block;
+}
+
+.bici-popup-hint {
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: #64748b;
+  background: #f1f5f9;
+  border-radius: 7px;
+  padding: 8px 10px;
+}

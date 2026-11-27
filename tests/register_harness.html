@@ -160,11 +160,37 @@
       savedLines: [],
       rowPrices: {},
       attachedCustomerQuery: null,
+      directCustomerCalls: [],
+      modeReloadTriggeredWith: null,
       cardClicksAllowed: 0,
       paymentClicksAllowed: 0,
       discountBtnClicks: 0,
       finishSaleClicks: 0
     };
+
+    if (testMode === "safe_mode_standard" || testMode === "safe_mode_broken_dom") {
+      window.__BICI_OPERATING_MODE_OVERRIDE = "safe";
+    } else if (testMode === "off_mode") {
+      window.__BICI_OPERATING_MODE_OVERRIDE = "off";
+    }
+
+    window.__BICI_MOCK_DIRECT_CUSTOMER = function (customerId, zip) {
+      telemetry.directCustomerCalls.push({ customerId: String(customerId), zip: String(zip) });
+    };
+    window.__BICI_ON_MODE_RELOAD = function (newMode) {
+      telemetry.modeReloadTriggeredWith = newMode;
+    };
+
+    if (testMode === "safe_mode_broken_dom") {
+      window.__BICI_FORCE_MERCHANTOS_BRIDGE = true;
+      // Simulate a Lightspeed UI rewrite removing item search, customer search, and payment sidebar IDs!
+      ["add_search_item_text", "registerItemSearch", "find_customer_text", "searchCustomerButton", "cardPaymentButton"].forEach(
+        (id) => {
+          const el = document.getElementById(id);
+          if (el) el.remove();
+        }
+      );
+    }
 
     // Special pre-mount DOM replacement for Payment Page TTL/Balance safety tests
     if (testMode === "payment_ttl_expired" || testMode === "payment_nonzero_blocked" || testMode === "payment_zero_allowed") {
@@ -191,29 +217,41 @@
     } else {
       let nextLineId = 77701;
 
-      document.getElementById("searchCustomerButton").addEventListener("click", () => {
-        const q = document.getElementById("find_customer_text").value;
-        telemetry.attachedCustomerQuery = q;
-        document.getElementById("find_customer_text").style.display = "none";
-        document.getElementById("searchCustomerButton").style.display = "none";
-        // Match live Lightspeed register.php customer header format ("WALK-IN ZIP 93101 ANONYMOUS ZIP" — no comma!)
-        document.getElementById("mock-cust-status").textContent = /^ZIP\s+\d{5}$/i.test(q)
-          ? ("WALK-IN " + q.toUpperCase() + " ANONYMOUS ZIP")
-          : q.toUpperCase();
-        const badge = document.createElement("span");
-        badge.textContent = "Attached";
-        document.getElementById("mock-cust-bar").appendChild(badge);
-      });
+      const searchCustomerBtnEl = document.getElementById("searchCustomerButton");
+      if (searchCustomerBtnEl) {
+        searchCustomerBtnEl.addEventListener("click", () => {
+          const q = document.getElementById("find_customer_text").value;
+          telemetry.attachedCustomerQuery = q;
+          document.getElementById("find_customer_text").style.display = "none";
+          searchCustomerBtnEl.style.display = "none";
+          // Match live Lightspeed register.php customer header format ("WALK-IN ZIP 93101 ANONYMOUS ZIP" — no comma!)
+          document.getElementById("mock-cust-status").textContent = /^ZIP\s+\d{5}$/i.test(q)
+            ? ("WALK-IN " + q.toUpperCase() + " ANONYMOUS ZIP")
+            : q.toUpperCase();
+          const badge = document.createElement("span");
+          badge.textContent = "Attached";
+          document.getElementById("mock-cust-bar").appendChild(badge);
+        });
+      }
 
-      document.getElementById("cardPaymentButton").addEventListener("click", () => {
-        telemetry.cardClicksAllowed++;
-      });
-      document.getElementById("mock-other-payments-btn").addEventListener("click", () => {
-        telemetry.paymentClicksAllowed++;
-      });
-      document.getElementById("discountButton").addEventListener("click", () => {
-        telemetry.discountBtnClicks++;
-      });
+      const cardPaymentBtnEl = document.getElementById("cardPaymentButton");
+      if (cardPaymentBtnEl) {
+        cardPaymentBtnEl.addEventListener("click", () => {
+          telemetry.cardClicksAllowed++;
+        });
+      }
+      const otherPayBtnEl = document.getElementById("mock-other-payments-btn");
+      if (otherPayBtnEl) {
+        otherPayBtnEl.addEventListener("click", () => {
+          telemetry.paymentClicksAllowed++;
+        });
+      }
+      const discountBtnEl = document.getElementById("discountButton");
+      if (discountBtnEl) {
+        discountBtnEl.addEventListener("click", () => {
+          telemetry.discountBtnClicks++;
+        });
+      }
 
       function refreshMockTotal(discountZeroOut) {
         let sum = 0;
@@ -784,6 +822,66 @@
           }, 80);
         }, 80);
       }, 80);
+    } else if (testMode === "safe_mode_standard") {
+      const safePill = document.getElementById("bici-qt-safe-mode-pill");
+      const safeZipBtn = document.getElementById("bici-qt-safe-zip-btn");
+      const cardBtn = document.getElementById("cardPaymentButton");
+      telemetry.safeModePillVisible = Boolean(safePill && window.getComputedStyle(safePill).display !== "none");
+      telemetry.headerZipVisible = Boolean(safeZipBtn && window.getComputedStyle(safeZipBtn).display !== "none");
+      telemetry.noSidebarZipInjected = document.getElementById("bici-sidebar-select-zip-wrap") === null;
+      telemetry.cardUnlockedInSafeMode = !cardBtn.classList.contains("bici-payment-locked");
+      telemetry.legacyButtonsUntouched =
+        window.getComputedStyle(document.getElementById("miscButton")).display !== "none" &&
+        window.getComputedStyle(document.getElementById("standTimeBtn")).display !== "none";
+
+      // Timed labor still works via addMultipleUserItems; prompt-price Used Bike skips Warp-Speed prompt & leaves tr.edit_row untouched!
+      document.querySelector('.bici-qt-tile[data-menu="labor"]').click();
+      document.querySelector('.bici-bench-dur-btn[data-mult="3"]').click();
+      document.querySelector('.bici-qt-item-btn[data-sku="210000008163"]').click();
+      document.querySelector("#bici-qt-back-btn").click();
+      document.querySelector('.bici-qt-tile[data-menu="bikes"]').click();
+      document.querySelector('.bici-qt-item-btn[data-sku="210000008169"]').click();
+      telemetry.noWarpSpeedPricePromptOpened = document.getElementById("bici-qt-custom-price-input") === null;
+
+      setTimeout(() => {
+        const openEditRow = document.querySelector("tr.edit_row");
+        const empSelect = openEditRow ? openEditRow.querySelector('select[name="employee_id"]') : null;
+        telemetry.nativeEditRowLeftUntouched = Boolean(
+          openEditRow && empSelect && window.getComputedStyle(empSelect).display !== "none"
+        );
+        cardBtn.click();
+        finishTelemetry();
+      }, 120);
+    } else if (testMode === "safe_mode_broken_dom") {
+      // Even with #add_search_item_text, #find_customer_text, and #cardPaymentButton deleted from DOM:
+      const panel = document.getElementById("bici-quick-tile-root");
+      telemetry.mountedViaFallback = Boolean(panel && panel.querySelectorAll(".bici-qt-tile").length === 7);
+
+      // Fixed-price Labor AND prompt-price Used Bike both fall back to addMultipleUserItems!
+      document.querySelector('.bici-qt-tile[data-menu="labor"]').click();
+      document.querySelector('.bici-qt-item-btn[data-sku="210000008164"]').click();
+      document.querySelector("#bici-qt-back-btn").click();
+      document.querySelector('.bici-qt-tile[data-menu="bikes"]').click();
+      document.querySelector('.bici-qt-item-btn[data-sku="210000008169"]').click();
+
+      // Header Select ZIP attaches Customer ID 8828 directly without needing #find_customer_text!
+      document.getElementById("bici-qt-safe-zip-btn").click();
+      telemetry.zipGridOpenedInBrokenDom = document.getElementById("bici-zip-gate-box") !== null;
+      document.querySelector('.bici-zip-gate-btn[data-zip="93101"]').click();
+
+      setTimeout(() => {
+        finishTelemetry();
+      }, 240);
+    } else if (testMode === "off_mode") {
+      telemetry.noPanelMounted = document.getElementById("bici-quick-tile-root") === null;
+      telemetry.noSidebarZipMounted = document.getElementById("bici-sidebar-select-zip-wrap") === null;
+      telemetry.cardUnlockedWhenOff = !document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked");
+      telemetry.miscVisibleWhenOff = window.getComputedStyle(document.getElementById("miscButton")).display !== "none";
+
+      // Simulate toolbar popup changing mode from off -> safe
+      window.dispatchEvent(new StorageEvent("storage", { key: "bici_operating_mode", newValue: "safe" }));
+      document.getElementById("cardPaymentButton").click();
+      setTimeout(finishTelemetry, 60);
     }
     }
 

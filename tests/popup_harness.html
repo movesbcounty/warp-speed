@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MOVE Warp-Speed Popup Test Harness</title>
+  <link rel="stylesheet" href="../popup.css" />
+</head>
+<body>
+  <main class="bici-popup-root">
+    <header class="bici-popup-header">
+      <div class="bici-popup-brand">
+        <span class="bici-popup-badge" id="bici-popup-version-badge">MOVE Warp-Speed</span>
+        <h1 class="bici-popup-title">Register Operating Mode</h1>
+      </div>
+      <p class="bici-popup-sub">Controls how MOVE Warp-Speed interacts with Lightspeed Retail (R-Series).</p>
+    </header>
+    <section class="bici-popup-modes" id="bici-popup-modes-list" role="radiogroup" aria-label="Operating Mode"></section>
+    <footer class="bici-popup-footer">
+      <div class="bici-popup-status" id="bici-popup-status" aria-live="polite"></div>
+      <div class="bici-popup-hint">Tip</div>
+    </footer>
+  </main>
+  <pre id="test-result" style="display:none;"></pre>
+
+  <script>
+    const mockChromeStore = {};
+    const storageSetHistory = [];
+    window.chrome = {
+      storage: {
+        local: {
+          get: function (keys, cb) {
+            const out = {};
+            (keys || []).forEach((k) => {
+              if (Object.prototype.hasOwnProperty.call(mockChromeStore, k)) {
+                out[k] = mockChromeStore[k];
+              }
+            });
+            cb(out);
+          },
+          set: function (obj, cb) {
+            Object.keys(obj || {}).forEach((k) => {
+              mockChromeStore[k] = obj[k];
+              storageSetHistory.push({ key: k, value: obj[k] });
+            });
+            if (typeof cb === "function") cb();
+          }
+        }
+      }
+    };
+  </script>
+  <script src="../config.js"></script>
+  <script src="../core.js"></script>
+  <script src="../popup.js"></script>
+  <script>
+    function runPopupChecks() {
+      const telemetry = { mode: "popup_mode_switch" };
+      const cardsInitial = Array.from(document.querySelectorAll(".bici-popup-mode-card"));
+      telemetry.cardCount = cardsInitial.length;
+      telemetry.badgeText = document.getElementById("bici-popup-version-badge").textContent.trim();
+      telemetry.initialSelected = document.querySelector(".bici-popup-mode-card.is-selected")?.getAttribute("data-mode");
+
+      // Click Safe Mode
+      document.querySelector('.bici-popup-mode-card[data-mode="safe"]').click();
+      telemetry.selectedAfterSafeClick = document.querySelector(".bici-popup-mode-card.is-selected")?.getAttribute("data-mode");
+      telemetry.statusVisibleAfterSafe = document.getElementById("bici-popup-status").classList.contains("is-visible");
+      telemetry.statusTextAfterSafe = document.getElementById("bici-popup-status").textContent.trim();
+
+      // Click Off Mode
+      document.querySelector('.bici-popup-mode-card[data-mode="off"]').click();
+      telemetry.selectedAfterOffClick = document.querySelector(".bici-popup-mode-card.is-selected")?.getAttribute("data-mode");
+      telemetry.persistedValue = mockChromeStore["bici_operating_mode"];
+      telemetry.storageSetCount = storageSetHistory.length;
+
+      const out = document.getElementById("test-result");
+      out.style.display = "block";
+      out.textContent = JSON.stringify(telemetry, null, 2);
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", () => setTimeout(runPopupChecks, 40), { once: true });
+    } else {
+      setTimeout(runPopupChecks, 40);
+    }
+  </script>
+</body>
+</html>

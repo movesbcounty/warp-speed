@@ -18,12 +18,41 @@
   const namespace = (root.BiciWarpSpeed = root.BiciWarpSpeed || {});
 
   const CONFIG = {
-    version: "1.1.0",
+    version: "1.2.0",
 
     branding: {
-      badgeLabel: "MOVE Warp-Speed v1.1",
+      badgeLabel: "MOVE Warp-Speed v1.2",
+      safeModeBadgeLabel: "SAFE MODE",
       title: "Bici Centro Register",
       collapsedSubtitle: "Collapsed — Standard Lightspeed View Active (Click bar to expand)"
+    },
+
+    // Toolbar popup operating modes (`chrome.storage.local` -> `bici_operating_mode`)
+    operatingModes: {
+      defaultMode: "full",
+      options: [
+        {
+          id: "full",
+          title: "Full Mode (Recommended)",
+          badge: "Default",
+          description:
+            "7-tile menu, mandatory Select ZIP gate, simplified cart rows, custom price presets, and 1-click $0 checkouts."
+        },
+        {
+          id: "safe",
+          title: "Safe Mode (Thin Launcher)",
+          badge: "Fallback",
+          description:
+            "7-tile menu & header Select ZIP only. Disables cart scraping, field hiding, payment locks, and price timers if a Lightspeed update causes issues."
+        },
+        {
+          id: "off",
+          title: "Off (Stock Lightspeed)",
+          badge: "Native Only",
+          description:
+            "Turns off Warp-Speed completely so standard Lightspeed Register (and native Custom Menus, if enabled) runs untouched."
+        }
+      ]
     },
 
     // Operational limits, debounce timings, FLIP animation durations, and cross-page TTL safeguards
@@ -61,8 +90,9 @@
       missingItemInputError: "Could not locate Lightspeed Item input box on this screen."
     },
 
-    // Short-lived sessionStorage keys (automations use expiring tokens; panelCollapsed persists per tab)
+    // Short-lived sessionStorage keys & persistent chrome.storage.local operating mode key
     storageKeys: {
+      operatingMode: "bici_operating_mode",
       autoApplyFleetDiscount: "bici_auto_apply_fleet_discount",
       autoFinishZeroSale: "bici_auto_finish_zero_sale",
       panelCollapsed: "bici_panel_collapsed"
@@ -639,6 +669,86 @@
         name: "Anonymous ZIP",
         customerTypeId: "12",
         namingPattern: "Walk-In, ZIP <zip>"
+      },
+      // Option 2 Native Fallback (`Settings -> Custom Menus -> Register: Sale Tab`, Menu ID: 1)
+      // STAGED SPECIFICATION ONLY — NOT YET INSTALLED IN LIVE BACKOFFICE (account-wide setting across SB, SM, SBCC).
+      customMenus: {
+        status: "staged_not_installed",
+        targetMenuName: "Register: Sale Tab",
+        targetMenuId: "1",
+        scopeWarning: "Account-wide setting in Lightspeed R-Series: saving changes immediately updates Register toolbars at Santa Barbara, Santa Maria, and SBCC.",
+        replacesLegacyButton: { title: "Stand Time", sortOrder: 4, legacySystemId: "210000000735" },
+        submenus: [
+          {
+            menuKey: "labor",
+            toolbarTitle: "1. Labor",
+            submenuName: "WS 1 - Service & Repair Labor",
+            sortOrder: 4,
+            buttonSystemIds: ["210000008163", "210000008166", "210000008164", "210000008199"]
+          },
+          {
+            menuKey: "diy",
+            toolbarTitle: "2. DIY & Donations",
+            submenuName: "WS 2 - DIY Stand Time & Donations",
+            sortOrder: 5,
+            buttonSystemIds: ["210000008168", "210000008197", "210000008196"]
+          },
+          {
+            menuKey: "bikes",
+            toolbarTitle: "3. Used Bikes",
+            submenuName: "WS 3 - Used Bikes",
+            sortOrder: 6,
+            buttonSystemIds: ["210000008169", "210000008170", "210000008171"]
+          },
+          {
+            menuKey: "usedParts",
+            toolbarTitle: "4. Used Parts",
+            submenuName: "WS 4 - Used Parts",
+            sortOrder: 7,
+            buttonSystemIds: [
+              "210000008172",
+              "210000008173",
+              "210000008174",
+              "210000008175",
+              "210000008176"
+            ]
+          },
+          {
+            menuKey: "newParts",
+            toolbarTitle: "5. New Parts",
+            submenuName: "WS 5 - Quick New Parts",
+            sortOrder: 8,
+            buttonSystemIds: [
+              "210000000183",
+              "210000005101",
+              "210000000799",
+              "210000000108",
+              "210000000736",
+              "210000000013",
+              "210000000745"
+            ]
+          },
+          {
+            menuKey: "safety",
+            toolbarTitle: "6. Safety Gear",
+            submenuName: "WS 6 - Free Safety Gear",
+            sortOrder: 9,
+            buttonSystemIds: ["210000008177", "210000008178"]
+          },
+          {
+            menuKey: "bench",
+            toolbarTitle: "7. Fleet Parts",
+            submenuName: "WS 7 - Fleet Parts",
+            sortOrder: 10,
+            buttonSystemIds: [
+              "210000008180",
+              "210000008181",
+              "210000008182",
+              "210000008183",
+              "210000008200"
+            ]
+          }
+        ]
       }
     }
   };
@@ -660,6 +770,7 @@
     const timedSpecsByDesc = [];
     const allowedWalkInZips = [];
     const zipToCustomerId = {};
+    const legacyCustomButtonLabels = [];
 
     const pushUniqueLower = (arr, str) => {
       if (!str) return;
@@ -668,6 +779,19 @@
         arr.push(lower);
       }
     };
+
+    if (cfg.legacyButtons && Array.isArray(cfg.legacyButtons.customButtonLabels)) {
+      cfg.legacyButtons.customButtonLabels.forEach((lbl) => pushUniqueLower(legacyCustomButtonLabels, lbl));
+    }
+    if (
+      cfg.backOfficeReference &&
+      cfg.backOfficeReference.customMenus &&
+      Array.isArray(cfg.backOfficeReference.customMenus.submenus)
+    ) {
+      cfg.backOfficeReference.customMenus.submenus.forEach((sub) =>
+        pushUniqueLower(legacyCustomButtonLabels, sub.toolbarTitle)
+      );
+    }
 
     if (cfg.zipCapture) {
       const zipEntries = []
@@ -754,6 +878,7 @@
       itemBySystemId,
       allowedWalkInZips,
       zipToCustomerId,
+      legacyCustomButtonLabels,
       safetyDescriptions,
       fleetDescriptions,
       fleetConflictDescriptions,

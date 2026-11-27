@@ -39,6 +39,7 @@
   const TOOLTIP_CARET_INSET_PX = 14;
 
   // UI Controller State
+  let operatingMode = CONFIG.operatingModes.defaultMode;
   let activeMenu = null;
   let activePromptItem = null;
   let activeZipGatePrompt = false;
@@ -61,6 +62,10 @@
   let currentLockShouldShakeZip = true;
   let toastTimerId = null;
   let zipShakeTimerId = null;
+
+  function isSafeMode() {
+    return operatingMode === "safe";
+  }
 
   function setCollapsedState(nextCollapsed) {
     isCollapsed = Boolean(nextCollapsed);
@@ -464,6 +469,8 @@
 
     const headerBar = container.querySelector(".bici-qt-header");
     const subtitleEl = container.querySelector("#bici-qt-collapsed-subtitle");
+    const safePillEl = container.querySelector("#bici-qt-safe-mode-pill");
+    const safeZipBtn = container.querySelector("#bici-qt-safe-zip-btn");
     const toggleBtn = container.querySelector("#bici-qt-toggle-collapse");
     const bodyEl = container.querySelector("#bici-qt-body");
 
@@ -476,6 +483,13 @@
     }
     if (subtitleEl) {
       subtitleEl.style.display = isCollapsed ? "block" : "none";
+    }
+    if (safePillEl) {
+      safePillEl.style.display = isSafeMode() ? "inline-flex" : "none";
+    }
+    if (safeZipBtn) {
+      safeZipBtn.style.display = isSafeMode() && !isCollapsed ? "inline-flex" : "none";
+      safeZipBtn.classList.toggle("is-active", Boolean(isSafeMode() && activeZipGatePrompt));
     }
     if (toggleBtn) {
       const collapseTooltip = isCollapsed
@@ -561,7 +575,7 @@
 
     const submitAttach = () => {
       cancelActiveHeightAnim(container.querySelector("#bici-qt-body"));
-      const res = Adapter.attachWalkInZipCustomer(parsed.zip);
+      const res = Adapter.attachWalkInZipCustomer(parsed.zip, isSafeMode());
       zipAttachmentInFlight = false;
       if (!res.ok) {
         showHeaderToast(CONFIG.messages.alreadyAttachedCustomerError);
@@ -843,8 +857,23 @@
     });
   }
 
+  function syncSafeModeHeaderZipButton() {
+    const safeZipBtn = document.getElementById("bici-qt-safe-zip-btn");
+    if (!safeZipBtn) return;
+    const attachedZip = Adapter.getAttachedWalkInZip();
+    const label = attachedZip ? `✓ ZIP ${attachedZip}` : "Select ZIP";
+    if (safeZipBtn.textContent !== label) {
+      safeZipBtn.textContent = label;
+    }
+    safeZipBtn.classList.toggle("is-attached", Boolean(attachedZip));
+  }
+
   function syncAllRegisterEnhancements() {
     Adapter.safeRun("repairAjaxForms", () => Adapter.repairAjaxFormActions());
+    if (isSafeMode()) {
+      Adapter.safeRun("safeModeHeaderZip", () => syncSafeModeHeaderZipButton());
+      return;
+    }
     Adapter.safeRun("legacyButtons", () => Adapter.syncLegacyButtonsVisibility(isCollapsed));
     Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
     Adapter.safeRun("sanitizeCart", () => Adapter.sanitizeCartAndLineEditors(clearPendingCustomPrice));
@@ -1043,7 +1072,17 @@
       const target = e.target;
       if (!target || typeof target.closest !== "function") return;
 
-      // 1. Collapse / Expand toggle button or collapsed header bar
+      // 1. Collapse / Expand toggle button, Safe Mode header Select ZIP button, or collapsed header bar
+      if (target.closest("#bici-qt-safe-zip-btn")) {
+        e.stopPropagation();
+        captureBodyHeightForTransition(container);
+        activePromptItem = null;
+        activeZipGatePrompt = !activeZipGatePrompt;
+        pendingFlipOpen = null;
+        pendingFlipClose = null;
+        renderPanel(container);
+        return;
+      }
       if (target.closest("#bici-qt-toggle-collapse")) {
         e.stopPropagation();
         activePromptItem = null;
@@ -1130,12 +1169,12 @@
         return;
       }
 
-      // 6. Submenu Item button click -> open Price Prompt or add directly to cart
+      // 6. Submenu Item button click -> open Price Prompt (Full Mode) or add directly to cart (Safe Mode / fixed items)
       const itemBtn = target.closest(".bici-qt-item-btn");
       if (itemBtn) {
         const systemId = itemBtn.getAttribute("data-sku");
         const isPrompt = itemBtn.getAttribute("data-prompt") === "1";
-        if (isPrompt && activeMenu && CONFIG.menus[activeMenu]) {
+        if (isPrompt && !isSafeMode() && activeMenu && CONFIG.menus[activeMenu]) {
           const itemObj = CONFIG.menus[activeMenu].items.find((it) => it.systemId === systemId);
           if (itemObj) {
             pendingFlipOpen = { sku: systemId, rect: itemBtn.getBoundingClientRect() };
@@ -1148,15 +1187,17 @@
         const isTimed = itemBtn.getAttribute("data-timed") === "1";
         const qty = isTimed ? durationMultipliers[activeMenu] || 1 : 1;
         clearPendingCustomPrice();
-        const added = Adapter.addSkuToRegister(systemId, qty, false);
+        const added = Adapter.addSkuToRegister(systemId, qty, Boolean(isPrompt));
         if (!added) {
           showHeaderToast(CONFIG.messages.missingItemInputError);
           return;
         }
-        setTimeout(
-          () => Adapter.safeRun("postAddSanitize", () => Adapter.sanitizeCartAndLineEditors(clearPendingCustomPrice)),
-          CONFIG.limitsAndTiming.postSaveSanitizeDelayMs
-        );
+        if (!isSafeMode()) {
+          setTimeout(
+            () => Adapter.safeRun("postAddSanitize", () => Adapter.sanitizeCartAndLineEditors(clearPendingCustomPrice)),
+            CONFIG.limitsAndTiming.postSaveSanitizeDelayMs
+          );
+        }
         if (isTimed) {
           resetDurationMultipliers();
           pendingFlipOpen = null;
@@ -1266,13 +1307,15 @@
   }
 
   function mountQuickTileOverlay() {
-    const { input } = Adapter.findRegisterSearchControls();
-    if (!input) return;
+    if (operatingMode === "off") return;
+    const mountTarget = Adapter.findOverlayMountTarget(isSafeMode());
+    if (!mountTarget || !mountTarget.parent) return;
 
-    installPaymentGateInterceptor();
-
-    const navBar = input.closest("nav, .register-nav, div") || input.parentElement;
-    if (!navBar || !navBar.parentElement) return;
+    if (isSafeMode()) {
+      installCustomTooltipListeners();
+    } else {
+      installPaymentGateInterceptor();
+    }
 
     const panel = document.createElement("section");
     panel.id = Adapter.PANEL_ROOT_ID;
@@ -1280,6 +1323,9 @@
       <div class="bici-qt-header">
         <div class="bici-qt-brand">
           <span class="bici-qt-badge">${Core.escapeHtml(CONFIG.branding.badgeLabel)}</span>
+          <span class="bici-qt-safe-pill" id="bici-qt-safe-mode-pill" style="display:none;" data-bici-tooltip="Safe Mode active: cart/sidebar DOM hooks disabled">${Core.escapeHtml(
+            CONFIG.branding.safeModeBadgeLabel || "SAFE MODE"
+          )}</span>
           <div>
             <div class="bici-qt-title">${Core.escapeHtml(CONFIG.branding.title)}</div>
             <div class="bici-qt-subtitle" id="bici-qt-collapsed-subtitle" style="display:none;">${Core.escapeHtml(
@@ -1289,6 +1335,7 @@
         </div>
         <div class="bici-qt-status-toast" id="bici-qt-toast"></div>
         <div class="bici-qt-controls">
+          <button type="button" class="bici-qt-header-zip-btn" id="bici-qt-safe-zip-btn" style="display:none;" data-bici-tooltip="Attach anonymous Walk-In Customer ZIP">Select ZIP</button>
           <button type="button" class="bici-qt-btn-collapse" id="bici-qt-toggle-collapse">
             ${CHEVRON_UP_SVG}
           </button>
@@ -1304,41 +1351,39 @@
       <div id="bici-qt-body"></div>
     `;
 
-    navBar.parentElement.insertBefore(panel, navBar);
+    mountTarget.parent.insertBefore(panel, mountTarget.beforeNode || null);
     bindDelegatedPanelEvents(panel);
     renderPanel(panel);
   }
 
   // Styles are preloaded via manifest `document_start`, while JS DOM mounting and `MutationObserver`
-  // start strictly once HTML parsing finishes (`DOMContentLoaded`) — avoiding mid-parse collisions
-  // with Lightspeed's inline scripts and React sidebar hydration while still mounting hundreds of ms
-  // before `document_idle` / `window.onload`.
+  // start strictly once HTML parsing finishes (`DOMContentLoaded`) and operating mode is resolved.
   const observer = new MutationObserver((mutations) => {
-    if (Adapter.isSelfMutationBatch(mutations)) return;
+    if (operatingMode === "off" || Adapter.isSelfMutationBatch(mutations)) return;
 
-    if (pendingCustomPrice) {
+    if (!isSafeMode() && pendingCustomPrice) {
       tryApplyPendingPrice();
     }
     if (observerSyncPending) return;
     observerSyncPending = true;
     setTimeout(() => {
       observerSyncPending = false;
-      if (!document.body) return;
-      Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
-      const crossPageResult = Adapter.safeRun("crossPageAutomations", () =>
-        Adapter.handleCrossPageAutomations()
-      );
-      if (crossPageResult === "discount_page" || crossPageResult === "completed_zero_sale") {
-        return;
+      if (!document.body || operatingMode === "off") return;
+
+      if (!isSafeMode()) {
+        Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
+        const crossPageResult = Adapter.safeRun("crossPageAutomations", () =>
+          Adapter.handleCrossPageAutomations()
+        );
+        if (crossPageResult === "discount_page" || crossPageResult === "completed_zero_sale") {
+          return;
+        }
       }
 
       if (!document.getElementById(Adapter.PANEL_ROOT_ID)) {
-        const { input } = Adapter.findRegisterSearchControls();
-        if (input && !document.getElementById("transaction_discount_select")) {
-          mountQuickTileOverlay();
-        }
+        mountQuickTileOverlay();
       } else {
-        if (pendingCustomPrice) {
+        if (!isSafeMode() && pendingCustomPrice) {
           tryApplyPendingPrice();
         }
         syncAllRegisterEnhancements();
@@ -1347,21 +1392,47 @@
   });
 
   function startDomLifecycle() {
-    Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
-    const initialCrossPage = Adapter.safeRun("crossPageAutomations", () =>
-      Adapter.handleCrossPageAutomations()
-    );
-    if (initialCrossPage !== "discount_page" && initialCrossPage !== "completed_zero_sale") {
+    Adapter.onOperatingModeChanged((newMode) => {
+      if (newMode !== operatingMode) {
+        if (typeof window.__BICI_ON_MODE_RELOAD === "function") {
+          window.__BICI_ON_MODE_RELOAD(newMode);
+          return;
+        }
+        window.location.reload();
+      }
+    });
+
+    Adapter.readOperatingMode((resolvedMode) => {
+      operatingMode = resolvedMode;
+      if (operatingMode === "off") {
+        return;
+      }
+
+      if (!isSafeMode()) {
+        Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
+        const initialCrossPage = Adapter.safeRun("crossPageAutomations", () =>
+          Adapter.handleCrossPageAutomations()
+        );
+        if (initialCrossPage === "discount_page" || initialCrossPage === "completed_zero_sale") {
+          const observeRootEarly = document.body || document.documentElement;
+          if (observeRootEarly) {
+            observer.observe(observeRootEarly, { childList: true, subtree: true });
+          }
+          return;
+        }
+      }
+
       if (!document.getElementById(Adapter.PANEL_ROOT_ID)) {
         mountQuickTileOverlay();
       } else {
         syncAllRegisterEnhancements();
       }
-    }
-    const observeRoot = document.body || document.documentElement;
-    if (observeRoot) {
-      observer.observe(observeRoot, { childList: true, subtree: true });
-    }
+
+      const observeRoot = document.body || document.documentElement;
+      if (observeRoot) {
+        observer.observe(observeRoot, { childList: true, subtree: true });
+      }
+    });
   }
 
   if (document.readyState === "loading" && typeof document.addEventListener === "function") {

@@ -111,6 +111,36 @@
   );
   assertEqual(DERIVED.timedSpecsByDesc.length, 4, "3 active timed items + 1 legacy stand time spec");
 
+  // 1B. Operating Modes & Option 2 Staged Custom Menus Parity
+  assertEqual(
+    CONFIG.operatingModes.options.map((o) => o.id),
+    ["full", "safe", "off"],
+    "3 operating modes configured in order (full, safe, off)"
+  );
+  assertEqual(Core.normalizeOperatingMode("SAFE"), "safe", "Normalizes SAFE -> safe");
+  assertEqual(Core.normalizeOperatingMode("off"), "off", "Normalizes off -> off");
+  assertEqual(Core.normalizeOperatingMode("full"), "full", "Normalizes full -> full");
+  assertEqual(Core.normalizeOperatingMode("unknown"), "full", "Defaults unknown mode -> full");
+  assertEqual(Core.normalizeOperatingMode(null), "full", "Defaults null mode -> full");
+
+  const cm = CONFIG.backOfficeReference.customMenus;
+  assertEqual(cm.status, "staged_not_installed", "Option 2 Custom Menus marked staged_not_installed");
+  assertEqual(cm.submenus.length, 7, "Option 2 defines all 7 submenus");
+  let option2ItemCount = 0;
+  cm.submenus.forEach((sub, idx) => {
+    const expectedKey = CONFIG.menuOrder[idx];
+    assertEqual(sub.menuKey, expectedKey, `Option 2 submenu ${idx + 1} matches menuOrder ${expectedKey}`);
+    assertEqual(sub.sortOrder, 4 + idx, `Option 2 submenu ${sub.toolbarTitle} has Sort Order ${4 + idx}`);
+    const expectedSysIds = CONFIG.menus[expectedKey].items.map((it) => it.systemId);
+    assertEqual(sub.buttonSystemIds, expectedSysIds, `Option 2 ${sub.toolbarTitle} matches exact SKU list in CONFIG.menus`);
+    assert(
+      DERIVED.legacyCustomButtonLabels.includes(sub.toolbarTitle.toLowerCase()),
+      `Option 2 toolbar button '${sub.toolbarTitle}' auto-hidden when Full Mode is expanded`
+    );
+    option2ItemCount += sub.buttonSystemIds.length;
+  });
+  assertEqual(option2ItemCount, 29, "Option 2 covers all 29 active SKUs");
+
   // Check unique 5-digit ZIPs
   const allZips = CONFIG.zipCapture.southCounty.items
     .concat(CONFIG.zipCapture.northCounty.items)

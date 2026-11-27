@@ -31,9 +31,13 @@
 - Clicking **`Select ZIP`** opens a compact 3-row regional ZIP grid (`South County`, `North County & Santa Ynez Valley`, and `Outside Santa Barbara County` `00000`, automatically sorting North County first in Santa Maria) that attaches the corresponding `Walk-In, ZIP <zip>` profile and turns the sidebar button into a green **`✓ ZIP <zip>`** badge.
 - Attaching a named customer in Lightspeed's native **Search Customers** bar also satisfies the requirement automatically, closing the ZIP pane, showing **`✓ Customer Set`**, and unlocking payment.
 
-### Cleaner Cart Rows & Instant Escape Hatch
-- **Simplified Expanded Cart Rows:** Clicking an item in the cart hides clutter fields (`Employee` across all items, `Tax` / `Tax Class` on Tiles 1–7, `Price` / `$` / `Discount` on \$0.00 Tiles 6–7, and `Qty.` on Tile 7 `Fleet Parts` tags) via CSS while preserving default form values on save. Clicking an expanded item's description link again saves and collapses the row.
-- **Instant Collapse Fallback:** Clicking the top-right collapse button collapses Warp-Speed into a thin header bar, restores Lightspeed's native `Misc.`, `Labor`, and `Stand Time` buttons, and unlocks native payment controls immediately.
+### Instant Collapse Fallback & Chrome Toolbar Operating Modes (`Full` / `Safe Mode` / `Off`)
+- **Simplified Expanded Cart Rows (Full Mode):** Clicking an item in the cart hides clutter fields (`Employee` across all items, `Tax` / `Tax Class` on Tiles 1–7, `Price` / `$` / `Discount` on \$0 Tiles 6–7, and `Qty.` on Tile 7 `Fleet Parts` tags) via CSS while preserving default form values on save. Clicking an expanded item's description link again saves and collapses the row.
+- **Chrome Toolbar Mode Switcher (`popup.html` — Works Even If Lightspeed Changes Its Page Layout):** Clicking the **MOVE Warp-Speed** icon in Chrome's browser toolbar lets staff switch anytime between:
+  1. **Full Mode (Recommended Default):** Complete 7-tile UI, mandatory `Select ZIP` gate, simplified cart rows, custom price presets, and 1-click \$0 Fleet/Safety checkouts.
+  2. **Safe Mode (Thin Launcher):** Disables all cart-table scraping, `tr.edit_row` field hiding, payment locks, and custom-price timers—keeping only the 7-tile launcher, a header-bar `Select ZIP` button (direct `select_customer` URL), and a fallback mount point if Lightspeed updates its DOM.
+  3. **Off (Stock Lightspeed):** Completely disables Warp-Speed so standard Lightspeed Register (and optional native `Settings -> Custom Menus` dropdowns, staged in `../option2-native-custom-menus/`) runs untouched.
+- **1-Click Header Collapse:** Clicking the top-right chevron button collapses Warp-Speed into a thin bar, restores native toolbar buttons, and unlocks native payment controls immediately.
 
 ---
 
@@ -79,7 +83,8 @@ The extension requires **no bundler, transpiler, or npm dependencies**. Chrome M
 
 | File | Responsibility |
 | :--- | :--- |
-| [`manifest.json`](manifest.json) | Chrome Manifest V3 entry point (`document_start` on `https://*.merchantos.com/register.php*` for zero-blink pre-paint mounting across full-page register reloads). |
+| [`manifest.json`](manifest.json) | Chrome Manifest V3 entry point (`storage` permission, browser toolbar `action` popup, `document_start` CSS + `document_end` JS on `https://*.merchantos.com/register.php*`). |
+| [`popup.html`](popup.html) / [`popup.js`](popup.js) / [`popup.css`](popup.css) | Host-page-independent Chrome toolbar popup for switching between **Full Mode**, **Safe Mode**, and **Off** (reloading open Register tabs cleanly via `chrome.storage.onChanged`). |
 | [`config.js`](config.js) | **Single source of truth.** Defines version, branding, timing/TTL constants, shop location rules, Discount IDs, ZIP lists, duration bars, all 7 tile menus, and automatically derived lookup maps (`BiciWarpSpeed.DERIVED`). |
 | [`core.js`](core.js) | Pure, stateless logic with **zero DOM dependencies**: HTML escaping, currency/duration formatting, price & keystroke sanitization, ZIP validation, expiring token serialization, and the payment-lock/banner state machine (`evaluatePaymentGate`). |
 | [`lightspeed-adapter.js`](lightspeed-adapter.js) | Isolates all Lightspeed `register.php` DOM selectors, main-world bridges, cart scraping, inline row editor field hiding, and 8-second TTL cross-page automations behind `safeRun()` error boundaries. |
@@ -113,7 +118,7 @@ py -3 tests\run_tests.py
 What `./tests/run_tests.sh` executes:
 1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` validity, asset existence, version parity between `manifest.json` and `config.js`, balanced braces and zero orphaned `.bici-*` selectors in `styles.css`, and absence of machine-specific paths or hardcoded staff names.
 2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 440+ fast assertions directly in `jsc` or `Node.js` covering catalog integrity, derived lookup maps, HTML escaping, duration formatting, price/keystroke validation, Walk-In ZIP allowlist & ordering, 8-second TTL token expiration, and the 10-state payment-gate/banner truth table.
-3. **Headless Chrome DOM Integration Suite ([`tests/register_harness.html`](tests/register_harness.html)):** Runs 10 end-to-end scenarios against a mock `register.php` DOM (full 7-tile checkout, custom-price inline `edit_row` save, `Employee`/`Tax` hiding, toast survival across renders, `Select ZIP` lock/unlock, native customer auto-close, Santa Maria location sorting & tax-discount filtering, `Fleet Parts` 100% discount loop, mixed paid + free cart safety, collapsed fallback mode, `Escape` key navigation, and Payment-page TTL/non-zero balance blocking).
+3. **Headless Chrome DOM Integration Suite ([`tests/register_harness.html`](tests/register_harness.html), [`tests/popup_harness.html`](tests/popup_harness.html)):** Runs 15 end-to-end scenarios against mock `register.php` and toolbar popup DOMs (full 7-tile checkout, custom-price inline `edit_row` save, `Employee`/`Tax` hiding, toast survival, `Select ZIP` lock/unlock, native customer auto-close, Santa Maria location sorting & tax-discount filtering, `Fleet Parts` 100% discount loop, Fleet/Customer/Unpriced-SKU guards, **Safe Mode** standard & broken-DOM fallback mounting, **Off Mode** & live reload hook, **Toolbar Popup** mode persistence, `Escape` navigation, and Payment-page TTL/non-zero balance blocking).
 
 ---
 

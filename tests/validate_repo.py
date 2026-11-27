@@ -46,14 +46,32 @@ def validate_manifest_and_version() -> list[Path]:
     if not scripts:
         fail("manifest.json has no content_scripts entry")
 
+    perms = manifest.get("permissions", [])
+    if "storage" not in perms:
+        fail("manifest.json must declare 'storage' permission for operating mode persistence")
+
+    action = manifest.get("action", {})
+    popup_rel = action.get("default_popup")
+    if not popup_rel or not (REPO_ROOT / popup_rel).exists():
+        fail(f"manifest.json action.default_popup missing or not found: {popup_rel!r}")
+
+    popup_html = (REPO_ROOT / popup_rel).read_text(encoding="utf-8")
+    for asset_rel in re.findall(r'(?:href|src)="([^"]+)"', popup_html):
+        if not (REPO_ROOT / asset_rel).exists():
+            fail(f"Asset referenced in {popup_rel} does not exist: {asset_rel}")
+
     js_paths: list[Path] = []
     for block in scripts:
         for rel in block.get("css", []) + block.get("js", []):
             full = REPO_ROOT / rel
             if not full.exists():
                 fail(f"Asset declared in manifest.json does not exist: {rel}")
-            if rel.endswith(".js"):
+            if rel.endswith(".js") and full not in js_paths:
                 js_paths.append(full)
+
+    popup_js = REPO_ROOT / "popup.js"
+    if popup_js.exists() and popup_js not in js_paths:
+        js_paths.append(popup_js)
 
     config_text = (REPO_ROOT / "config.js").read_text(encoding="utf-8")
     m = re.search(r'version:\s*"([^"]+)"', config_text)
@@ -91,7 +109,21 @@ def validate_css_and_selectors(js_paths: list[Path]) -> None:
     if unused_in_js:
         fail(f"Orphaned CSS classes in styles.css never referenced in JS: {unused_in_js}")
 
-    print(f"[OK] styles.css validated ({open_braces} rule blocks, {len(css_classes)} active .bici-* classes, 0 orphaned)")
+    popup_css_path = REPO_ROOT / "popup.css"
+    if popup_css_path.exists():
+        popup_css_text = re.sub(r"/\*.*?\*/", "", popup_css_path.read_text(encoding="utf-8"), flags=re.DOTALL)
+        p_open = popup_css_text.count("{")
+        p_close = popup_css_text.count("}")
+        if p_open != p_close or p_open == 0:
+            fail(f"Unbalanced braces in popup.css: '{{'={p_open}, '}}'={p_close}")
+        popup_classes = set(re.findall(r"\.(bici-[a-zA-Z0-9_-]+)", popup_css_text))
+        popup_refs_text = (REPO_ROOT / "popup.html").read_text(encoding="utf-8") + "\n" + combined_js
+        used_popup_classes = set(re.findall(r"\b(bici-[a-zA-Z0-9_-]+)\b", popup_refs_text))
+        unused_popup = sorted(popup_classes - used_popup_classes)
+        if unused_popup:
+            fail(f"Orphaned CSS classes in popup.css: {unused_popup}")
+
+    print(f"[OK] styles.css & popup.css validated ({open_braces} rule blocks, {len(css_classes)} active .bici-* classes, 0 orphaned)")
 
 
 def validate_hygiene_and_portability(js_paths: list[Path]) -> None:
@@ -102,6 +134,8 @@ def validate_hygiene_and_portability(js_paths: list[Path]) -> None:
     ]
     files_to_scan = js_paths + [
         REPO_ROOT / "styles.css",
+        REPO_ROOT / "popup.css",
+        REPO_ROOT / "popup.html",
         REPO_ROOT / "manifest.json",
     ]
     tests_dir = REPO_ROOT / "tests"

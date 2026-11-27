@@ -25,6 +25,15 @@
     "'": "&#39;"
   };
 
+  const VALID_OPERATING_MODES = ["full", "safe", "off"];
+
+  function normalizeOperatingMode(rawMode) {
+    const cleaned = String(rawMode || "")
+      .trim()
+      .toLowerCase();
+    return VALID_OPERATING_MODES.includes(cleaned) ? cleaned : "full";
+  }
+
   function escapeHtml(value) {
     if (value === null || value === undefined) return "";
     return String(value).replace(/[&<>"']/g, (ch) => HTML_ESCAPE_MAP[ch]);
@@ -316,6 +325,7 @@
   }
 
   namespace.Core = {
+    normalizeOperatingMode,
     escapeHtml,
     formatCurrency,
     formatSelectedDuration,

@@ -98,6 +98,7 @@ def run_unit_and_syntax_checks() -> None:
                 str(REPO_ROOT / "core.js"),
                 str(REPO_ROOT / "lightspeed-adapter.js"),
                 str(REPO_ROOT / "content.js"),
+                str(REPO_ROOT / "popup.js"),
             ],
             capture_output=True,
             text=True,
@@ -121,12 +122,13 @@ def run_unit_and_syntax_checks() -> None:
             + f"require({json.dumps(str(REPO_ROOT / 'core.js'))});"
             + f"require({json.dumps(str(REPO_ROOT / 'lightspeed-adapter.js'))});"
             + f"require({json.dumps(str(REPO_ROOT / 'content.js'))});"
+            + f"require({json.dumps(str(REPO_ROOT / 'popup.js'))});"
         )
         res_load = subprocess.run([binary, "-e", node_load_script], capture_output=True, text=True)
         if res_load.returncode != 0:
             fail(f"JS module load check failed:\n{res_load.stdout}{res_load.stderr}")
 
-    print("[OK] All 4 extension JS modules parsed and initialized cleanly.")
+    print("[OK] All 5 extension JS modules parsed and initialized cleanly.")
 
 
 def verify_scenario_telemetry(mode: str, data: dict) -> None:
@@ -245,6 +247,70 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["unpricedBikeBlocked"] is True, "Guard #3a: Unpriced $0 Used Bike locks payment even with customer attached")
         check(data["discounted100PercentBikeAllowed"] is True, "Guard #3b: $150 Used Bike discounted 100% to $0 unlocks cleanly")
         check(data["ajaxFormsActionHealed"] is True, "Heals Lightspeed Delete All action=/ajax_forms.php bug back to /register.php")
+    elif mode == "safe_mode_standard":
+        check(
+            data["safeModePillVisible"] is True and data["headerZipVisible"] is True,
+            "Safe Mode shows SAFE MODE pill and header Select ZIP button",
+        )
+        check(
+            data["noSidebarZipInjected"] is True
+            and data["cardUnlockedInSafeMode"] is True
+            and data["legacyButtonsUntouched"] is True,
+            "Safe Mode skips sidebar injection, payment locks, and legacy button hiding",
+        )
+        check(
+            len(data["addMultipleCalls"]) == 1 and data["addMultipleCalls"][0]["qty"] == "3",
+            "Safe Mode still adds timed labor blocks via addMultipleUserItems",
+        )
+        check(
+            data["noWarpSpeedPricePromptOpened"] is True
+            and data["nativeEditRowLeftUntouched"] is True
+            and data["cardClicksAllowed"] == 1,
+            "Safe Mode hands custom-price items to native Lightspeed edit_row with zero cart DOM mutation",
+        )
+    elif mode == "safe_mode_broken_dom":
+        check(data["mountedViaFallback"] is True, "Safe Mode mounts via body/main fallback when #add_search_item_text is missing")
+        check(
+            [c["itemId"] for c in data["addMultipleCalls"]] == ["7857", "7862"],
+            "Safe Mode adds both fixed and prompt-price SKUs via addMultipleUserItems fallback when search input is missing",
+        )
+        check(
+            data["zipGridOpenedInBrokenDom"] is True
+            and data["directCustomerCalls"] == [{"customerId": "8828", "zip": "93101"}],
+            "Safe Mode attaches Walk-In ZIP 93101 via direct Customer ID 8828 even when #find_customer_text is missing",
+        )
+    elif mode == "off_mode":
+        check(
+            data["noPanelMounted"] is True
+            and data["noSidebarZipMounted"] is True
+            and data["cardUnlockedWhenOff"] is True
+            and data["miscVisibleWhenOff"] is True
+            and data["cardClicksAllowed"] == 1,
+            "Off Mode leaves stock Lightspeed Register 100% untouched",
+        )
+        check(
+            data["modeReloadTriggeredWith"] == "safe",
+            "Off Mode listens for toolbar popup mode switch to reload tab",
+        )
+    elif mode == "popup_mode_switch":
+        check(
+            data["cardCount"] == 3
+            and data["badgeText"] == "MOVE Warp-Speed v1.2"
+            and data["initialSelected"] == "full",
+            "Toolbar popup renders all 3 modes with Full Mode selected by default",
+        )
+        check(
+            data["selectedAfterSafeClick"] == "safe"
+            and data["statusVisibleAfterSafe"] is True
+            and "Safe Mode" in data["statusTextAfterSafe"],
+            "Toolbar popup switches to Safe Mode and displays reload confirmation",
+        )
+        check(
+            data["selectedAfterOffClick"] == "off"
+            and data["persistedValue"] == "off"
+            and data["storageSetCount"] == 2,
+            "Toolbar popup persists Off Mode to chrome.storage.local",
+        )
     elif mode == "payment_ttl_expired":
         check(data["finishSaleClicks"] == 0, "Expired sessionStorage token MUST NOT auto-click Finish Sale")
     elif mode == "payment_nonzero_blocked":
@@ -262,25 +328,29 @@ def run_chrome_scenarios() -> None:
         print("[SKIP] Chrome/Chromium binary not found; skipping headless DOM integration scenarios.")
         return
 
-    print("\n=== 3. Headless Chrome Runtime DOM Integration Suite (11 Scenarios) ===")
+    print("\n=== 3. Headless Chrome Runtime DOM Integration Suite (15 Scenarios) ===")
     harness_uri = (TESTS_DIR / "register_harness.html").as_uri()
+    popup_harness_uri = (TESTS_DIR / "popup_harness.html").as_uri()
     scenarios = [
-        "e2e",
-        "zero_gate",
-        "native_cust",
-        "location_sm",
-        "fleet_discount_loop",
-        "mixed_cart_and_collapse",
-        "shared_wrapper_and_escape",
-        "fleet_and_unpriced_guards",
-        "payment_ttl_expired",
-        "payment_nonzero_blocked",
-        "payment_zero_allowed",
+        ("e2e", f"{harness_uri}?test=e2e"),
+        ("zero_gate", f"{harness_uri}?test=zero_gate"),
+        ("native_cust", f"{harness_uri}?test=native_cust"),
+        ("location_sm", f"{harness_uri}?test=location_sm"),
+        ("fleet_discount_loop", f"{harness_uri}?test=fleet_discount_loop"),
+        ("mixed_cart_and_collapse", f"{harness_uri}?test=mixed_cart_and_collapse"),
+        ("shared_wrapper_and_escape", f"{harness_uri}?test=shared_wrapper_and_escape"),
+        ("fleet_and_unpriced_guards", f"{harness_uri}?test=fleet_and_unpriced_guards"),
+        ("safe_mode_standard", f"{harness_uri}?test=safe_mode_standard"),
+        ("safe_mode_broken_dom", f"{harness_uri}?test=safe_mode_broken_dom"),
+        ("off_mode", f"{harness_uri}?test=off_mode"),
+        ("popup_mode_switch", popup_harness_uri),
+        ("payment_ttl_expired", f"{harness_uri}?test=payment_ttl_expired"),
+        ("payment_nonzero_blocked", f"{harness_uri}?test=payment_nonzero_blocked"),
+        ("payment_zero_allowed", f"{harness_uri}?test=payment_zero_allowed"),
     ]
 
     with tempfile.TemporaryDirectory(prefix="bici_chrome_test_") as tmp_profile:
-        for mode in scenarios:
-            url = f"{harness_uri}?test={mode}"
+        for mode, url in scenarios:
             res = subprocess.run(
                 [
                     chrome_bin,
@@ -301,7 +371,7 @@ def run_chrome_scenarios() -> None:
             verify_scenario_telemetry(mode, data)
             print(f"[OK] Scenario {mode} passed.")
 
-    print("[PASS] All 11 headless Chrome runtime integration scenarios passed.")
+    print("[PASS] All 15 headless Chrome runtime integration scenarios passed.")
 
 
 def main() -> None:
