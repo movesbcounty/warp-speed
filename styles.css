@@ -372,7 +372,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
 }
 
 /* Color Themes for 7 Home Tiles & Active Subpane Containers */
-.bici-theme-blue {
+.bici-theme-cyan {
   background: #cffafe;
   border-color: #06b6d4;
   color: #164e63;
@@ -382,7 +382,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   border-color: #22c55e;
   color: #14532d;
 }
-.bici-theme-amber {
+.bici-theme-orange {
   background: #ffedd5;
   border-color: #fb923c;
   color: #7c2d12;
@@ -392,17 +392,17 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   border-color: #a855f7;
   color: #581c87;
 }
-.bici-theme-indigo {
+.bici-theme-blue {
   background: #dbeafe;
   border-color: #2563eb;
   color: #1e3a8a;
 }
-.bici-theme-teal {
+.bici-theme-rose {
   background: #ffe4e6;
   border-color: #f43f5e;
   color: #881337;
 }
-.bici-theme-slate {
+.bici-theme-stone {
   background: #e7e5e4;
   border-color: #78716c;
   color: #1c1917;
@@ -742,6 +742,38 @@ button.bici-sidebar-zip-btn.bici-zip-attention-shake {
   box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35);
 }
 
+button.bici-sidebar-zip-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #fde68a 0%, #fcd34d 100%);
+  border-color: #b45309;
+}
+
+button.bici-sidebar-zip-btn.is-active {
+  background: #d97706;
+  border-color: #b45309;
+  color: #ffffff;
+}
+
+button.bici-sidebar-zip-btn:disabled {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #166534;
+  cursor: default;
+  box-shadow: none;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+button.bici-sidebar-zip-btn.is-fleet-disabled:disabled {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+.bici-payment-locked {
+  opacity: 0.42 !important;
+  cursor: not-allowed !important;
+}
+
 /* Lightspeed-Matched Dark Popover Tooltip (Matches native Request payment tooltip) */
 .bici-ls-tooltip {
   position: fixed;
@@ -789,38 +821,6 @@ button.bici-sidebar-zip-btn.bici-zip-attention-shake {
   border-left: none;
   border-bottom: 1px solid #141619;
   border-right: 1px solid #141619;
-}
-
-button.bici-sidebar-zip-btn:hover:not(:disabled) {
-  background: linear-gradient(180deg, #fde68a 0%, #fcd34d 100%);
-  border-color: #b45309;
-}
-
-button.bici-sidebar-zip-btn.is-active {
-  background: #d97706;
-  border-color: #b45309;
-  color: #ffffff;
-}
-
-button.bici-sidebar-zip-btn:disabled {
-  background: #f0fdf4;
-  border-color: #86efac;
-  color: #166534;
-  cursor: default;
-  box-shadow: none;
-  opacity: 0.92;
-  pointer-events: none;
-}
-
-button.bici-sidebar-zip-btn.is-fleet-disabled:disabled {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-  color: #475569;
-}
-
-.bici-payment-locked {
-  opacity: 0.42 !important;
-  cursor: not-allowed !important;
 }
 
 /* Responsive grid breakpoints for 1366x768 / 1280x800 Windows shop monitors with 17px native scrollbars */

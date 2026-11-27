@@ -11,6 +11,19 @@
   const namespace = (root.BiciWarpSpeed = root.BiciWarpSpeed || {});
   const { CONFIG, DERIVED, Core } = namespace;
 
+  const env = Object.assign(
+    {
+      getPathname: () => (typeof window !== "undefined" && window.location ? window.location.pathname || "" : ""),
+      navigateTo: (url) => {
+        window.location.href = url;
+      },
+      reloadPage: () => {
+        window.location.reload();
+      }
+    },
+    namespace.env || {}
+  );
+
   const PANEL_ROOT_ID = "bici-quick-tile-root";
   const SIDEBAR_ZIP_WRAP_ID = "bici-sidebar-select-zip-wrap";
   const SIDEBAR_ZIP_BTN_ID = "bici-sidebar-select-zip-btn";
@@ -173,7 +186,7 @@
   }
 
   /**
-   * Resolves the DOM insertion target `{ parent, beforeNode, usedFallback }` for `#bici-quick-tile-root`.
+   * Resolves the DOM insertion target `{ parent, beforeNode }` for `#bici-quick-tile-root`.
    * In Safe Mode (`allowBodyFallback = true`), if Lightspeed renamed or removed `#add_search_item_text`,
    * gracefully falls back to the top of the main register container so the 7-tile launcher still renders.
    */
@@ -182,14 +195,14 @@
     if (input) {
       const navBar = input.closest("nav, .register-nav, div") || input.parentElement;
       if (navBar && navBar.parentElement) {
-        return { parent: navBar.parentElement, beforeNode: navBar, usedFallback: false };
+        return { parent: navBar.parentElement, beforeNode: navBar };
       }
     }
     if (!allowBodyFallback || !document.body) return null;
     if (document.getElementById("transaction_discount_select")) return null;
     const host =
       document.querySelector("#register, main, #content, .register-wrapper") || document.body;
-    return { parent: host, beforeNode: host.firstElementChild || null, usedFallback: true };
+    return { parent: host, beforeNode: host.firstElementChild || null };
   }
 
   function findCustomerSearchControls() {
@@ -295,8 +308,7 @@
       "#customerInfo",
       "#register_customer",
       ".customer-info",
-      ".customer-name",
-      "#mock-cust-bar"
+      ".customer-name"
     ];
     for (const sel of candidateSelectors) {
       const el = document.querySelector(sel);
@@ -308,39 +320,35 @@
     return Core.extractWalkInZipFromCustomerText(getVisiblePageText().slice(0, 1600));
   }
 
-  function attachWalkInZipCustomer(zip, bypassInputCheck) {
+  function isLiveRegisterPhpPath() {
+    return /\/register\.php$/i.test(env.getPathname());
+  }
+
+  function attachWalkInZipCustomer(zip, allowMissingSearchDom) {
     const mappedCustomerId = DERIVED.zipToCustomerId ? DERIVED.zipToCustomerId[zip] : null;
-    const isLiveRegisterPhp =
-      typeof window !== "undefined" &&
-      window.location &&
-      /\/register\.php$/i.test(window.location.pathname || "");
-
-    if (bypassInputCheck && mappedCustomerId) {
-      if (typeof window !== "undefined" && typeof window.__BICI_MOCK_DIRECT_CUSTOMER === "function") {
-        window.__BICI_MOCK_DIRECT_CUSTOMER(mappedCustomerId, zip);
-        return { ok: true, method: "direct_select_customer", customerId: mappedCustomerId };
-      }
-      if (isLiveRegisterPhp) {
-        const targetUrl = `register.php?form_name=select_customer&customer_id=${encodeURIComponent(mappedCustomerId)}`;
-        window.location.href = targetUrl;
-        return { ok: true, method: "direct_select_customer", customerId: mappedCustomerId };
-      }
-    }
-
     const { input, searchBtn } = findCustomerSearchControls();
-    if (!input || !isElementRendered(input)) {
-      return { ok: false, reason: "already_attached" };
+
+    // If the customer search box exists in the DOM but is hidden, a customer is already attached—never overwrite it.
+    if (input && !isElementRendered(input)) {
+      return { ok: false };
     }
 
-    if (mappedCustomerId && isLiveRegisterPhp) {
-      const targetUrl = `register.php?form_name=select_customer&customer_id=${encodeURIComponent(mappedCustomerId)}`;
-      window.location.href = targetUrl;
-      return { ok: true, method: "direct_select_customer", customerId: mappedCustomerId };
+    if (!input) {
+      if (allowMissingSearchDom && mappedCustomerId && isLiveRegisterPhpPath()) {
+        env.navigateTo(`register.php?form_name=select_customer&customer_id=${encodeURIComponent(mappedCustomerId)}`);
+        return { ok: true };
+      }
+      return { ok: false };
+    }
+
+    if (mappedCustomerId && isLiveRegisterPhpPath()) {
+      env.navigateTo(`register.php?form_name=select_customer&customer_id=${encodeURIComponent(mappedCustomerId)}`);
+      return { ok: true };
     }
 
     const query = CONFIG.zipCapture.customerSearchPrefix + zip;
     submitLightspeedSearchInput(input, searchBtn, query);
-    return { ok: true, method: "customer_search", query };
+    return { ok: true };
   }
 
   function hasMerchantOsRegisterBridge() {
@@ -351,11 +359,7 @@
     ) {
       return true;
     }
-    if (typeof window !== "undefined") {
-      if (window.__BICI_FORCE_MERCHANTOS_BRIDGE === true) return true;
-      if (window.location && /\/register\.php$/i.test(window.location.pathname || "")) return true;
-    }
-    return false;
+    return isLiveRegisterPhpPath();
   }
 
   /**
@@ -910,7 +914,6 @@
     }
 
     return {
-      itemCount: itemRows.length,
       hasFleetItem,
       hasSafetyItem,
       hasFleetIncompatibleItem,
@@ -1007,14 +1010,10 @@
 
   /**
    * Reads the persistent operating mode (`"full"` | `"safe"` | `"off"`) from `chrome.storage.local`,
-   * with a synchronous fallback to `window.__BICI_OPERATING_MODE_OVERRIDE` / `localStorage` for standalone tests.
+   * falling back to `localStorage` when running outside Chrome's extension storage environment.
    */
   function readOperatingMode(callback) {
     const key = CONFIG.storageKeys.operatingMode;
-    if (typeof window !== "undefined" && window.__BICI_OPERATING_MODE_OVERRIDE) {
-      callback(Core.normalizeOperatingMode(window.__BICI_OPERATING_MODE_OVERRIDE));
-      return;
-    }
     if (hasChromeStorageLocal()) {
       try {
         chrome.storage.local.get([key], (res) => {
@@ -1133,7 +1132,7 @@
     if (discountBtn) {
       discountBtn.click();
     } else {
-      window.location.href = "register.php?form_name=disp_trans_discount";
+      env.navigateTo("register.php?form_name=disp_trans_discount");
     }
   }
 
@@ -1146,8 +1145,12 @@
     if (otherPaymentsBtn) {
       otherPaymentsBtn.click();
     } else {
-      window.location.href = "register.php?form_name=payment";
+      env.navigateTo("register.php?form_name=payment");
     }
+  }
+
+  function reloadPage() {
+    env.reloadPage();
   }
 
   namespace.Adapter = {
@@ -1176,6 +1179,7 @@
     navigateToCompleteZeroDollarSale,
     readOperatingMode,
     onOperatingModeChanged,
+    reloadPage,
     readCollapsedState,
     writeCollapsedState
   };

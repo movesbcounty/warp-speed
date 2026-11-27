@@ -191,7 +191,7 @@
     menus: {
       labor: {
         title: "Service & Repair Labor",
-        theme: "bici-theme-blue",
+        theme: "bici-theme-cyan",
         role: "standard",
         hideCartTaxFields: true,
         disallowInFleetCheckout: true,
@@ -313,7 +313,7 @@
 
       bikes: {
         title: "Used Bikes",
-        theme: "bici-theme-amber",
+        theme: "bici-theme-orange",
         role: "standard",
         hideCartTaxFields: true,
         items: [
@@ -435,7 +435,7 @@
 
       newParts: {
         title: "New Parts",
-        theme: "bici-theme-indigo",
+        theme: "bici-theme-blue",
         role: "standard",
         hideCartTaxFields: true,
         items: [
@@ -521,7 +521,7 @@
 
       safety: {
         title: "Free Safety Gear",
-        theme: "bici-theme-teal",
+        theme: "bici-theme-rose",
         role: "safetyDistribution",
         hideCartTaxFields: true,
         hideCartPriceFields: true,
@@ -554,7 +554,7 @@
 
       bench: {
         title: "Fleet Parts",
-        theme: "bici-theme-slate",
+        theme: "bici-theme-stone",
         role: "fleetCheckout",
         hideCartTaxFields: true,
         hideCartPriceFields: true,
@@ -894,5 +894,4 @@
 
   namespace.CONFIG = CONFIG;
   namespace.DERIVED = buildDerivedLookups(CONFIG);
-  namespace.buildDerivedLookups = buildDerivedLookups;
 })(typeof globalThis !== "undefined" ? globalThis : this);

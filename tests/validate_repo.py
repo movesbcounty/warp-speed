@@ -3,10 +3,11 @@
 Static Repository & Cross-File Validator (`tests/validate_repo.py`)
 
 Verifies without requiring Node/npm:
-  1. `manifest.json` validity, Manifest V3 fields, and existence of all declared CSS/JS assets.
+  1. `manifest.json` validity, Manifest V3 fields, `"storage"` permission, and existence of all declared popup & content-script assets.
   2. Version parity between `manifest.json` and `config.js`.
-  3. Balanced braces and zero unused `.bici-*` CSS classes in `styles.css` vs. JS files.
-  4. Absence of machine-specific paths (`/Users/`) or hardcoded staff names in runtime code.
+  3. Balanced braces and zero unused `.bici-*` CSS classes across `styles.css` and `popup.css`.
+  4. Zero dead module exports (`config.js`, `core.js`, `lightspeed-adapter.js`) and zero leaked test hooks/selectors in runtime assets.
+  5. Absence of machine-specific paths (`/Users/`), hardcoded staff names, or escaped dollars inside Markdown code spans.
 """
 
 from __future__ import annotations
@@ -150,11 +151,38 @@ def validate_hygiene_and_portability(js_paths: list[Path]) -> None:
             if re.search(pat, content, flags=re.IGNORECASE):
                 fail(f"{desc} found in {file_path.relative_to(REPO_ROOT)}")
 
+    runtime_only_files = js_paths + [
+        REPO_ROOT / "styles.css",
+        REPO_ROOT / "popup.css",
+        REPO_ROOT / "popup.html",
+    ]
+    runtime_banned = [
+        (r"window\.__", "Ad-hoc window.__ global or test hook in production code"),
+        (r"[.#]mock-", "Test-harness mock selector in production code"),
+    ]
+    for file_path in runtime_only_files:
+        content = file_path.read_text(encoding="utf-8")
+        for pat, desc in runtime_banned:
+            if re.search(pat, content):
+                fail(f"{desc} found in {file_path.relative_to(REPO_ROOT)}")
+
+    readme_path = REPO_ROOT / "README.md"
+    if readme_path.exists():
+        readme_no_fences = re.sub(r"```.*?```", "", readme_path.read_text(encoding="utf-8"), flags=re.DOTALL)
+        for code_span in re.findall(r"`[^`\n]+`", readme_no_fences):
+            if r"\$" in code_span:
+                fail(f"Backslash-escaped dollar found inside inline backticks in README.md: {code_span}")
+
     print(f"[OK] Portability & hygiene scan passed across {len(files_to_scan)} files")
 
 
 def validate_module_exports_used(js_paths: list[Path]) -> None:
     by_name = {p.name: p.read_text(encoding="utf-8") for p in js_paths}
+    other_than_config = "\n".join(txt for name, txt in by_name.items() if name != "config.js")
+    for cfg_prop in re.findall(r"namespace\.([a-zA-Z0-9_]+)\s*=", by_name.get("config.js", "")):
+        if not re.search(rf"\b{re.escape(cfg_prop)}\b", other_than_config):
+            fail(f"Unused top-level namespace.{cfg_prop} export in config.js")
+
     for mod_file, ns_prop in [("core.js", "Core"), ("lightspeed-adapter.js", "Adapter")]:
         src = by_name.get(mod_file, "")
         m = re.search(rf"namespace\.{ns_prop}\s*=\s*\{{([^}}]+)\}}", src, flags=re.DOTALL)

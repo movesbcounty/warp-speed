@@ -4,8 +4,8 @@ Cross-Platform Validation, Unit Test, and Headless Chrome Runner (`tests/run_tes
 
 Runs identically on Windows (`py -3 tests\\run_tests.py`), macOS (`./tests/run_tests.sh`), and Linux:
   1. Static repository & cross-file validation (`validate_repo.py`).
-  2. CLI unit tests (`unit_tests.js`) + 4-module load verification via Node.js (`node`) or macOS JavaScriptCore (`jsc`).
-  3. 10 headless Chrome DOM integration scenarios (`register_harness.html`).
+  2. CLI unit tests (`unit_tests.js`) + 5-module load verification via Node.js (`node`) or macOS JavaScriptCore (`jsc`).
+  3. 15 headless Chrome DOM integration scenarios (`register_harness.html` & `popup_harness.html`).
 """
 
 from __future__ import annotations
@@ -265,8 +265,9 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(
             data["noWarpSpeedPricePromptOpened"] is True
             and data["nativeEditRowLeftUntouched"] is True
+            and data["safeModeBlockedCustomerOverwrite"] is True
             and data["cardClicksAllowed"] == 1,
-            "Safe Mode hands custom-price items to native Lightspeed edit_row with zero cart DOM mutation",
+            "Safe Mode hands custom-price items to native Lightspeed edit_row and refuses to overwrite an already-attached customer",
         )
     elif mode == "safe_mode_broken_dom":
         check(data["mountedViaFallback"] is True, "Safe Mode mounts via body/main fallback when #add_search_item_text is missing")
@@ -276,8 +277,8 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         )
         check(
             data["zipGridOpenedInBrokenDom"] is True
-            and data["directCustomerCalls"] == [{"customerId": "8828", "zip": "93101"}],
-            "Safe Mode attaches Walk-In ZIP 93101 via direct Customer ID 8828 even when #find_customer_text is missing",
+            and data["navigatedUrls"] == ["register.php?form_name=select_customer&customer_id=8828"],
+            "Safe Mode navigates to direct select_customer URL for Customer ID 8828 when #find_customer_text is missing",
         )
     elif mode == "off_mode":
         check(
@@ -289,7 +290,7 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             "Off Mode leaves stock Lightspeed Register 100% untouched",
         )
         check(
-            data["modeReloadTriggeredWith"] == "safe",
+            data["reloadCount"] == 1,
             "Off Mode listens for toolbar popup mode switch to reload tab",
         )
     elif mode == "popup_mode_switch":

@@ -20,6 +20,10 @@
 
   const { CONFIG, DERIVED, Core, Adapter } = namespace;
   if (document.getElementById(Adapter.PANEL_ROOT_ID)) return;
+  if (document.documentElement && document.documentElement.dataset.biciControllerReady === "1") return;
+  if (document.documentElement) {
+    document.documentElement.dataset.biciControllerReady = "1";
+  }
 
   const BACK_ICON_SVG =
     '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">' +
@@ -62,6 +66,9 @@
   let currentLockShouldShakeZip = true;
   let toastTimerId = null;
   let zipShakeTimerId = null;
+  let tooltipListenersInstalled = false;
+  let paymentGateInstalled = false;
+  let escapeListenerInstalled = false;
 
   function isSafeMode() {
     return operatingMode === "safe";
@@ -526,6 +533,16 @@
     renderPanel(container);
   }
 
+  function closeActiveSubmenuToHome(container) {
+    const subpane = container.querySelector(".bici-qt-subpane");
+    pendingFlipClose = subpane
+      ? { menu: activeMenu, rect: subpane.getBoundingClientRect() }
+      : null;
+    pendingFlipOpen = null;
+    activeMenu = null;
+    renderPanel(container);
+  }
+
   function openZipPaneFromSidebar() {
     if (zipAttachmentInFlight) return false;
     const zipBtn = document.getElementById(Adapter.SIDEBAR_ZIP_BTN_ID);
@@ -644,7 +661,6 @@
     const gate = Core.evaluatePaymentGate({
       isCollapsed,
       customerMissing,
-      itemCount: cart.itemCount,
       hasFleetItem: cart.hasFleetItem,
       hasSafetyItem: cart.hasSafetyItem,
       hasFleetIncompatibleItem: cart.hasFleetIncompatibleItem,
@@ -861,11 +877,16 @@
     const safeZipBtn = document.getElementById("bici-qt-safe-zip-btn");
     if (!safeZipBtn) return;
     const attachedZip = Adapter.getAttachedWalkInZip();
-    const label = attachedZip ? `✓ ZIP ${attachedZip}` : "Select ZIP";
+    const hasNamedCustomer = !attachedZip && !Adapter.isCustomerMissingFromSale();
+    const label = attachedZip
+      ? `✓ ZIP ${attachedZip}`
+      : hasNamedCustomer
+      ? "✓ Customer Set"
+      : "Select ZIP";
     if (safeZipBtn.textContent !== label) {
       safeZipBtn.textContent = label;
     }
-    safeZipBtn.classList.toggle("is-attached", Boolean(attachedZip));
+    safeZipBtn.classList.toggle("is-attached", Boolean(attachedZip || hasNamedCustomer));
   }
 
   function syncAllRegisterEnhancements() {
@@ -964,8 +985,8 @@
   }
 
   function installCustomTooltipListeners() {
-    if (window.__biciTooltipListenersInstalled) return;
-    window.__biciTooltipListenersInstalled = true;
+    if (tooltipListenersInstalled) return;
+    tooltipListenersInstalled = true;
 
     document.addEventListener(
       "mouseover",
@@ -1024,8 +1045,8 @@
 
   function installPaymentGateInterceptor() {
     installCustomTooltipListeners();
-    if (window.__biciZipGateListenerInstalled) return;
-    window.__biciZipGateListenerInstalled = true;
+    if (paymentGateInstalled) return;
+    paymentGateInstalled = true;
     document.addEventListener(
       "click",
       (e) => {
@@ -1134,13 +1155,7 @@
           closeActivePromptToSubmenu(container);
           return;
         }
-        const subpane = container.querySelector(".bici-qt-subpane");
-        pendingFlipClose = subpane
-          ? { menu: activeMenu, rect: subpane.getBoundingClientRect() }
-          : null;
-        pendingFlipOpen = null;
-        activeMenu = null;
-        renderPanel(container);
+        closeActiveSubmenuToHome(container);
         return;
       }
 
@@ -1267,8 +1282,8 @@
 
     // Document-level Escape steps cleanly back from ZIP Pane -> Submenu/Home, Prompt -> Submenu, or Submenu -> Home,
     // without stealing Escape when focus is inside a native Lightspeed input/select outside Warp-Speed.
-    if (!window.__biciEscapeListenerInstalled) {
-      window.__biciEscapeListenerInstalled = true;
+    if (!escapeListenerInstalled) {
+      escapeListenerInstalled = true;
       document.addEventListener("keydown", (e) => {
         if (e.key !== "Escape" || e.defaultPrevented || isCollapsed) return;
         const panel = document.getElementById(Adapter.PANEL_ROOT_ID);
@@ -1294,13 +1309,7 @@
           closeActivePromptToSubmenu(panel);
         } else if (activeMenu) {
           e.preventDefault();
-          const subpane = panel.querySelector(".bici-qt-subpane");
-          pendingFlipClose = subpane
-            ? { menu: activeMenu, rect: subpane.getBoundingClientRect() }
-            : null;
-          pendingFlipOpen = null;
-          activeMenu = null;
-          renderPanel(panel);
+          closeActiveSubmenuToHome(panel);
         }
       });
     }
@@ -1356,6 +1365,20 @@
     renderPanel(panel);
   }
 
+  /**
+   * Runs Full-Mode host-page hooks (location tax-discount filtering & 8s-TTL cross-page automations).
+   * Returns true if the current page is a cross-page target (`disp_trans_discount` or completed `$0` payment)
+   * where the register overlay should not mount.
+   */
+  function runPreMountHostHooks() {
+    if (isSafeMode()) return false;
+    Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
+    const crossPageResult = Adapter.safeRun("crossPageAutomations", () =>
+      Adapter.handleCrossPageAutomations()
+    );
+    return crossPageResult === "discount_page" || crossPageResult === "completed_zero_sale";
+  }
+
   // Styles are preloaded via manifest `document_start`, while JS DOM mounting and `MutationObserver`
   // start strictly once HTML parsing finishes (`DOMContentLoaded`) and operating mode is resolved.
   const observer = new MutationObserver((mutations) => {
@@ -1370,14 +1393,8 @@
       observerSyncPending = false;
       if (!document.body || operatingMode === "off") return;
 
-      if (!isSafeMode()) {
-        Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
-        const crossPageResult = Adapter.safeRun("crossPageAutomations", () =>
-          Adapter.handleCrossPageAutomations()
-        );
-        if (crossPageResult === "discount_page" || crossPageResult === "completed_zero_sale") {
-          return;
-        }
+      if (runPreMountHostHooks()) {
+        return;
       }
 
       if (!document.getElementById(Adapter.PANEL_ROOT_ID)) {
@@ -1394,11 +1411,7 @@
   function startDomLifecycle() {
     Adapter.onOperatingModeChanged((newMode) => {
       if (newMode !== operatingMode) {
-        if (typeof window.__BICI_ON_MODE_RELOAD === "function") {
-          window.__BICI_ON_MODE_RELOAD(newMode);
-          return;
-        }
-        window.location.reload();
+        Adapter.reloadPage();
       }
     });
 
@@ -1408,18 +1421,12 @@
         return;
       }
 
-      if (!isSafeMode()) {
-        Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
-        const initialCrossPage = Adapter.safeRun("crossPageAutomations", () =>
-          Adapter.handleCrossPageAutomations()
-        );
-        if (initialCrossPage === "discount_page" || initialCrossPage === "completed_zero_sale") {
-          const observeRootEarly = document.body || document.documentElement;
-          if (observeRootEarly) {
-            observer.observe(observeRootEarly, { childList: true, subtree: true });
-          }
-          return;
+      if (runPreMountHostHooks()) {
+        const observeRootEarly = document.body || document.documentElement;
+        if (observeRootEarly) {
+          observer.observe(observeRootEarly, { childList: true, subtree: true });
         }
+        return;
       }
 
       if (!document.getElementById(Adapter.PANEL_ROOT_ID)) {

@@ -272,7 +272,6 @@
     Core.evaluatePaymentGate({
       isCollapsed: false,
       customerMissing: true,
-      itemCount: 0,
       hasFleetItem: false,
       hasSafetyItem: false,
       currentTotal: 0
@@ -284,7 +283,6 @@
     Core.evaluatePaymentGate({
       isCollapsed: false,
       customerMissing: true,
-      itemCount: 1,
       hasFleetItem: false,
       hasSafetyItem: false,
       currentTotal: 35
@@ -296,7 +294,6 @@
     Core.evaluatePaymentGate({
       isCollapsed: false,
       customerMissing: false,
-      itemCount: 1,
       hasFleetItem: false,
       hasSafetyItem: false,
       currentTotal: 35
@@ -308,7 +305,6 @@
     Core.evaluatePaymentGate({
       isCollapsed: false,
       customerMissing: true,
-      itemCount: 1,
       hasFleetItem: false,
       hasSafetyItem: true,
       currentTotal: 0
@@ -320,7 +316,6 @@
     Core.evaluatePaymentGate({
       isCollapsed: false,
       customerMissing: false,
-      itemCount: 1,
       hasFleetItem: false,
       hasSafetyItem: true,
       currentTotal: 0
@@ -332,7 +327,6 @@
     Core.evaluatePaymentGate({
       isCollapsed: false,
       customerMissing: false,
-      itemCount: 2,
       hasFleetItem: false,
       hasSafetyItem: true,
       currentTotal: 25
@@ -344,7 +338,6 @@
     Core.evaluatePaymentGate({
       isCollapsed: false,
       customerMissing: true,
-      itemCount: 1,
       hasFleetItem: true,
       hasSafetyItem: false,
       currentTotal: 0
@@ -356,7 +349,6 @@
     Core.evaluatePaymentGate({
       isCollapsed: false,
       customerMissing: true,
-      itemCount: 2,
       hasFleetItem: true,
       hasSafetyItem: false,
       currentTotal: 5.98
@@ -368,7 +360,6 @@
     Core.evaluatePaymentGate({
       isCollapsed: false,
       customerMissing: false,
-      itemCount: 2,
       hasFleetItem: true,
       hasSafetyItem: false,
       currentTotal: 150
@@ -380,7 +371,6 @@
     Core.evaluatePaymentGate({
       isCollapsed: false,
       customerMissing: true,
-      itemCount: 2,
       hasFleetItem: true,
       hasSafetyItem: true,
       hasFleetIncompatibleItem: true,
@@ -393,7 +383,6 @@
     Core.evaluatePaymentGate({
       isCollapsed: false,
       customerMissing: true,
-      itemCount: 2,
       hasFleetItem: true,
       hasSafetyItem: false,
       hasFleetIncompatibleItem: true,
@@ -406,7 +395,6 @@
     Core.evaluatePaymentGate({
       isCollapsed: false,
       customerMissing: false,
-      itemCount: 1,
       unpricedPromptItemName: "Refurbished Adult Bike",
       hasPendingCustomPrice: false,
       currentTotal: 0
@@ -418,7 +406,6 @@
     Core.evaluatePaymentGate({
       isCollapsed: false,
       customerMissing: true,
-      itemCount: 1,
       unpricedPromptItemName: "Refurbished Adult Bike",
       hasPendingCustomPrice: true,
       currentTotal: 0
@@ -430,7 +417,6 @@
     Core.evaluatePaymentGate({
       isCollapsed: true,
       customerMissing: true,
-      itemCount: 1,
       hasFleetItem: false,
       hasSafetyItem: true,
       currentTotal: 0

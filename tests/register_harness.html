@@ -93,23 +93,17 @@
 </head>
 <body>
   <script>
-    // Early pre-load setup for Santa Maria or Payment Screen test modes
     (function () {
       const params = new URLSearchParams(window.location.search);
-      const mode = params.get("test") || "";
-      if (mode === "location_sm") {
+      if (params.get("test") === "location_sm") {
         document.title = "Register - Bici Centro Santa Maria (Lightspeed Retail)";
-      }
-      if (mode.startsWith("payment_screen_")) {
-        // Replace body with a mock Lightspeed Payment Screen before content.js runs!
-        document.addEventListener("DOMContentLoaded", () => {});
       }
     })();
   </script>
 
   <div class="mock-shell" id="mock-register-shell">
     <div class="mock-main">
-      <div class="mock-cust-bar" id="mock-cust-bar">
+      <div class="mock-cust-bar customer-info" id="customerInfo">
         <strong id="mock-cust-status">NO CUSTOMER SELECTED</strong>
         <input id="find_customer_text" type="text" placeholder="Search Customers" />
         <button id="searchCustomerButton" type="button">Search</button>
@@ -160,29 +154,34 @@
       savedLines: [],
       rowPrices: {},
       attachedCustomerQuery: null,
-      directCustomerCalls: [],
-      modeReloadTriggeredWith: null,
+      navigatedUrls: [],
+      reloadCount: 0,
       cardClicksAllowed: 0,
       paymentClicksAllowed: 0,
       discountBtnClicks: 0,
       finishSaleClicks: 0
     };
 
+    localStorage.removeItem("bici_operating_mode");
     if (testMode === "safe_mode_standard" || testMode === "safe_mode_broken_dom") {
-      window.__BICI_OPERATING_MODE_OVERRIDE = "safe";
+      localStorage.setItem("bici_operating_mode", "safe");
     } else if (testMode === "off_mode") {
-      window.__BICI_OPERATING_MODE_OVERRIDE = "off";
+      localStorage.setItem("bici_operating_mode", "off");
     }
 
-    window.__BICI_MOCK_DIRECT_CUSTOMER = function (customerId, zip) {
-      telemetry.directCustomerCalls.push({ customerId: String(customerId), zip: String(zip) });
-    };
-    window.__BICI_ON_MODE_RELOAD = function (newMode) {
-      telemetry.modeReloadTriggeredWith = newMode;
+    window.BiciWarpSpeed = {
+      env: {
+        getPathname: () => (testMode === "safe_mode_broken_dom" ? "/register.php" : window.location.pathname || ""),
+        navigateTo: (url) => {
+          telemetry.navigatedUrls.push(String(url));
+        },
+        reloadPage: () => {
+          telemetry.reloadCount++;
+        }
+      }
     };
 
     if (testMode === "safe_mode_broken_dom") {
-      window.__BICI_FORCE_MERCHANTOS_BRIDGE = true;
       // Simulate a Lightspeed UI rewrite removing item search, customer search, and payment sidebar IDs!
       ["add_search_item_text", "registerItemSearch", "find_customer_text", "searchCustomerButton", "cardPaymentButton"].forEach(
         (id) => {
@@ -230,7 +229,7 @@
             : q.toUpperCase();
           const badge = document.createElement("span");
           badge.textContent = "Attached";
-          document.getElementById("mock-cust-bar").appendChild(badge);
+          document.getElementById("customerInfo").appendChild(badge);
         });
       }
 
@@ -849,8 +848,23 @@
         telemetry.nativeEditRowLeftUntouched = Boolean(
           openEditRow && empSelect && window.getComputedStyle(empSelect).display !== "none"
         );
-        cardBtn.click();
-        finishTelemetry();
+
+        // Attach a named customer in Safe Mode and verify clicking a Walk-In ZIP refuses to overwrite the customer!
+        const custInput = document.getElementById("find_customer_text");
+        custInput.value = "Jane Doe";
+        document.getElementById("searchCustomerButton").click();
+        safeZipBtn.click();
+        document.querySelector('.bici-zip-gate-btn[data-zip="93101"]').click();
+        setTimeout(() => {
+          const toast = document.getElementById("bici-qt-toast");
+          telemetry.safeModeBlockedCustomerOverwrite =
+            telemetry.attachedCustomerQuery === "Jane Doe" &&
+            telemetry.navigatedUrls.length === 0 &&
+            window.getComputedStyle(toast).display !== "none";
+          cardBtn.click();
+          localStorage.removeItem("bici_operating_mode");
+          finishTelemetry();
+        }, 200);
       }, 120);
     } else if (testMode === "safe_mode_broken_dom") {
       // Even with #add_search_item_text, #find_customer_text, and #cardPaymentButton deleted from DOM:
@@ -870,6 +884,7 @@
       document.querySelector('.bici-zip-gate-btn[data-zip="93101"]').click();
 
       setTimeout(() => {
+        localStorage.removeItem("bici_operating_mode");
         finishTelemetry();
       }, 240);
     } else if (testMode === "off_mode") {
@@ -881,7 +896,10 @@
       // Simulate toolbar popup changing mode from off -> safe
       window.dispatchEvent(new StorageEvent("storage", { key: "bici_operating_mode", newValue: "safe" }));
       document.getElementById("cardPaymentButton").click();
-      setTimeout(finishTelemetry, 60);
+      setTimeout(() => {
+        localStorage.removeItem("bici_operating_mode");
+        finishTelemetry();
+      }, 60);
     }
     }
 
