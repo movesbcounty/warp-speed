@@ -140,6 +140,10 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["sidebarZipCheck"]["btnText"] == "Select ZIP", "Select ZIP label")
         check(data["sidebarZipCheck"]["isDirectlyAboveCard"] is True, "Select ZIP above Card")
         check(data["sidebarZipCheck"]["cardLockedInitially"] is True, "Card locked initially")
+        check(
+            data["sidebarZipCheck"]["safeHeaderControlsHiddenInFullMode"] is True,
+            "Safe Mode header pill and header Select ZIP button hidden in Full Mode",
+        )
         check(data["cardClicksBlocked"] == 0 and data["otherPayBlocked"] == 0, "Locked payment clicks blocked")
         check(
             data["customTooltipCheck"]["visibleOnHover"] is True

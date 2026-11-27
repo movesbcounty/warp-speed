@@ -232,7 +232,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
 }
 
 #bici-quick-tile-root button.bici-qt-header-zip-btn {
-  display: inline-flex !important;
+  display: none;
   align-items: center !important;
   justify-content: center !important;
   height: 38px !important;

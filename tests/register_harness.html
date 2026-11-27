@@ -416,7 +416,10 @@
         isDirectlyAboveCard: Boolean(selectZipWrap && selectZipWrap.nextElementSibling === cardBtn),
         disabledInitially: selectZipBtn ? selectZipBtn.disabled : null,
         cardLockedInitially: cardBtn ? cardBtn.classList.contains("bici-payment-locked") : null,
-        otherPayLockedInitially: otherPayBtn ? otherPayBtn.classList.contains("bici-payment-locked") : null
+        otherPayLockedInitially: otherPayBtn ? otherPayBtn.classList.contains("bici-payment-locked") : null,
+        safeHeaderControlsHiddenInFullMode:
+          window.getComputedStyle(document.getElementById("bici-qt-safe-mode-pill")).display === "none" &&
+          window.getComputedStyle(document.getElementById("bici-qt-safe-zip-btn")).display === "none"
       };
 
       // Locked clicks must be blocked, Select ZIP button must shake, custom dark popover must render on hover, AND toast must survive subsequent tile navigation!
