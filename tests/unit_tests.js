@@ -201,14 +201,24 @@
     "Accepts 00000 visitor ZIP"
   );
   assertEqual(
+    CONFIG.zipCapture.southCounty.items.map((z) => z.zip),
+    ["93013", "93101", "93103", "93105", "93108", "93109", "93110", "93111", "93117"],
+    "South County ZIPs sorted in ascending numerical order"
+  );
+  assertEqual(
+    CONFIG.zipCapture.northCounty.items.map((z) => z.zip),
+    ["93427", "93434", "93436", "93454", "93455", "93458", "93460", "93463"],
+    "North County & SYV ZIPs sorted in ascending numerical order"
+  );
+  assertEqual(
     Core.getOrderedZipGroups(true, CONFIG.zipCapture)[0].items[0].zip,
-    "93454",
-    "North County orders Santa Maria 93454 first"
+    "93427",
+    "North County orders North County group first (starting with ascending 93427)"
   );
   assertEqual(
     Core.getOrderedZipGroups(false, CONFIG.zipCapture)[0].items[0].zip,
-    "93101",
-    "South County orders Santa Barbara 93101 first"
+    "93013",
+    "South County orders South County group first (starting with ascending 93013)"
   );
   assertEqual(
     Core.extractWalkInZipFromCustomerText("WALK-IN ZIP 93109 ANONYMOUS ZIP"),

@@ -126,6 +126,7 @@
       southCounty: {
         title: "South County",
         items: [
+          { zip: "93013", customerId: "8836" },
           { zip: "93101", customerId: "8828" },
           { zip: "93103", customerId: "8829" },
           { zip: "93105", customerId: "8830" },
@@ -133,21 +134,20 @@
           { zip: "93109", customerId: "8832" },
           { zip: "93110", customerId: "8833" },
           { zip: "93111", customerId: "8834" },
-          { zip: "93117", customerId: "8835" },
-          { zip: "93013", customerId: "8836" }
+          { zip: "93117", customerId: "8835" }
         ]
       },
       northCounty: {
         title: "North County & Santa Ynez Valley",
         items: [
+          { zip: "93427", customerId: "8842" },
+          { zip: "93434", customerId: "8840" },
+          { zip: "93436", customerId: "8841" },
           { zip: "93454", customerId: "8837" },
           { zip: "93455", customerId: "8838" },
           { zip: "93458", customerId: "8839" },
-          { zip: "93434", customerId: "8840" },
-          { zip: "93436", customerId: "8841" },
-          { zip: "93427", customerId: "8842" },
-          { zip: "93463", customerId: "8843" },
-          { zip: "93460", customerId: "8844" }
+          { zip: "93460", customerId: "8844" },
+          { zip: "93463", customerId: "8843" }
         ]
       },
       outOfArea: {

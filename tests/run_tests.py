@@ -194,7 +194,7 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["selectZipDisabled"] is True and data["cardLocked"] is False, "Select ZIP disabled & Card unlocked")
         check(data["selectZipLabelAfterNative"] == "✓ Customer Set", "Sidebar button displays ✓ Customer Set for named customer")
     elif mode == "location_sm":
-        check(data["firstZipInSantaMaria"] == "93454", "Santa Maria sorts 93454 first")
+        check(data["firstZipInSantaMaria"] == "93427", "Santa Maria sorts North County group first (starting with ascending 93427)")
         check(
             data["sbDiscountHiddenInSM"] is True and data["smDiscountVisibleInSM"] is True,
             "Location-specific tax discounts hidden + disabled for Windows keyboard nav",
