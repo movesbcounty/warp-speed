@@ -24,7 +24,7 @@
 - **Used Bikes & Used Parts:** Opens an in-place price prompt (`$____`) with common dollar presets and a sanitized numeric input—writing the custom price directly into Lightspeed's cart line and collapsing the editor automatically.
 - **New Parts:** 1-click access to high-frequency counter staples (tubes, patch kits, U-locks, retail lights, cables, housing). Barcoded parts can still be scanned or searched normally at any time.
 - **Free Safety Gear:** Logs \$0 community distributions (**Free Light Set**, **Free Helmet**) and shows a 1-click **Complete \$0 Distribution Now →** banner once a customer or Walk-In ZIP is attached.
-- **Fleet Parts:** Tracks retail wall parts used on internal program fleets (Education, Cycling Without Age trishaws, Bike Valet). Add the fleet SKU plus any retail parts used, click **Apply 100% Shop / Fleet Use (\$0)** on the banner to zero out the ticket, and click **Complete \$0 Checkout →**. Internal Fleet Parts checkouts disable `Select ZIP` (`No ZIP (Fleet Use)`) and block mixing with attached customers or customer Labor / Stand Time / Donation / Safety Gear items.
+- **Fleet Parts:** Tracks retail wall parts used on internal program fleets (Education, Cycling Without Age trishaws, Bike Valet) or donated shop floor bike refurbishments (**Shop Floor Bike Refurbishment**). Add the fleet/refurb SKU plus any retail parts used, click **Apply 100% Shop / Fleet Use (\$0)** on the banner to zero out the ticket, and click **Complete \$0 Checkout →**. Internal Fleet Parts checkouts disable `Select ZIP` (`No ZIP (Fleet Use)`) and block mixing with attached customers or customer Labor / Stand Time / Donation / Safety Gear items.
 
 ### Mandatory Customer / Walk-In ZIP Capture (`Select ZIP`)
 - Whenever a sale has no customer attached (`NO CUSTOMER SELECTED`), the extension places an amber **`Select ZIP`** button directly above **`Card`** and **`Other payments`** in the right sidebar and locks payment buttons until a customer is attached (showing a Lightspeed-matched dark hover popover and shaking `Select ZIP` with a red alert banner if a locked payment button is clicked).
@@ -138,7 +138,7 @@ py -3 tests\run_tests.py
 
 What `./tests/run_tests.sh` executes:
 1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` validity, `"storage"` permission, `popup.html` & content-script asset existence, version parity between `manifest.json` and `config.js`, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports, zero leaked test hooks/selectors, and absence of machine-specific paths or hardcoded staff names.
-2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 500 fast assertions directly in `jsc` or `Node.js` covering catalog integrity, Option 2 `Custom Menus` 29-SKU parity, operating-mode normalization, derived lookup maps, HTML escaping, duration formatting, price/keystroke validation, Walk-In ZIP allowlist & ordering, 8-second TTL token expiration, and the 14-state payment-gate/banner truth table.
+2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 500+ fast assertions directly in `jsc` or `Node.js` covering catalog integrity, Option 2 `Custom Menus` 30-SKU parity, operating-mode normalization, derived lookup maps, HTML escaping, duration formatting, price/keystroke validation, Walk-In ZIP allowlist & ordering, 8-second TTL token expiration, and the 14-state payment-gate/banner truth table.
 3. **Headless Chrome DOM Integration Suite ([`tests/register_harness.html`](tests/register_harness.html), [`tests/popup_harness.html`](tests/popup_harness.html)):** Runs 15 end-to-end scenarios against mock `register.php` and toolbar popup DOMs (full 7-tile checkout, custom-price inline `edit_row` save, `Employee`/`Tax` hiding, toast survival, `Select ZIP` lock/unlock, native customer auto-close, Santa Maria location sorting & tax-discount filtering, `Fleet Parts` 100% discount loop, Fleet/Customer/Unpriced-SKU guards, **Safe Mode** standard & broken-DOM fallback mounting, **Off Mode** & live reload hook, **Toolbar Popup** mode persistence, `Escape` navigation, and Payment-page TTL/non-zero balance blocking).
 
 ---
@@ -159,7 +159,7 @@ What `./tests/run_tests.sh` executes:
 
 ## 7. Appendix: MOVE SBC Reference Catalog (`Account ID: 187892`)
 
-### Active Custom `Non-Inventory` SKUs (22 Items)
+### Active Custom `Non-Inventory` SKUs (23 Items)
 
 | Tile | UI Label | Lightspeed Description | Custom SKU | Price | Tax Class | System ID | Item ID |
 | :--- | :--- | :--- | :--- | :-: | :-: | :--- | :-: |
@@ -180,6 +180,7 @@ What `./tests/run_tests.sh` executes:
 | **4: Used Parts** | `Small / Bin Hardware` | `Used Part - Small / Bin Hardware` | `USED-SMALL-BIN` | Prompt | `Item` (`1`) | `210000008176` | `7869` |
 | **6: Safety Gear** | `Free Light Set` | `Safety Light Set - Community Distribution` | `DIST-SAFETY-LIGHTS` | \$0.00 | `Item` (`1`, 0%) | `210000008177` | `7870` |
 | **6: Safety Gear** | `Free Helmet` | `Safety Helmet - Community Distribution` | `DIST-SAFETY-HELMET` | \$0.00 | `Item` (`1`, 0%) | `210000008178` | `7871` |
+| **7: Fleet Parts** | `Shop Floor Bike Refurbishment` | `Bench Work - Floor Bike Refurbishment` | `BENCH-FLOOR-REFURB` | \$0.00 | `Labor` (`4`) | `210000008179` | `7872` |
 | **7: Fleet Parts** | `Education Fleet — South County` | `Fleet Maint - Education South County` | `FLEET-EDU-SOUTH` | \$0.00 | `Labor` (`4`) | `210000008180` | `7873` |
 | **7: Fleet Parts** | `Education Fleet — North County` | `Fleet Maint - Education North County` | `FLEET-EDU-NORTH` | \$0.00 | `Labor` (`4`) | `210000008181` | `7874` |
 | **7: Fleet Parts** | `Education Fleet — Santa Ynez Valley` | `Fleet Maint - Education SYV` | `FLEET-EDU-SYV` | \$0.00 | `Labor` (`4`) | `210000008182` | `7875` |

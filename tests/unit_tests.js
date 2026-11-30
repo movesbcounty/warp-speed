@@ -77,14 +77,15 @@
     });
   });
 
-  assertEqual(totalItems, 29, "Total 29 items across 7 tiles (22 custom + 7 retail staples)");
-  assertEqual(mappedCustomItems, 22, "22 custom Non-Inventory SKUs mapped to internal Item IDs");
+  assertEqual(totalItems, 30, "Total 30 items across 7 tiles (23 custom + 7 retail staples)");
+  assertEqual(mappedCustomItems, 23, "23 custom Non-Inventory SKUs mapped to internal Item IDs");
   assertEqual(promptItems, 10, "10 custom-price prompt items");
-  assertEqual(Object.keys(DERIVED.systemIdToItemId).length, 22, "Derived systemIdToItemId map has 22 entries");
+  assertEqual(Object.keys(DERIVED.systemIdToItemId).length, 23, "Derived systemIdToItemId map has 23 entries");
   assert(DERIVED.safetyDescriptions.includes("free helmet"), "Derived safetyDescriptions includes UI name");
   assert(
-    DERIVED.fleetDescriptions.includes("fleet maint - cwa trishaw fleet"),
-    "Derived fleetDescriptions includes Lightspeed description"
+    DERIVED.fleetDescriptions.includes("bench work - floor bike refurbishment") &&
+      DERIVED.fleetDescriptions.includes("fleet maint - cwa trishaw fleet"),
+    "Derived fleetDescriptions includes Floor Bike Refurbishment and Lightspeed fleet descriptions"
   );
   assert(DERIVED.hidePriceDescriptions.includes("free light set"), "Derived hidePriceDescriptions includes Tile 6");
   assert(
@@ -139,7 +140,7 @@
     );
     option2ItemCount += sub.buttonSystemIds.length;
   });
-  assertEqual(option2ItemCount, 29, "Option 2 covers all 29 active SKUs");
+  assertEqual(option2ItemCount, 30, "Option 2 covers all 30 active SKUs");
 
   // Check unique 5-digit ZIPs
   const allZips = CONFIG.zipCapture.southCounty.items

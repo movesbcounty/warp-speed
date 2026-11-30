@@ -515,7 +515,10 @@
           if (el.textContent.includes("(10 Min Min)")) {
             el.textContent = el.textContent.replace("(10 Min Min)", "(10 Min)");
           }
-          if (el.textContent.includes("Fleet Maint -") && /\((?:10m|15m)\)/.test(el.textContent)) {
+          if (
+            (el.textContent.includes("Fleet Maint -") || el.textContent.includes("Bench Work -")) &&
+            /\((?:10m|15m)\)/.test(el.textContent)
+          ) {
             el.textContent = el.textContent.replace(/\s*\((?:10m|15m)\)/g, "");
           }
         }

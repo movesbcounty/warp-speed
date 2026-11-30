@@ -5,7 +5,7 @@
  *   1. Extension version, UI branding, and operational timing/validation constants.
  *   2. Shop location rules, tax-offset discount IDs, and 100% internal fleet write-off discount ID.
  *   3. Walk-In anonymous customer ZIP groups (South County, North County & SYV, Out of Area).
- *   4. All 7 category tiles, duration selector bars, and 29 catalog items (System IDs, Item IDs, prices, presets).
+ *   4. All 7 category tiles, duration selector bars, and 30 catalog items (System IDs, Item IDs, prices, presets).
  *   5. Lightspeed Retail (R-Series) BackOffice reference configuration for provisioning or auditing an account.
  *
  * To adapt this extension for another community bike shop on Lightspeed R-Series, update ONLY this file.
@@ -561,6 +561,17 @@
         hideCartQtyField: true,
         items: [
           {
+            name: "Shop Floor Bike Refurbishment",
+            lsDescription: "Bench Work - Floor Bike Refurbishment",
+            sku: "BENCH-FLOOR-REFURB",
+            systemId: "210000008179",
+            itemId: "7872",
+            unitPrice: 0.0,
+            taxable: false,
+            taxClassId: "4",
+            category: "None"
+          },
+          {
             name: "Education Fleet — South County",
             lsDescription: "Fleet Maint - Education South County",
             sku: "FLEET-EDU-SOUTH",
@@ -741,6 +752,7 @@
             submenuName: "WS 7 - Fleet Parts",
             sortOrder: 10,
             buttonSystemIds: [
+              "210000008179",
               "210000008180",
               "210000008181",
               "210000008182",
