@@ -5,9 +5,9 @@
  *   - HTML attribute/text escaping (`escapeHtml`)
  *   - Currency & duration block formatting (`formatCurrency`, `formatSelectedDuration`, `formatTimedItemDurationBadge`)
  *   - Custom price sanitization, keystroke filtering, and range validation
- *   - 5-digit ZIP sanitization, validation, and location-aware group ordering
+ *   - 5-digit Walk-In ZIP & Internal Fleet Customer parsing, validation, and location-aware group ordering
  *   - Expiring cross-page token serialization (`createExpiringToken`, `isExpiringTokenFresh`)
- *   - Payment lock & Fleet/Safety checkout banner state machine (`evaluatePaymentGate`)
+ *   - Universal Customer / Fleet payment lock & $0 checkout banner state machine (`evaluatePaymentGate`)
  *
  * Runs identically inside Chrome's content-script runtime and standalone CLI unit tests (`jsc`).
  */
@@ -146,7 +146,7 @@
   /**
    * Extracts a 5-digit Walk-In ZIP from Lightspeed's attached-customer header text
    * (matching both live `WALK-IN ZIP 93101 ANONYMOUS ZIP` without comma and `Walk-In, ZIP 93101`),
-   * or returns `""` when a named customer is attached.
+   * or returns `""` when a named or Fleet customer is attached.
    */
   function extractWalkInZipFromCustomerText(text) {
     const m = String(text || "").match(/\bWalk-In[,\s]+ZIP\s*(\d{5})\b/i);
@@ -154,19 +154,53 @@
   }
 
   /**
-   * Returns the right-sidebar ZIP button label:
-   *   - `"Select ZIP"` while no customer is attached on a customer sale
-   *   - `"No ZIP (Fleet Use)"` while no customer is attached on an internal Fleet Parts checkout
+   * Extracts an Internal Fleet name from Lightspeed's attached-customer header text
+   * (e.g., `FLEET - EDUCATION INTERNAL FLEET`, `Fleet - CWA Trishaws`, `Fleet - Adams School`),
+   * returning e.g. `"Education"`, `"CWA Trishaws"`, `"Adams School"`, or `""` when not a Fleet customer.
+   */
+  function extractFleetNameFromCustomerText(text) {
+    const normalized = String(text || "").replace(/\s+/g, " ").trim();
+    const m = normalized.match(
+      /\bFleet\s*-\s*([A-Za-z0-9/&'. -]+?)(?=\s+(?:Internal\s+Fleet|Anonymous\s+ZIP|Attached|Remove|Edit|Change|View)\b|$)/i
+    );
+    if (m && m[1].trim()) {
+      const rawName = m[1].trim();
+      // Convert ALL-CAPS Lightspeed header strings (e.g. "EDUCATION", "ADAMS SCHOOL") into clean title case while preserving "CWA" / "SYV"
+      if (rawName === rawName.toUpperCase() && rawName.length > 3) {
+        return rawName
+          .split(" ")
+          .map((w) => {
+            if (w === "CWA" || w === "SYV" || w === "SBCC") return w;
+            return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+          })
+          .join(" ");
+      }
+      return rawName;
+    }
+    if (/\bInternal\s+Fleet\b/i.test(normalized)) {
+      return "Internal Fleet";
+    }
+    return "";
+  }
+
+  /**
+   * Returns the right-sidebar / Safe-Mode header Customer button label:
+   *   - `"Customer / ZIP"` while no customer is attached
    *   - `"✓ ZIP 93101"` when an anonymous Walk-In ZIP customer is attached
+   *   - `"✓ Fleet: Education"` when an Internal Program Fleet customer (`Fleet - *`) is attached
    *   - `"✓ Customer Set"` when a named customer profile is attached
    */
-  function formatSidebarZipButtonLabel(customerMissing, attachedWalkInZip, hasFleetItem) {
+  function formatSidebarCustomerButtonLabel(customerMissing, attachedWalkInZip, attachedFleetName, idleLabel) {
     if (customerMissing) {
-      return hasFleetItem ? "No ZIP (Fleet Use)" : "Select ZIP";
+      return idleLabel || "Customer / ZIP";
     }
     const zip = String(attachedWalkInZip || "").trim();
     if (/^\d{5}$/.test(zip)) {
       return `✓ ZIP ${zip}`;
+    }
+    const fleet = String(attachedFleetName || "").trim();
+    if (fleet) {
+      return `✓ Fleet: ${fleet}`;
     }
     return "✓ Customer Set";
   }
@@ -235,16 +269,18 @@
   }
 
   /**
-   * Pure decision table governing:
-   *   1. Whether native register payment buttons (`Card`, `Other payments`) must be locked, and why (`lockReason`).
-   *   2. Whether the right-sidebar `Select ZIP` button should be disabled (`disableSidebarZip`).
-   *   3. Which checkout/conflict banner state (`bannerMode`) should display.
+   * Universal Customer & Fleet Payment-Gate State Machine:
+   *   Every register sale requires an attached Customer (Walk-In ZIP, Internal Fleet, or Named Customer).
+   *   Governs:
+   *     1. Whether native payment buttons (`Card`, `Other payments`) are locked and why (`lockReason`).
+   *     2. Whether the right-sidebar `Customer / ZIP` button is disabled (`disableCustomerBtn`).
+   *     3. Which checkout/conflict banner (`bannerMode`) displays above the tiles.
    */
   function evaluatePaymentGate(state) {
     const isCollapsed = Boolean(state.isCollapsed);
     const customerMissing = Boolean(state.customerMissing);
-    const hasFleetItem = Boolean(state.hasFleetItem);
-    const hasSafetyItem = Boolean(state.hasSafetyItem);
+    const hasItems = Boolean(state.hasItems);
+    const isFleetCustomer = Boolean(!customerMissing && state.isFleetCustomer);
     const hasFleetIncompatibleItem = Boolean(state.hasFleetIncompatibleItem);
     const unpricedPromptItemName = String(state.unpricedPromptItemName || "").trim();
     const hasPendingCustomPrice = Boolean(state.hasPendingCustomPrice);
@@ -255,72 +291,82 @@
     if (isCollapsed) {
       return {
         lockPaymentButtons: false,
-        disableSidebarZip: !customerMissing,
+        disableCustomerBtn: !customerMissing,
         bannerMode: "hidden",
         lockReason: "none"
       };
     }
 
-    // 1. Guard #3: Prompt-price SKU sitting at raw $0.00 unit price in cart
+    // 1. Prompt-price SKU sitting in cart at a raw $0.00 unit price
     if (unpricedPromptItemName) {
       return {
         lockPaymentButtons: true,
-        disableSidebarZip: !customerMissing || hasFleetItem,
+        disableCustomerBtn: !customerMissing,
         bannerMode: hasPendingCustomPrice ? "hidden" : "unpricedPromptItem",
         lockReason: "unpriced_item"
       };
     }
 
-    // 2. Guards #1 & #2: Internal Fleet Parts checkouts forbid attached customers & customer-service/giveaway items
-    if (hasFleetItem) {
-      if (!customerMissing) {
+    // 2. Universal Customer Rule: no Customer / ZIP / Fleet attached yet
+    if (customerMissing) {
+      return {
+        lockPaymentButtons: true,
+        disableCustomerBtn: false,
+        bannerMode: "hidden",
+        lockReason: "missing_customer"
+      };
+    }
+
+    // 3. Internal Program Fleet Customer attached (`Fleet - Education`, `Fleet - CWA Trishaws`, `Fleet - <School>`)
+    if (isFleetCustomer) {
+      if (hasFleetIncompatibleItem) {
         return {
           lockPaymentButtons: true,
-          disableSidebarZip: true,
-          bannerMode: "fleetHasCustomerConflict",
-          lockReason: "fleet_has_customer"
-        };
-      }
-      if (hasFleetIncompatibleItem || hasSafetyItem) {
-        return {
-          lockPaymentButtons: true,
-          disableSidebarZip: true,
+          disableCustomerBtn: true,
           bannerMode: "fleetIncompatibleItemConflict",
           lockReason: "fleet_incompatible_mix"
+        };
+      }
+      if (!hasItems) {
+        return {
+          lockPaymentButtons: true,
+          disableCustomerBtn: true,
+          bannerMode: "fleetAwaitingItems",
+          lockReason: "fleet_awaiting_items"
         };
       }
       if (!isZeroTotal) {
         return {
           lockPaymentButtons: true,
-          disableSidebarZip: true,
+          disableCustomerBtn: true,
           bannerMode: "fleetNeedsDiscount",
           lockReason: "fleet_needs_discount"
         };
       }
       return {
         lockPaymentButtons: false,
-        disableSidebarZip: true,
+        disableCustomerBtn: true,
         bannerMode: "fleetReadyZero",
         lockReason: "none"
       };
     }
 
-    // 3. Free Safety Gear ($0.00 community distribution): requires customer/ZIP
-    if (hasSafetyItem && isZeroTotal) {
+    // 4. Standard Customer / Walk-In ZIP with 100%-discounted $0.00 cart (e.g., Community Access - 100% safety gear / stand time)
+    if (hasItems && isZeroTotal) {
       return {
-        lockPaymentButtons: customerMissing,
-        disableSidebarZip: !customerMissing,
-        bannerMode: customerMissing ? "safetyNeedsZip" : "safetyReadyZero",
-        lockReason: customerMissing ? "missing_zip" : "none"
+        lockPaymentButtons: false,
+        disableCustomerBtn: true,
+        bannerMode: "customerReadyZero",
+        lockReason: "none"
       };
     }
 
-    // 4. Standard customer cart (empty, paid, or 100% Community Access discounted)
+    // 5. Standard Customer / Walk-In ZIP (empty cart or paid balance > $0)
     return {
-      lockPaymentButtons: customerMissing,
-      disableSidebarZip: !customerMissing,
+      lockPaymentButtons: false,
+      disableCustomerBtn: true,
       bannerMode: "hidden",
-      lockReason: customerMissing ? "missing_zip" : "none"
+      lockReason: "none"
     };
   }
 
@@ -336,7 +382,8 @@
     parseValidZipCode,
     getOrderedZipGroups,
     extractWalkInZipFromCustomerText,
-    formatSidebarZipButtonLabel,
+    extractFleetNameFromCustomerText,
+    formatSidebarCustomerButtonLabel,
     createExpiringToken,
     isExpiringTokenFresh,
     extractTotalDollarsFromText,

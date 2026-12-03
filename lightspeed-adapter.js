@@ -47,7 +47,8 @@
     "stand time",
     "remove",
     "learn more",
-    "select zip"
+    "select zip",
+    "customer / zip"
   ];
 
   /**
@@ -188,7 +189,7 @@
   /**
    * Resolves the DOM insertion target `{ parent, beforeNode }` for `#bici-quick-tile-root`.
    * In Safe Mode (`allowBodyFallback = true`), if Lightspeed renamed or removed `#add_search_item_text`,
-   * gracefully falls back to the top of the main register container so the 7-tile launcher still renders.
+   * gracefully falls back to the top of the main register container so the 5-tile launcher still renders.
    */
   function findOverlayMountTarget(allowBodyFallback) {
     const { input } = findRegisterSearchControls();
@@ -249,10 +250,6 @@
     });
   }
 
-  /**
-   * Shared helper to populate a Lightspeed search input (`Item` or `Search Customers`)
-   * and trigger Lightspeed's native search button or Enter handler.
-   */
   function submitLightspeedSearchInput(inputEl, searchBtn, queryText) {
     if (!inputEl) return false;
     repairAjaxFormActions();
@@ -299,11 +296,11 @@
   }
 
   /**
-   * When a customer is attached to the sale, inspects Lightspeed's customer display area
-   * (`WALK-IN ZIP 93101 ANONYMOUS ZIP`) to extract the 5-digit Walk-In ZIP, or returns `""`
-   * if a named customer is attached instead.
+   * Inspects Lightspeed's attached-customer header to extract `{ zip, fleetName }`
+   * (e.g. `{ zip: "93101", fleetName: "" }`, `{ zip: "", fleetName: "Education" }`,
+   * or `{ zip: "", fleetName: "" }` when a regular named customer is attached).
    */
-  function getAttachedWalkInZip() {
+  function getAttachedCustomerInfo() {
     const candidateSelectors = [
       "#customerInfo",
       "#register_customer",
@@ -313,19 +310,44 @@
     for (const sel of candidateSelectors) {
       const el = document.querySelector(sel);
       if (el && !el.closest(`#${PANEL_ROOT_ID}`)) {
-        const zip = Core.extractWalkInZipFromCustomerText(el.textContent || "");
-        if (zip) return zip;
+        const txt = el.textContent || "";
+        const zip = Core.extractWalkInZipFromCustomerText(txt);
+        if (zip) return { zip, fleetName: "" };
+        const fleetName = Core.extractFleetNameFromCustomerText(txt);
+        if (fleetName) return { zip: "", fleetName };
       }
     }
-    return Core.extractWalkInZipFromCustomerText(getVisiblePageText().slice(0, 1600));
+    const pageSlice = getVisiblePageText().slice(0, 1600);
+    const zip = Core.extractWalkInZipFromCustomerText(pageSlice);
+    if (zip) return { zip, fleetName: "" };
+    const fleetName = Core.extractFleetNameFromCustomerText(pageSlice);
+    return { zip: "", fleetName };
   }
 
   function isLiveRegisterPhpPath() {
     return /\/register\.php$/i.test(env.getPathname());
   }
 
-  function attachWalkInZipCustomer(zip, allowMissingSearchDom) {
-    const mappedCustomerId = DERIVED.zipToCustomerId ? DERIVED.zipToCustomerId[zip] : null;
+  /**
+   * Attaches either a Walk-In ZIP (`selection.zip`) or an Internal Program Fleet (`selection.fleetKey`)
+   * customer profile, preferring direct `select_customer&customer_id=<id>` on live `register.php`.
+   */
+  function attachQuickCustomer(selection, allowMissingSearchDom) {
+    let mappedCustomerId = null;
+    let searchQuery = "";
+
+    if (selection && selection.zip) {
+      mappedCustomerId = DERIVED.zipToCustomerId ? DERIVED.zipToCustomerId[selection.zip] : null;
+      searchQuery = CONFIG.zipCapture.customerSearchPrefix + selection.zip;
+    } else if (selection && selection.fleetKey) {
+      const fleetSpec = DERIVED.fleetByKey ? DERIVED.fleetByKey[selection.fleetKey] : null;
+      if (!fleetSpec) return { ok: false };
+      mappedCustomerId = fleetSpec.customerId;
+      searchQuery = fleetSpec.searchQuery;
+    } else {
+      return { ok: false };
+    }
+
     const { input, searchBtn } = findCustomerSearchControls();
 
     // If the customer search box exists in the DOM but is hidden, a customer is already attached—never overwrite it.
@@ -346,8 +368,7 @@
       return { ok: true };
     }
 
-    const query = CONFIG.zipCapture.customerSearchPrefix + zip;
-    submitLightspeedSearchInput(input, searchBtn, query);
+    submitLightspeedSearchInput(input, searchBtn, searchQuery);
     return { ok: true };
   }
 
@@ -362,13 +383,6 @@
     return isLiveRegisterPhpPath();
   }
 
-  /**
-   * Adds a catalog SKU to the register:
-   *   - Fixed-price mapped SKUs use single-call `addMultipleUserItems(itemId, qty)`.
-   *   - `$0.00` price-prompt SKUs (where Lightspeed opens `tr.edit_row` on search) and unmapped Tile 5 SKUs
-   *     use Lightspeed's native `#add_search_item_text` search flow (`qty` is always 1 on this path),
-   *     falling back to `addMultipleUserItems` if `#add_search_item_text` is missing in Safe Mode.
-   */
   function addSkuToRegister(systemId, qty, isCustomPricePrompt) {
     const internalItemId = DERIVED.systemIdToItemId[systemId];
     const qtyCount = Math.max(1, parseInt(qty || 1, 10) || 1);
@@ -461,7 +475,7 @@
       .replace(/[.:]+$/, "");
   }
 
-  function canSafelyHideFieldWrapper(wrapper, hidePrice, hideQty) {
+  function canSafelyHideFieldWrapper(wrapper) {
     if (!wrapper) return false;
     const tag = wrapper.tagName;
     if (tag === "TR" || tag === "TBODY" || tag === "TABLE") return false;
@@ -475,18 +489,16 @@
       return false;
     }
     if (
-      !hideQty &&
-      (wrapperText.includes("qty") ||
-        wrapperText.includes("quantity") ||
-        wrapper.querySelector("input[name*='qty'], input[name*='quantity']"))
+      wrapperText.includes("qty") ||
+      wrapperText.includes("quantity") ||
+      wrapper.querySelector("input[name*='qty'], input[name*='quantity']")
     ) {
       return false;
     }
     if (
-      !hidePrice &&
-      (wrapperText.includes("price") ||
-        wrapperText.includes("discount") ||
-        wrapper.querySelector("input[name*='price'], select[name*='discount'], input[name*='discount']"))
+      wrapperText.includes("price") ||
+      wrapperText.includes("discount") ||
+      wrapper.querySelector("input[name*='price'], select[name*='discount'], input[name*='discount']")
     ) {
       return false;
     }
@@ -501,26 +513,18 @@
 
   /**
    * Cleans up Lightspeed's cart table & expanded inline editors (`tr.edit_row`):
-   *   - Strips legacy `(10 Min Min)` / `(10m)` / `(15m)` suffixes from item descriptions.
+   *   - Strips legacy `(10 Min Min)` suffix from Acoustic Bike Labor if cached.
    *   - Wires item description links so clicking an already-expanded row saves & collapses it.
    *   - Hides `Employee` across ALL expanded cart rows via CSS `display: none` (preserving default `employee_id` on save).
-   *   - Hides `Tax` & `Tax Class` on Tiles 1–7, plus `Price` & `Discount` on Tiles 6 & 7.
+   *   - Hides `Tax` & `Tax Class` on Tiles 1–5 while preserving `Price`, `Discount`, `Qty`, and `Note`.
    *   - Injects live duration badges (`× 10m = 30 mins`) next to Qty inputs on timed items.
    */
   function sanitizeCartAndLineEditors(onCollapseClickResetPending) {
     const tables = getRegisterCartTables();
     tables.forEach((table) => {
       table.querySelectorAll("a, span, td").forEach((el) => {
-        if (el.children.length === 0 && el.textContent) {
-          if (el.textContent.includes("(10 Min Min)")) {
-            el.textContent = el.textContent.replace("(10 Min Min)", "(10 Min)");
-          }
-          if (
-            (el.textContent.includes("Fleet Maint -") || el.textContent.includes("Bench Work -")) &&
-            /\((?:10m|15m)\)/.test(el.textContent)
-          ) {
-            el.textContent = el.textContent.replace(/\s*\((?:10m|15m)\)/g, "");
-          }
+        if (el.children.length === 0 && el.textContent && el.textContent.includes("(10 Min Min)")) {
+          el.textContent = el.textContent.replace("(10 Min Min)", "(10 Min)");
         }
       });
 
@@ -533,8 +537,6 @@
         }
         const rowText = (row.textContent || "").toLowerCase();
         const hideTax = DERIVED.hideTaxDescriptions.some((desc) => rowText.includes(desc));
-        const hidePrice = DERIVED.hidePriceDescriptions.some((desc) => rowText.includes(desc));
-        const hideQty = DERIVED.hideQtyDescriptions.some((desc) => rowText.includes(desc));
         const timedSpec = DERIVED.timedSpecsByDesc.find((spec) => rowText.includes(spec.match));
         const isExpandedEditRow =
           row.classList.contains("edit_row") ||
@@ -587,7 +589,7 @@
           }
         });
 
-        if (!hideTax && !hidePrice && !hideQty && !timedSpec && !isExpandedEditRow) {
+        if (!hideTax && !timedSpec && !isExpandedEditRow) {
           continue;
         }
 
@@ -599,8 +601,7 @@
             nextRow.classList.contains("popdisplay_line") ||
             nextRow.getAttribute("data-automation") === "saleLineItem" ||
             DERIVED.hideTaxDescriptions.some((desc) => nextText.includes(desc)) ||
-            DERIVED.newPartsDescriptions.some((desc) => nextText.includes(desc)) ||
-            DERIVED.zeroDollarDescriptions.some((desc) => nextText.includes(desc));
+            DERIVED.newPartsDescriptions.some((desc) => nextText.includes(desc));
           if (
             nextRow.classList.contains("edit_row") ||
             !nextIsAnotherItem ||
@@ -613,7 +614,7 @@
           }
         }
 
-        const baseMode = `${hideTax ? 1 : 0}${hidePrice ? 1 : 0}${hideQty ? 1 : 0}`;
+        const baseMode = hideTax ? "1" : "0";
 
         candidateContainers.forEach((container) => {
           const controlCount = container.querySelectorAll("input, select").length;
@@ -621,7 +622,7 @@
           if (container.dataset.biciSanitizedMode !== modeSig) {
             container.dataset.biciSanitizedMode = modeSig;
 
-            // 1. Hide matching field labels / wrappers
+            // 1. Hide matching Employee / Tax field labels & wrappers
             container.querySelectorAll("label, th, td, div, span").forEach((el) => {
               if (el.children.length > 3) return;
               if (el.tagName === "TH" && el.closest("thead")) return;
@@ -632,23 +633,15 @@
 
               const isEmployeeLabel = raw === "employee";
               const isTaxLabel = raw === "tax" || raw === "tax class" || raw === "taxable";
-              const isPriceOrDiscountLabel = raw === "price" || raw === "discount" || raw === "$";
-              const isQtyLabel = raw === "qty" || raw === "quantity";
-              const shouldHideLabel =
-                isEmployeeLabel ||
-                (hideTax && isTaxLabel) ||
-                (hidePrice && isPriceOrDiscountLabel) ||
-                (hideQty && isQtyLabel);
-
-              if (shouldHideLabel) {
+              if (isEmployeeLabel || (hideTax && isTaxLabel)) {
                 const fieldGroup =
                   el.closest(".field, .form-group, .control-group, li") ||
                   (el.tagName === "LABEL" && el.parentElement && el.parentElement.children.length <= 3
                     ? el.parentElement
                     : null);
-                if (fieldGroup && canSafelyHideFieldWrapper(fieldGroup, hidePrice, hideQty)) {
+                if (fieldGroup && canSafelyHideFieldWrapper(fieldGroup)) {
                   fieldGroup.classList.add(HIDDEN_FIELD_CLASS);
-                } else if (canSafelyHideFieldWrapper(el, hidePrice, hideQty)) {
+                } else if (canSafelyHideFieldWrapper(el)) {
                   el.classList.add(HIDDEN_FIELD_CLASS);
                   if (el.nextElementSibling) {
                     const nextTag = el.nextElementSibling.tagName;
@@ -660,7 +653,7 @@
               }
             });
 
-            // 2. Hide matching input/select controls (without removing or altering default values)
+            // 2. Hide matching Employee / Tax input & select controls (preserving default values)
             container.querySelectorAll("input, select").forEach((ctrl) => {
               const ident = (
                 (ctrl.name || "") +
@@ -711,56 +704,19 @@
                   ctrl.parentElement &&
                   (ctrl.parentElement.textContent || "").toLowerCase().includes("tax"));
 
-              const isPriceOrDiscountControl =
-                (ident.includes("price") || ident.includes("discount")) &&
-                !ident.includes("qty") &&
-                !ident.includes("quantity") &&
-                !ident.includes("employee");
-
-              const isQtyControl =
-                ctrl.tagName === "INPUT" &&
-                !isPriceOrDiscountControl &&
-                (ident.includes("qty") ||
-                  ident.includes("quantity") ||
-                  prevLabelText === "qty" ||
-                  prevLabelText === "quantity" ||
-                  parentLabelOwnText === "qty" ||
-                  parentLabelOwnText === "quantity");
-
-              if (
-                isEmployeeControl ||
-                (hideTax && isTaxControl) ||
-                (hidePrice && isPriceOrDiscountControl) ||
-                (hideQty && isQtyControl)
-              ) {
+              if (isEmployeeControl || (hideTax && isTaxControl)) {
                 ctrl.classList.add(HIDDEN_FIELD_CLASS);
                 if (
                   ctrl.previousElementSibling &&
                   ctrl.previousElementSibling.tagName === "LABEL" &&
-                  (isEmployeeControl || (hideQty && isQtyControl))
+                  isEmployeeControl
                 ) {
                   ctrl.previousElementSibling.classList.add(HIDDEN_FIELD_CLASS);
                 }
                 const parentWrapper =
                   ctrl.closest("label, .field, .form-group, .select-wrapper") || ctrl.parentElement;
-                if (parentWrapper && canSafelyHideFieldWrapper(parentWrapper, hidePrice, hideQty)) {
+                if (parentWrapper && canSafelyHideFieldWrapper(parentWrapper)) {
                   parentWrapper.classList.add(HIDDEN_FIELD_CLASS);
-                } else if (ctrl.parentElement) {
-                  // Non-destructively hide standalone "$" or "Qty." prefix nodes adjacent to hidden inputs in shared containers
-                  Array.from(ctrl.parentElement.childNodes).forEach((node) => {
-                    const txt = node.textContent || "";
-                    const isIsolatedDollar = hidePrice && isPriceOrDiscountControl && /^\s*\$\s*$/.test(txt);
-                    const isIsolatedQty = hideQty && isQtyControl && /^\s*qty\.?:?\s*$/i.test(txt);
-                    if (!isIsolatedDollar && !isIsolatedQty) return;
-                    if (node.nodeType === 3 && node.parentNode) {
-                      const wrapSpan = document.createElement("span");
-                      wrapSpan.className = HIDDEN_FIELD_CLASS;
-                      node.parentNode.replaceChild(wrapSpan, node);
-                      wrapSpan.appendChild(node);
-                    } else if (node.nodeType === 1 && node.children.length === 0) {
-                      node.classList.add(HIDDEN_FIELD_CLASS);
-                    }
-                  });
                 }
               }
             });
@@ -847,14 +803,6 @@
       });
     });
 
-    const hasFleetItem = itemRows.some((tr) => {
-      const rowTxt = (tr.textContent || "").toLowerCase();
-      return DERIVED.fleetDescriptions.some((desc) => rowTxt.includes(desc));
-    });
-    const hasSafetyItem = itemRows.some((tr) => {
-      const rowTxt = (tr.textContent || "").toLowerCase();
-      return DERIVED.safetyDescriptions.some((desc) => rowTxt.includes(desc));
-    });
     const hasFleetIncompatibleItem = itemRows.some((tr) => {
       const rowTxt = (tr.textContent || "").toLowerCase();
       return DERIVED.fleetConflictDescriptions.some((desc) => rowTxt.includes(desc));
@@ -917,8 +865,7 @@
     }
 
     return {
-      hasFleetItem,
-      hasSafetyItem,
+      hasItems: itemRows.length > 0,
       hasFleetIncompatibleItem,
       unpricedPromptItemName,
       currentTotal
@@ -989,11 +936,6 @@
     return clone.textContent || "";
   }
 
-  /**
-   * Safety check on Lightspeed's Payment page before auto-clicking `Finish Sale`:
-   * verifies that no positive dollar `Total` / `Balance` / `Amount Due` is visible on screen
-   * (using `\b` word boundaries so `Subtotal $5.98` on a 100%-discounted Fleet checkout is ignored).
-   */
   function isPaymentScreenZeroBalance() {
     return !Core.hasPositivePaymentBalance(
       getVisiblePageText(),
@@ -1011,10 +953,6 @@
     );
   }
 
-  /**
-   * Reads the persistent operating mode (`"full"` | `"safe"` | `"off"`) from `chrome.storage.local`,
-   * falling back to `localStorage` when running outside Chrome's extension storage environment.
-   */
   function readOperatingMode(callback) {
     const key = CONFIG.storageKeys.operatingMode;
     if (hasChromeStorageLocal()) {
@@ -1035,10 +973,6 @@
     }
   }
 
-  /**
-   * Listens for live mode changes from the Chrome Toolbar Popup (`popup.html`) so open
-   * `register.php` tabs automatically reload into a clean DOM under the newly selected mode.
-   */
   function onOperatingModeChanged(onNewMode) {
     const key = CONFIG.storageKeys.operatingMode;
     if (
@@ -1082,12 +1016,6 @@
     }
   }
 
-  /**
-   * Executes pending 1-click cross-page automations ONLY when their 8-second TTL token is fresh:
-   *   1. On `disp_trans_discount`: selects Discount ID 19 (`Shop / Fleet Use - 100%`) and clicks Apply.
-   *   2. On `form_name=payment`: verifies `$0.00` balance due and clicks `Finish Sale`.
-   * Returns `"discount_page"` if currently on the discount page, `"completed_zero_sale"` if Finish Sale fired, or `null`.
-   */
   function handleCrossPageAutomations() {
     const discountSelect = document.getElementById("transaction_discount_select");
     if (discountSelect) {
@@ -1169,8 +1097,8 @@
     syncLegacyButtonsVisibility,
     findOverlayMountTarget,
     isCustomerMissingFromSale,
-    getAttachedWalkInZip,
-    attachWalkInZipCustomer,
+    getAttachedCustomerInfo,
+    attachQuickCustomer,
     addSkuToRegister,
     applyPendingCustomPriceToEditRow,
     sanitizeCartAndLineEditors,

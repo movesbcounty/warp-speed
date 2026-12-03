@@ -1,8 +1,9 @@
 /**
  * Bici Centro — MOVE Warp-Speed Register UI Controller (`content.js`)
  *
- * Orchestrates the Warp-Speed Register panel, delegated UI events, FLIP transitions,
- * right-sidebar `Select ZIP` button, payment lock, and MutationObserver lifecycle.
+ * Orchestrates the 5-tile Warp-Speed Register panel, delegated UI events, FLIP transitions,
+ * right-sidebar `Customer / ZIP` picker (Walk-In ZIPs + Internal Program Fleets), universal payment lock,
+ * 1-click $0 checkout banners, and MutationObserver lifecycle.
  *
  * Architectural invariants:
  *   - Static shell (`.bici-qt-header`, `#bici-qt-toast`, `#bici-bench-mode-banner`, `#bici-qt-body`)
@@ -297,7 +298,7 @@
 
   /**
    * Builds the inner HTML for `#bici-qt-body` based on current view state:
-   * Collapsed -> Empty; Select ZIP -> ZIP Picker; Home -> 7 Tiles; Submenu -> Items or Price Prompt.
+   * Collapsed -> Empty; Customer / ZIP -> Walk-In ZIP & Fleet Picker; Home -> 5 Tiles; Submenu -> Items or Price Prompt.
    */
   function buildPanelBodyHtml() {
     if (isCollapsed) return "";
@@ -308,6 +309,8 @@
         CONFIG.zipCapture
       );
       const outZip = CONFIG.zipCapture.outOfArea;
+      const fleetSpec = CONFIG.zipCapture.fleetCustomers;
+
       const zipSectionsHtml = zipGroups
         .map((group) => {
           const buttonsHtml = group.items
@@ -327,25 +330,47 @@
         })
         .join("");
 
+      const fleetButtonsHtml = ((fleetSpec && fleetSpec.items) || [])
+        .map(
+          (fl) => `
+            <button type="button" class="bici-zip-gate-btn bici-fleet-gate-btn" data-fleet-key="${Core.escapeHtml(
+              fl.key
+            )}" data-bici-tooltip="${Core.escapeHtml(fl.tooltip || fl.label)}">
+              <span class="bici-zip-gate-code">${Core.escapeHtml(fl.label)}</span>
+            </button>`
+        )
+        .join("");
+
       return `
         <div class="bici-qt-subpane bici-zip-gate-pane" id="bici-zip-gate-box">
           <div class="bici-qt-submenu-header">
-            <div class="bici-qt-submenu-title">Select Anonymous Customer ZIP</div>
+            <div>
+              <div class="bici-qt-submenu-title">Select Walk-In ZIP or Internal Fleet</div>
+              <div class="bici-zip-gate-hint">For named customers or specific school fleets (e.g., Fleet - Adams School), use Search Customers above.</div>
+            </div>
             <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" data-bici-tooltip="Back to Register" aria-label="Back to Register">
               ${BACK_ICON_SVG}
             </button>
           </div>
           ${zipSectionsHtml}
-          <div class="bici-zip-gate-row">
-            <div class="bici-zip-gate-group-title">${Core.escapeHtml(
-              outZip.title || "Outside Santa Barbara County"
-            )}</div>
-            <div class="bici-zip-gate-grid">
-              <button type="button" class="bici-zip-gate-btn bici-zip-gate-btn-visitor" data-zip="${Core.escapeHtml(
-                outZip.zip
-              )}" data-bici-tooltip="${Core.escapeHtml(outZip.tooltip || "Out of Area / Visitor")}">
-                <span class="bici-zip-gate-code">${Core.escapeHtml(outZip.zip)}</span>
-              </button>
+          <div class="bici-zip-bottom-split">
+            <div class="bici-zip-gate-row">
+              <div class="bici-zip-gate-group-title">${Core.escapeHtml(
+                outZip.title || "Outside Santa Barbara County"
+              )}</div>
+              <div class="bici-zip-visitor-wrap">
+                <button type="button" class="bici-zip-gate-btn bici-zip-gate-btn-visitor" data-zip="${Core.escapeHtml(
+                  outZip.zip
+                )}" data-bici-tooltip="${Core.escapeHtml(outZip.tooltip || "Out of Area / Visitor")}">
+                  <span class="bici-zip-gate-code">${Core.escapeHtml(outZip.zip)}</span>
+                </button>
+              </div>
+            </div>
+            <div class="bici-zip-gate-row">
+              <div class="bici-zip-gate-group-title">${Core.escapeHtml(
+                (fleetSpec && fleetSpec.title) || "Internal Program Fleets"
+              )}</div>
+              <div class="bici-fleet-gate-grid">${fleetButtonsHtml}</div>
             </div>
           </div>
         </div>
@@ -465,10 +490,6 @@
     `;
   }
 
-  /**
-   * Updates the header collapse controls and swaps ONLY `#bici-qt-body`, preserving `#bici-qt-toast`
-   * and `#bici-bench-mode-banner` intact across renders.
-   */
   function renderPanel(container) {
     if (!container) return;
     hideCustomTooltip();
@@ -515,7 +536,6 @@
     syncAllRegisterEnhancements();
     applyPendingFlipTransition(container);
 
-    // Focus active prompt input if present
     const focusInput = container.querySelector("#bici-qt-custom-price-input");
     if (focusInput) {
       requestAnimationFrame(() => focusInput.focus());
@@ -543,7 +563,7 @@
     renderPanel(container);
   }
 
-  function openZipPaneFromSidebar() {
+  function openCustomerPaneFromSidebar() {
     if (zipAttachmentInFlight) return false;
     const zipBtn = document.getElementById(Adapter.SIDEBAR_ZIP_BTN_ID);
     if (zipBtn && zipBtn.disabled) return false;
@@ -562,14 +582,23 @@
     return true;
   }
 
-  function handleSelectZipSubmission(container, rawZip) {
+  function handleQuickCustomerSubmission(container, rawSelection) {
     if (zipAttachmentInFlight) return false;
-    const parsed = Core.parseValidZipCode(
-      rawZip,
-      CONFIG.limitsAndTiming.zipCodeLength,
-      DERIVED.allowedWalkInZips
-    );
-    if (!parsed.valid) return false;
+    let payload = null;
+    if (rawSelection && rawSelection.zip) {
+      const parsed = Core.parseValidZipCode(
+        rawSelection.zip,
+        CONFIG.limitsAndTiming.zipCodeLength,
+        DERIVED.allowedWalkInZips
+      );
+      if (!parsed.valid) return false;
+      payload = { zip: parsed.zip };
+    } else if (rawSelection && rawSelection.fleetKey) {
+      if (!DERIVED.fleetByKey || !DERIVED.fleetByKey[rawSelection.fleetKey]) return false;
+      payload = { fleetKey: rawSelection.fleetKey };
+    } else {
+      return false;
+    }
 
     zipAttachmentInFlight = true;
     setTimeout(() => {
@@ -582,7 +611,7 @@
     if (prevHeight > 0) {
       pendingHeightTransition = { fromHeight: prevHeight };
     }
-    // Transition directly to the top-level 7-tile Home pane so outgoing & reloaded views match identically
+
     activeZipGatePrompt = false;
     activePromptItem = null;
     activeMenu = null;
@@ -592,7 +621,7 @@
 
     const submitAttach = () => {
       cancelActiveHeightAnim(container.querySelector("#bici-qt-body"));
-      const res = Adapter.attachWalkInZipCustomer(parsed.zip, isSafeMode());
+      const res = Adapter.attachQuickCustomer(payload, isSafeMode());
       zipAttachmentInFlight = false;
       if (!res.ok) {
         showHeaderToast(CONFIG.messages.alreadyAttachedCustomerError);
@@ -649,20 +678,23 @@
   }
 
   /**
-   * Synchronizes the Fleet/Safety checkout banner, the right-sidebar `Select ZIP` button,
+   * Synchronizes the Fleet / $0-Sale / Conflict banner, the right-sidebar `Customer / ZIP` button,
    * and the `.bici-payment-locked` guard on native `Card` / `Other payments` controls.
    */
   function syncBannerAndPaymentGate() {
     const customerMissing = Adapter.isCustomerMissingFromSale();
+    const custInfo = customerMissing ? { zip: "", fleetName: "" } : Adapter.getAttachedCustomerInfo();
+    const isFleetCustomer = Boolean(!customerMissing && custInfo.fleetName);
     const cart = Adapter.getCartSummary();
     const hasPendingCustomPrice = Boolean(
       pendingCustomPrice && Date.now() <= pendingCustomPrice.expiresAt
     );
+
     const gate = Core.evaluatePaymentGate({
       isCollapsed,
       customerMissing,
-      hasFleetItem: cart.hasFleetItem,
-      hasSafetyItem: cart.hasSafetyItem,
+      hasItems: cart.hasItems,
+      isFleetCustomer,
       hasFleetIncompatibleItem: cart.hasFleetIncompatibleItem,
       unpricedPromptItemName: cart.unpricedPromptItemName,
       hasPendingCustomPrice,
@@ -670,8 +702,8 @@
       zeroEpsilon: CONFIG.limitsAndTiming.zeroDollarEpsilon
     });
 
-    // Auto-close Select ZIP pane if a customer was attached or Fleet Parts disabled ZIP selection
-    if (activeZipGatePrompt && gate.disableSidebarZip) {
+    // Auto-close picker pane once a customer/ZIP/Fleet is attached
+    if (activeZipGatePrompt && gate.disableCustomerBtn) {
       activeZipGatePrompt = false;
       const panel = document.getElementById(Adapter.PANEL_ROOT_ID);
       if (panel) {
@@ -684,11 +716,11 @@
     if (gate.lockReason === "unpriced_item") {
       currentPaymentLockMessage = `Enter a price greater than $0 on ${cart.unpricedPromptItemName} before payment.`;
       currentLockShouldShakeZip = false;
-    } else if (gate.lockReason === "fleet_has_customer") {
-      currentPaymentLockMessage = CONFIG.messages.fleetHasCustomerPrompt;
-      currentLockShouldShakeZip = false;
     } else if (gate.lockReason === "fleet_incompatible_mix") {
       currentPaymentLockMessage = CONFIG.messages.fleetIncompatibleMixPrompt;
+      currentLockShouldShakeZip = false;
+    } else if (gate.lockReason === "fleet_awaiting_items") {
+      currentPaymentLockMessage = CONFIG.messages.fleetAwaitingItemsPrompt;
       currentLockShouldShakeZip = false;
     } else if (gate.lockReason === "fleet_needs_discount") {
       currentPaymentLockMessage = CONFIG.messages.fleetNeedsDiscountPrompt;
@@ -698,7 +730,7 @@
       currentLockShouldShakeZip = true;
     }
 
-    // 1. Update Fleet / Safety Gear / Conflict Checkout Banner
+    // 1. Update Fleet / $0 Sale / Conflict Checkout Banner
     const banner = document.getElementById("bici-bench-mode-banner");
     if (banner) {
       const msgSpan = banner.querySelector("#bici-bench-mode-msg");
@@ -719,77 +751,64 @@
           if (msgSpan && msgSpan.innerHTML !== nextHtml) msgSpan.innerHTML = nextHtml;
           if (zeroBtn) zeroBtn.style.display = "none";
           if (finishBtn) finishBtn.style.display = "none";
-        } else if (gate.bannerMode === "fleetHasCustomerConflict") {
-          banner.classList.remove("is-zeroed");
-          banner.classList.add("is-conflict");
-          const nextHtml =
-            "⛔ <strong>FLEET PARTS CONFLICT:</strong> Internal Fleet Parts cannot be attached to a customer or ZIP — click <strong>Remove</strong> next to the customer above, or delete the Fleet Parts line.";
-          if (msgSpan && msgSpan.innerHTML !== nextHtml) msgSpan.innerHTML = nextHtml;
-          if (zeroBtn) zeroBtn.style.display = "none";
-          if (finishBtn) finishBtn.style.display = "none";
         } else if (gate.bannerMode === "fleetIncompatibleItemConflict") {
           banner.classList.remove("is-zeroed");
           banner.classList.add("is-conflict");
           const nextHtml =
-            "⛔ <strong>FLEET PARTS CONFLICT:</strong> Separate customer items (<strong>Labor, Stand Time, Donations, or Free Safety Gear</strong>) from internal <strong>Fleet Parts</strong> checkouts.";
+            "⛔ <strong>FLEET TICKET CONFLICT:</strong> Remove <strong>DIY Stand Time or Donations</strong> from this Internal Fleet ticket (only Parts and Repair Labor belong on Fleet tickets).";
+          if (msgSpan && msgSpan.innerHTML !== nextHtml) msgSpan.innerHTML = nextHtml;
+          if (zeroBtn) zeroBtn.style.display = "none";
+          if (finishBtn) finishBtn.style.display = "none";
+        } else if (gate.bannerMode === "fleetAwaitingItems") {
+          banner.classList.remove("is-zeroed", "is-conflict");
+          const nextHtml = `🔧 <strong>INTERNAL FLEET TICKET (${Core.escapeHtml(
+            custInfo.fleetName
+          )}):</strong> Scan or add parts (and optional repair labor), then zero out via <strong>Shop / Fleet Use - 100%</strong>.`;
           if (msgSpan && msgSpan.innerHTML !== nextHtml) msgSpan.innerHTML = nextHtml;
           if (zeroBtn) zeroBtn.style.display = "none";
           if (finishBtn) finishBtn.style.display = "none";
         } else if (gate.bannerMode === "fleetNeedsDiscount") {
           banner.classList.remove("is-zeroed", "is-conflict");
-          const nextHtml = `🔧 <strong>FLEET PARTS CHECKOUT:</strong> Cart has <strong>${Core.escapeHtml(
+          const nextHtml = `🔧 <strong>INTERNAL FLEET (${Core.escapeHtml(
+            custInfo.fleetName
+          )}):</strong> Cart has <strong>${Core.escapeHtml(
             Core.formatCurrency(cart.currentTotal)
-          )}</strong> in parts — click button on right to zero out via <strong>100% Shop / Fleet Use Discount ($0 Due)</strong>.`;
+          )}</strong> — click button on right to zero out via <strong>100% Shop / Fleet Use ($0 Due)</strong>.`;
           if (msgSpan && msgSpan.innerHTML !== nextHtml) msgSpan.innerHTML = nextHtml;
           if (zeroBtn) zeroBtn.style.display = "inline-block";
           if (finishBtn) finishBtn.style.display = "none";
         } else if (gate.bannerMode === "fleetReadyZero") {
           banner.classList.remove("is-conflict");
           banner.classList.add("is-zeroed");
-          const nextHtml =
-            "✅ <strong>FLEET PARTS CHECKOUT ($0 Total Due):</strong> Ready to record! Add any parts used, or click <strong>Complete $0 Checkout →</strong> on the right.";
+          const nextHtml = `✅ <strong>INTERNAL FLEET (${Core.escapeHtml(
+            custInfo.fleetName
+          )} — $0 Total Due):</strong> Ready to record! Add any other parts/labor, or click <strong>Complete $0 Checkout →</strong> on the right.`;
           if (msgSpan && msgSpan.innerHTML !== nextHtml) msgSpan.innerHTML = nextHtml;
           if (zeroBtn) zeroBtn.style.display = "none";
           if (finishBtn) {
             const label = "✓ Complete $0 Checkout →";
             if (finishBtn.textContent !== label) finishBtn.textContent = label;
             finishBtn.disabled = false;
-            delete finishBtn.dataset.biciLocked;
-            finishBtn.removeAttribute("aria-disabled");
-            finishBtn.classList.remove("bici-payment-locked");
-            finishBtn.removeAttribute("data-bici-tooltip");
             finishBtn.style.display = "inline-block";
           }
-        } else {
-          const needsZip = gate.bannerMode === "safetyNeedsZip";
+        } else if (gate.bannerMode === "customerReadyZero") {
           banner.classList.remove("is-conflict");
-          banner.classList.toggle("is-zeroed", !needsZip);
-          const nextHtml = needsZip
-            ? "⚠️ <strong>FREE SAFETY GEAR ($0 Total Due):</strong> Click <strong>Select ZIP</strong> on the right first, then click <strong>Complete $0 Distribution Now</strong>."
-            : "✅ <strong>FREE SAFETY GEAR ($0 Total Due):</strong> Customer/ZIP attached — click <strong>Complete $0 Distribution Now</strong> on the right.";
+          banner.classList.add("is-zeroed");
+          const nextHtml =
+            "✅ <strong>$0 TOTAL DUE:</strong> Customer attached — click <strong>Complete $0 Sale →</strong> on the right to finish without using the Card reader.";
           if (msgSpan && msgSpan.innerHTML !== nextHtml) msgSpan.innerHTML = nextHtml;
           if (zeroBtn) zeroBtn.style.display = "none";
           if (finishBtn) {
-            const label = "✓ Complete $0 Distribution Now →";
+            const label = "✓ Complete $0 Sale →";
             if (finishBtn.textContent !== label) finishBtn.textContent = label;
             finishBtn.disabled = false;
-            finishBtn.classList.toggle("bici-payment-locked", needsZip);
-            if (needsZip) {
-              finishBtn.dataset.biciLocked = "1";
-              finishBtn.setAttribute("aria-disabled", "true");
-              finishBtn.setAttribute("data-bici-tooltip", CONFIG.messages.lockedDistributionPrompt);
-            } else {
-              delete finishBtn.dataset.biciLocked;
-              finishBtn.removeAttribute("aria-disabled");
-              finishBtn.removeAttribute("data-bici-tooltip");
-            }
             finishBtn.style.display = "inline-block";
           }
         }
       }
     }
 
-    // 2. Inject & Sync Right-Sidebar `Select ZIP` Button + Payment Button Lock
+    // 2. Inject & Sync Right-Sidebar `Customer / ZIP` Button + Payment Button Lock
     const paymentBtns = Adapter.findRegisterPaymentElements();
     let wrap = document.getElementById(Adapter.SIDEBAR_ZIP_WRAP_ID);
 
@@ -807,10 +826,10 @@
           zipBtn.type = "button";
           zipBtn.id = Adapter.SIDEBAR_ZIP_BTN_ID;
           zipBtn.className = "bici-sidebar-zip-btn";
-          zipBtn.textContent = "Select ZIP";
+          zipBtn.textContent = CONFIG.messages.customerButtonLabel;
           zipBtn.addEventListener("click", () => {
             if (zipBtn.disabled || !Adapter.isCustomerMissingFromSale()) return;
-            openZipPaneFromSidebar();
+            openCustomerPaneFromSidebar();
           });
           wrap.appendChild(zipBtn);
         }
@@ -825,27 +844,25 @@
       if (wrap.style.display !== desiredWrapDisplay) wrap.style.display = desiredWrapDisplay;
       const zipBtn = wrap.querySelector(`#${Adapter.SIDEBAR_ZIP_BTN_ID}`);
       if (zipBtn) {
-        const attachedZip = customerMissing ? "" : Adapter.getAttachedWalkInZip();
-        const nextBtnLabel = Core.formatSidebarZipButtonLabel(
+        const nextBtnLabel = Core.formatSidebarCustomerButtonLabel(
           customerMissing,
-          attachedZip,
-          cart.hasFleetItem
+          custInfo.zip,
+          custInfo.fleetName,
+          CONFIG.messages.customerButtonLabel
         );
         if (zipBtn.textContent !== nextBtnLabel) zipBtn.textContent = nextBtnLabel;
-        zipBtn.disabled = gate.disableSidebarZip;
-        zipBtn.classList.toggle("is-fleet-disabled", Boolean(customerMissing && cart.hasFleetItem));
-        zipBtn.classList.toggle("is-active", Boolean(!gate.disableSidebarZip && activeZipGatePrompt));
+        zipBtn.disabled = gate.disableCustomerBtn;
+        zipBtn.classList.toggle("is-active", Boolean(!gate.disableCustomerBtn && activeZipGatePrompt));
         zipBtn.removeAttribute("title");
         const zipTooltip = !customerMissing
-          ? attachedZip
-            ? `ZIP ${attachedZip} attached to sale.`
+          ? custInfo.zip
+            ? `ZIP ${custInfo.zip} attached to sale.`
+            : custInfo.fleetName
+            ? `Internal Fleet (${custInfo.fleetName}) attached to sale.`
             : CONFIG.messages.customerAttachedTooltip
-          : cart.hasFleetItem
-          ? CONFIG.messages.fleetNoZipTooltip
-          : CONFIG.messages.selectZipUnsetTooltip;
+          : CONFIG.messages.selectCustomerUnsetTooltip;
         zipBtn.setAttribute("data-bici-tooltip", zipTooltip);
-        // Mirror tooltip onto wrapper when button is disabled so Chrome mouseover always fires
-        if (gate.disableSidebarZip) {
+        if (gate.disableCustomerBtn) {
           wrap.setAttribute("data-bici-tooltip", zipTooltip);
         } else {
           wrap.removeAttribute("data-bici-tooltip");
@@ -873,26 +890,27 @@
     });
   }
 
-  function syncSafeModeHeaderZipButton() {
+  function syncSafeModeHeaderCustomerButton() {
     const safeZipBtn = document.getElementById("bici-qt-safe-zip-btn");
     if (!safeZipBtn) return;
-    const attachedZip = Adapter.getAttachedWalkInZip();
-    const hasNamedCustomer = !attachedZip && !Adapter.isCustomerMissingFromSale();
-    const label = attachedZip
-      ? `✓ ZIP ${attachedZip}`
-      : hasNamedCustomer
-      ? "✓ Customer Set"
-      : "Select ZIP";
+    const customerMissing = Adapter.isCustomerMissingFromSale();
+    const custInfo = customerMissing ? { zip: "", fleetName: "" } : Adapter.getAttachedCustomerInfo();
+    const label = Core.formatSidebarCustomerButtonLabel(
+      customerMissing,
+      custInfo.zip,
+      custInfo.fleetName,
+      CONFIG.messages.customerButtonLabel
+    );
     if (safeZipBtn.textContent !== label) {
       safeZipBtn.textContent = label;
     }
-    safeZipBtn.classList.toggle("is-attached", Boolean(attachedZip || hasNamedCustomer));
+    safeZipBtn.classList.toggle("is-attached", !customerMissing);
   }
 
   function syncAllRegisterEnhancements() {
     Adapter.safeRun("repairAjaxForms", () => Adapter.repairAjaxFormActions());
     if (isSafeMode()) {
-      Adapter.safeRun("safeModeHeaderZip", () => syncSafeModeHeaderZipButton());
+      Adapter.safeRun("safeModeHeaderCustomer", () => syncSafeModeHeaderCustomerButton());
       return;
     }
     Adapter.safeRun("legacyButtons", () => Adapter.syncLegacyButtonsVisibility(isCollapsed));
@@ -1034,7 +1052,6 @@
       zipShakeTimerId = null;
     }
     zipBtn.classList.remove("bici-zip-attention-shake");
-    // Force reflow so rapid consecutive clicks restart the CSS keyframe shake cleanly
     void zipBtn.offsetWidth;
     zipBtn.classList.add("bici-zip-attention-shake");
     zipShakeTimerId = setTimeout(() => {
@@ -1079,10 +1096,6 @@
     );
   }
 
-  /**
-   * Binds a single set of delegated event listeners (`click`, `submit`, `input`, `keydown`)
-   * on the persistent `#bici-quick-tile-root` element, plus document-level `Escape` navigation.
-   */
   function bindDelegatedPanelEvents(container) {
     container.addEventListener("click", (e) => {
       if (zipAttachmentInFlight) {
@@ -1093,7 +1106,7 @@
       const target = e.target;
       if (!target || typeof target.closest !== "function") return;
 
-      // 1. Collapse / Expand toggle button, Safe Mode header Select ZIP button, or collapsed header bar
+      // 1. Collapse / Expand toggle button, Safe Mode header Customer/ZIP button, or collapsed header bar
       if (target.closest("#bici-qt-safe-zip-btn")) {
         e.stopPropagation();
         captureBodyHeightForTransition(container);
@@ -1120,7 +1133,7 @@
         return;
       }
 
-      // 2. Fleet / Safety Banner action buttons
+      // 2. Fleet / $0 Sale Banner action buttons
       if (target.closest("#bici-bench-zero-btn")) {
         if (autoDiscountInFlight) return;
         autoDiscountInFlight = true;
@@ -1130,18 +1143,12 @@
         }, CONFIG.limitsAndTiming.discountInFlightResetMs);
         return;
       }
-      const finishBtn = target.closest("#bici-bench-finish-btn");
-      if (finishBtn) {
-        if (finishBtn.dataset.biciLocked === "1" || finishBtn.classList.contains("bici-payment-locked")) {
-          showHeaderToast(CONFIG.messages.lockedDistributionPrompt);
-          triggerSidebarZipAttentionShake();
-          return;
-        }
+      if (target.closest("#bici-bench-finish-btn")) {
         Adapter.navigateToCompleteZeroDollarSale();
         return;
       }
 
-      // 3. Back button inside ZIP Pane, Price Prompt, or Submenu
+      // 3. Back button inside Customer/ZIP Pane, Price Prompt, or Submenu
       if (target.closest("#bici-qt-back-btn")) {
         if (activeZipGatePrompt) {
           captureBodyHeightForTransition(container);
@@ -1229,10 +1236,15 @@
         return;
       }
 
-      // 8. ZIP Gate tile button click
+      // 8. Customer / ZIP / Fleet button click
       const zipBtn = target.closest(".bici-zip-gate-btn");
       if (zipBtn) {
-        handleSelectZipSubmission(container, zipBtn.getAttribute("data-zip"));
+        const fleetKey = zipBtn.getAttribute("data-fleet-key");
+        if (fleetKey) {
+          handleQuickCustomerSubmission(container, { fleetKey });
+        } else {
+          handleQuickCustomerSubmission(container, { zip: zipBtn.getAttribute("data-zip") });
+        }
       }
     });
 
@@ -1280,8 +1292,6 @@
       if (!allowed) e.preventDefault();
     });
 
-    // Document-level Escape steps cleanly back from ZIP Pane -> Submenu/Home, Prompt -> Submenu, or Submenu -> Home,
-    // without stealing Escape when focus is inside a native Lightspeed input/select outside Warp-Speed.
     if (!escapeListenerInstalled) {
       escapeListenerInstalled = true;
       document.addEventListener("keydown", (e) => {
@@ -1332,7 +1342,7 @@
       <div class="bici-qt-header">
         <div class="bici-qt-brand">
           <span class="bici-qt-badge">${Core.escapeHtml(CONFIG.branding.badgeLabel)}</span>
-          <span class="bici-qt-safe-pill" id="bici-qt-safe-mode-pill" style="display:none;" data-bici-tooltip="Safe Mode active — basic 7-tile menu only">${Core.escapeHtml(
+          <span class="bici-qt-safe-pill" id="bici-qt-safe-mode-pill" style="display:none;" data-bici-tooltip="Safe Mode active — basic 5-tile menu only">${Core.escapeHtml(
             CONFIG.branding.safeModeBadgeLabel || "SAFE MODE"
           )}</span>
           <div>
@@ -1344,14 +1354,16 @@
         </div>
         <div class="bici-qt-status-toast" id="bici-qt-toast"></div>
         <div class="bici-qt-controls">
-          <button type="button" class="bici-qt-header-zip-btn" id="bici-qt-safe-zip-btn" style="display:none;" data-bici-tooltip="Attach anonymous Walk-In Customer ZIP">Select ZIP</button>
+          <button type="button" class="bici-qt-header-zip-btn" id="bici-qt-safe-zip-btn" style="display:none;" data-bici-tooltip="Attach Walk-In Customer ZIP or Internal Fleet">${Core.escapeHtml(
+            CONFIG.messages.customerButtonLabel
+          )}</button>
           <button type="button" class="bici-qt-btn-collapse" id="bici-qt-toggle-collapse">
             ${CHEVRON_UP_SVG}
           </button>
         </div>
       </div>
       <div class="bici-bench-mode-banner" id="bici-bench-mode-banner" style="display:none;">
-        <span id="bici-bench-mode-msg">🔧 <strong>FLEET PARTS CHECKOUT</strong></span>
+        <span id="bici-bench-mode-msg">🔧 <strong>INTERNAL FLEET CHECKOUT</strong></span>
         <div class="bici-bench-banner-actions">
           <button type="button" class="bici-bench-zero-btn" id="bici-bench-zero-btn" style="display:none;">Apply 100% Shop / Fleet Use ($0)</button>
           <button type="button" class="bici-bench-zero-btn" id="bici-bench-finish-btn" style="display:none;">✓ Complete $0 Checkout →</button>
@@ -1365,11 +1377,6 @@
     renderPanel(panel);
   }
 
-  /**
-   * Runs Full-Mode host-page hooks (location tax-discount filtering & 8s-TTL cross-page automations).
-   * Returns true if the current page is a cross-page target (`disp_trans_discount` or completed `$0` payment)
-   * where the register overlay should not mount.
-   */
   function runPreMountHostHooks() {
     if (isSafeMode()) return false;
     Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
@@ -1379,8 +1386,6 @@
     return crossPageResult === "discount_page" || crossPageResult === "completed_zero_sale";
   }
 
-  // Styles are preloaded via manifest `document_start`, while JS DOM mounting and `MutationObserver`
-  // start strictly once HTML parsing finishes (`DOMContentLoaded`) and operating mode is resolved.
   const observer = new MutationObserver((mutations) => {
     if (operatingMode === "off" || Adapter.isSelfMutationBatch(mutations)) return;
 

@@ -4,8 +4,8 @@
  * Single source of truth for:
  *   1. Extension version, UI branding, and operational timing/validation constants.
  *   2. Shop location rules, tax-offset discount IDs, and 100% internal fleet write-off discount ID.
- *   3. Walk-In anonymous customer ZIP groups (South County, North County & SYV, Out of Area).
- *   4. All 7 category tiles, duration selector bars, and 30 catalog items (System IDs, Item IDs, prices, presets).
+ *   3. Universal Customer / ZIP quick-picker profiles (18 Walk-In ZIPs + 2 Internal Program Fleets).
+ *   4. All 5 category tiles, duration selector bars, and 21 catalog items (System IDs, Item IDs, prices, presets).
  *   5. Lightspeed Retail (R-Series) BackOffice reference configuration for provisioning or auditing an account.
  *
  * To adapt this extension for another community bike shop on Lightspeed R-Series, update ONLY this file.
@@ -18,10 +18,10 @@
   const namespace = (root.BiciWarpSpeed = root.BiciWarpSpeed || {});
 
   const CONFIG = {
-    version: "1.2.0",
+    version: "1.3.0",
 
     branding: {
-      badgeLabel: "MOVE Warp-Speed v1.2",
+      badgeLabel: "MOVE Warp-Speed v1.3",
       safeModeBadgeLabel: "SAFE MODE",
       title: "Bici Centro Register",
       collapsedSubtitle: "Collapsed — Standard Lightspeed View Active (Click bar to expand)"
@@ -36,14 +36,14 @@
           title: "Full Mode",
           badge: "Default",
           description:
-            "Standard 7-tile menu with quick price presets, Select ZIP, and 1-click $0 checkouts."
+            "Standard 5-tile menu with quick price presets, Customer / ZIP, and 1-click $0 checkouts."
         },
         {
           id: "safe",
           title: "Safe Mode",
           badge: "Backup",
           description:
-            "Basic 7-tile menu and Select ZIP only. Use if Full Mode isn't working properly."
+            "Basic 5-tile menu and Customer / ZIP only. Use if Full Mode isn't working properly."
         },
         {
           id: "off",
@@ -74,17 +74,16 @@
       zipAttentionShakeMs: 450
     },
 
-    // Centralized user-facing tooltip & alert copy
+    // Centralized user-facing button, tooltip & alert copy
     messages: {
-      lockedPaymentPrompt: "Click 'Select ZIP' to enable payment.",
-      lockedDistributionPrompt: "Click 'Select ZIP' to complete distribution.",
-      selectZipUnsetTooltip: "Select customer ZIP code to enable payment.",
+      customerButtonLabel: "Customer / ZIP",
+      lockedPaymentPrompt: "Click 'Customer / ZIP' (or Search Customers) to enable payment.",
+      selectCustomerUnsetTooltip: "Select Walk-In ZIP, Fleet, or Customer to enable payment.",
       customerAttachedTooltip: "Customer attached to sale.",
-      fleetNoZipTooltip: "Internal Fleet Parts checkouts do not use a customer or ZIP.",
+      fleetAwaitingItemsPrompt: "Add parts (and optional repair labor) to this Internal Fleet ticket first.",
       fleetNeedsDiscountPrompt: "Click 'Apply 100% Shop / Fleet Use ($0)' on the banner above first.",
-      fleetHasCustomerPrompt: "Remove the attached customer (or delete the Fleet Parts line) to continue.",
       fleetIncompatibleMixPrompt:
-        "Separate customer items (Labor, Stand Time, Donations, or Safety Gear) from Fleet Parts.",
+        "Remove DIY Stand Time or Donations from this Internal Fleet ticket to continue.",
       alreadyAttachedCustomerError:
         "A customer is already attached to this sale (click 'Remove' next to the customer name first if you want to change it).",
       missingItemInputError: "Could not locate Lightspeed Item input box on this screen."
@@ -118,9 +117,9 @@
       customButtonLabels: ["stand time"]
     },
 
-    // Anonymous Walk-In Customer ZIP selector groups (`Customers -> Walk-In, ZIP <zip>`)
-    // When `customerId` is set, `Select ZIP` attaches directly via `register.php?form_name=select_customer&customer_id=<id>`,
-    // bypassing Lightspeed's `#register_customer_search` POST form (which Lightspeed's own `Delete All` XHR corrupts to `ajax_forms.php`).
+    // Universal Customer / ZIP & Internal Fleet Quick Picker
+    // Attaches directly via `register.php?form_name=select_customer&customer_id=<id>` on live `register.php`
+    // (immune to Lightspeed's `Delete All` -> `ajax_forms.php` form-action bug).
     zipCapture: {
       customerSearchPrefix: "ZIP ",
       southCounty: {
@@ -155,6 +154,25 @@
         tooltip: "Out of Area / Visitor (Walk-In ZIP 00000)",
         zip: "00000",
         customerId: "8845"
+      },
+      fleetCustomers: {
+        title: "Internal Program Fleets",
+        items: [
+          {
+            key: "education",
+            label: "Education Fleet",
+            searchQuery: "Fleet - Education",
+            customerId: "8850",
+            tooltip: "Internal Youth Education Fleet (attaches Fleet - Education)"
+          },
+          {
+            key: "cwa",
+            label: "CWA Trishaws",
+            searchQuery: "Fleet - CWA Trishaws",
+            customerId: "8851",
+            tooltip: "Internal Cycling Without Age Trishaw Fleet (attaches Fleet - CWA Trishaws)"
+          }
+        ]
       }
     },
 
@@ -184,17 +202,16 @@
       }
     },
 
-    // Ordered 7-Tile Register Catalog.
+    // Ordered 5-Tile Register Catalog (14 Custom Non-Inventory SKUs + 7 Retail Staples = 21 Items).
     // `title` is shared by both the top-level Home Tile and the open Submenu Header.
-    menuOrder: ["labor", "diy", "bikes", "usedParts", "newParts", "safety", "bench"],
+    menuOrder: ["labor", "diy", "bikes", "usedParts", "newParts"],
 
     menus: {
       labor: {
         title: "Service & Repair Labor",
         theme: "bici-theme-cyan",
-        role: "standard",
         hideCartTaxFields: true,
-        disallowInFleetCheckout: true,
+        disallowInFleetCheckout: false,
         items: [
           {
             name: "Acoustic Bike Labor — 10 Min ($60/hr)",
@@ -231,17 +248,6 @@
             }
           },
           {
-            name: "Flat Fix Labor",
-            lsDescription: "Labor - Flat Fix",
-            sku: "SVC-FLAT-FIX",
-            systemId: "210000008164",
-            itemId: "7857",
-            unitPrice: 15.0,
-            taxable: false,
-            taxClassId: "4",
-            category: "None"
-          },
-          {
             name: "Custom Repair Labor",
             lsDescription: "Labor - Custom Repair Amount",
             lsAliases: ["repair"],
@@ -261,7 +267,6 @@
       diy: {
         title: "DIY Stand Time & Donations",
         theme: "bici-theme-green",
-        role: "standard",
         hideCartTaxFields: true,
         disallowInFleetCheckout: true,
         items: [
@@ -314,8 +319,8 @@
       bikes: {
         title: "Used Bikes",
         theme: "bici-theme-orange",
-        role: "standard",
         hideCartTaxFields: true,
+        disallowInFleetCheckout: false,
         items: [
           {
             name: "Refurbished Adult Bike",
@@ -362,8 +367,8 @@
       usedParts: {
         title: "Used Parts",
         theme: "bici-theme-purple",
-        role: "standard",
         hideCartTaxFields: true,
+        disallowInFleetCheckout: false,
         items: [
           {
             name: "Used Wheels, Tires & Tubes",
@@ -436,8 +441,8 @@
       newParts: {
         title: "New Parts",
         theme: "bici-theme-blue",
-        role: "standard",
         hideCartTaxFields: true,
+        disallowInFleetCheckout: false,
         items: [
           {
             name: "New Tube 26x1.95-2.125 Schrader",
@@ -517,116 +522,6 @@
             category: "New Parts & Accessories"
           }
         ]
-      },
-
-      safety: {
-        title: "Free Safety Gear",
-        theme: "bici-theme-rose",
-        role: "safetyDistribution",
-        hideCartTaxFields: true,
-        hideCartPriceFields: true,
-        disallowInFleetCheckout: true,
-        items: [
-          {
-            name: "Free Light Set",
-            lsDescription: "Safety Light Set - Community Distribution",
-            sku: "DIST-SAFETY-LIGHTS",
-            systemId: "210000008177",
-            itemId: "7870",
-            unitPrice: 0.0,
-            taxable: false,
-            taxClassId: "1",
-            category: "Donations"
-          },
-          {
-            name: "Free Helmet",
-            lsDescription: "Safety Helmet - Community Distribution",
-            sku: "DIST-SAFETY-HELMET",
-            systemId: "210000008178",
-            itemId: "7871",
-            unitPrice: 0.0,
-            taxable: false,
-            taxClassId: "1",
-            category: "Donations"
-          }
-        ]
-      },
-
-      bench: {
-        title: "Fleet Parts",
-        theme: "bici-theme-stone",
-        role: "fleetCheckout",
-        hideCartTaxFields: true,
-        hideCartPriceFields: true,
-        hideCartQtyField: true,
-        items: [
-          {
-            name: "Shop Floor Bike Refurbishment",
-            lsDescription: "Bench Work - Floor Bike Refurbishment",
-            sku: "BENCH-FLOOR-REFURB",
-            systemId: "210000008179",
-            itemId: "7872",
-            unitPrice: 0.0,
-            taxable: false,
-            taxClassId: "4",
-            category: "None"
-          },
-          {
-            name: "Education Fleet — South County",
-            lsDescription: "Fleet Maint - Education South County",
-            sku: "FLEET-EDU-SOUTH",
-            systemId: "210000008180",
-            itemId: "7873",
-            unitPrice: 0.0,
-            taxable: false,
-            taxClassId: "4",
-            category: "None"
-          },
-          {
-            name: "Education Fleet — North County",
-            lsDescription: "Fleet Maint - Education North County",
-            sku: "FLEET-EDU-NORTH",
-            systemId: "210000008181",
-            itemId: "7874",
-            unitPrice: 0.0,
-            taxable: false,
-            taxClassId: "4",
-            category: "None"
-          },
-          {
-            name: "Education Fleet — Santa Ynez Valley",
-            lsDescription: "Fleet Maint - Education SYV",
-            sku: "FLEET-EDU-SYV",
-            systemId: "210000008182",
-            itemId: "7875",
-            unitPrice: 0.0,
-            taxable: false,
-            taxClassId: "4",
-            category: "None"
-          },
-          {
-            name: "Cycling Without Age — Trishaw Fleet",
-            lsDescription: "Fleet Maint - CWA Trishaw Fleet",
-            sku: "FLEET-CWA-TRISHAW",
-            systemId: "210000008183",
-            itemId: "7876",
-            unitPrice: 0.0,
-            taxable: false,
-            taxClassId: "4",
-            category: "None"
-          },
-          {
-            name: "Bike Valet & Events Fleet",
-            lsDescription: "Fleet Maint - Bike Valet & Events",
-            sku: "FLEET-VALET-EVENTS",
-            systemId: "210000008200",
-            itemId: "7893",
-            unitPrice: 0.0,
-            taxable: false,
-            taxClassId: "4",
-            category: "None"
-          }
-        ]
       }
     },
 
@@ -663,8 +558,8 @@
         { salesTaxId: "6", name: "Exempt", ratePercent: 0.0 }
       ],
       taxClasses: [
-        { taxClassId: "1", name: "Item", notes: "Taxable retail parts, used bikes, and used parts (with per-item tax unchecked on $0 safety gear and donations)." },
-        { taxClassId: "4", name: "Labor", notes: "0% non-taxable bicycle repair labor, DIY stand time, and internal fleet checkouts per CA CDTFA Reg. 1546." }
+        { taxClassId: "1", name: "Item", notes: "Taxable retail parts, used bikes, and used parts (with per-item tax unchecked on donations)." },
+        { taxClassId: "4", name: "Labor", notes: "0% non-taxable bicycle repair labor and DIY stand time per CA CDTFA Reg. 1546." }
       ],
       discounts: [
         { discountId: "19", name: "Shop / Fleet Use - 100%", percent: 100.0, requireCustomer: false, scope: "all" },
@@ -672,7 +567,6 @@
         { discountId: "20", name: "Exact Amount - Tax Discount (SM)", percent: 8.04, requireCustomer: false, scope: ["2"] },
         { discountId: "15", name: "Community Access - 100%", percent: 100.0, requireCustomer: false, scope: "all" },
         { discountId: "16", name: "Community Access - 50%", percent: 50.0, requireCustomer: false, scope: "all" },
-        { discountId: "17", name: "Partner / Program Referral - 100%", percent: 100.0, requireCustomer: false, scope: "all" },
         { discountId: "4", name: "Staff / Volunteer - 25%", percent: 25.0, requireCustomer: false, scope: "all" },
         { discountId: "10", name: "10% off Promotion", percent: 10.0, requireCustomer: false, scope: "all" }
       ],
@@ -680,6 +574,11 @@
         name: "Anonymous ZIP",
         customerTypeId: "12",
         namingPattern: "Walk-In, ZIP <zip>"
+      },
+      internalFleetCustomerType: {
+        name: "Internal Fleet",
+        customerTypeId: "13",
+        namingPattern: "Fleet - <Fleet or School Name>"
       },
       // Option 2 Native Fallback (`Settings -> Custom Menus -> Register: Sale Tab`, Menu ID: 1)
       // STAGED SPECIFICATION ONLY — NOT YET INSTALLED IN LIVE BACKOFFICE (account-wide setting across SB, SM, SBCC).
@@ -695,7 +594,7 @@
             toolbarTitle: "1. Labor",
             submenuName: "WS 1 - Service & Repair Labor",
             sortOrder: 4,
-            buttonSystemIds: ["210000008163", "210000008166", "210000008164", "210000008199"]
+            buttonSystemIds: ["210000008163", "210000008166", "210000008199"]
           },
           {
             menuKey: "diy",
@@ -738,27 +637,6 @@
               "210000000013",
               "210000000745"
             ]
-          },
-          {
-            menuKey: "safety",
-            toolbarTitle: "6. Safety Gear",
-            submenuName: "WS 6 - Free Safety Gear",
-            sortOrder: 9,
-            buttonSystemIds: ["210000008177", "210000008178"]
-          },
-          {
-            menuKey: "bench",
-            toolbarTitle: "7. Fleet Parts",
-            submenuName: "WS 7 - Fleet Parts",
-            sortOrder: 10,
-            buttonSystemIds: [
-              "210000008179",
-              "210000008180",
-              "210000008181",
-              "210000008182",
-              "210000008183",
-              "210000008200"
-            ]
           }
         ]
       }
@@ -771,17 +649,14 @@
   function buildDerivedLookups(cfg) {
     const systemIdToItemId = {};
     const itemBySystemId = {};
-    const safetyDescriptions = [];
-    const fleetDescriptions = [];
     const fleetConflictDescriptions = [];
     const newPartsDescriptions = [];
     const hideTaxDescriptions = [];
-    const hidePriceDescriptions = [];
-    const hideQtyDescriptions = [];
     const promptPriceSpecs = [];
     const timedSpecsByDesc = [];
     const allowedWalkInZips = [];
     const zipToCustomerId = {};
+    const fleetByKey = {};
     const legacyCustomButtonLabels = [];
 
     const pushUniqueLower = (arr, str) => {
@@ -821,6 +696,18 @@
           }
         }
       });
+
+      const fleetItems = (cfg.zipCapture.fleetCustomers && cfg.zipCapture.fleetCustomers.items) || [];
+      fleetItems.forEach((fl) => {
+        if (fl && fl.key) {
+          fleetByKey[fl.key] = {
+            key: String(fl.key),
+            label: String(fl.label || fl.key),
+            searchQuery: String(fl.searchQuery || ""),
+            customerId: fl.customerId && /^\d+$/.test(String(fl.customerId)) ? String(fl.customerId) : null
+          };
+        }
+      });
     }
 
     cfg.menuOrder.forEach((menuKey) => {
@@ -835,27 +722,16 @@
 
         const matchStrings = [item.lsDescription, item.name].concat(item.lsAliases || []);
 
-        if (menu.role === "safetyDistribution") {
-          matchStrings.forEach((s) => pushUniqueLower(safetyDescriptions, s));
-        } else if (menu.role === "fleetCheckout") {
-          matchStrings.forEach((s) => pushUniqueLower(fleetDescriptions, s));
-        } else if (menuKey === "newParts") {
+        if (menuKey === "newParts") {
           matchStrings.forEach((s) => pushUniqueLower(newPartsDescriptions, s));
         }
 
         if (menu.disallowInFleetCheckout) {
-          // Use exact Lightspeed descriptions & UI names (skipping broad 1-word aliases like "repair" so retail "Tire Repair Kit" is never false-flagged)
           [item.lsDescription, item.name].forEach((s) => pushUniqueLower(fleetConflictDescriptions, s));
         }
 
         if (menu.hideCartTaxFields) {
           matchStrings.forEach((s) => pushUniqueLower(hideTaxDescriptions, s));
-        }
-        if (menu.hideCartPriceFields) {
-          matchStrings.forEach((s) => pushUniqueLower(hidePriceDescriptions, s));
-        }
-        if (menu.hideCartQtyField) {
-          matchStrings.forEach((s) => pushUniqueLower(hideQtyDescriptions, s));
         }
 
         if (item.promptPrice) {
@@ -890,15 +766,11 @@
       itemBySystemId,
       allowedWalkInZips,
       zipToCustomerId,
+      fleetByKey,
       legacyCustomButtonLabels,
-      safetyDescriptions,
-      fleetDescriptions,
       fleetConflictDescriptions,
-      zeroDollarDescriptions: safetyDescriptions.concat(fleetDescriptions),
       newPartsDescriptions,
       hideTaxDescriptions,
-      hidePriceDescriptions,
-      hideQtyDescriptions,
       promptPriceSpecs,
       timedSpecsByDesc
     };

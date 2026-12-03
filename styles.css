@@ -371,7 +371,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   line-height: 1.25;
 }
 
-/* Color Themes for 7 Home Tiles & Active Subpane Containers */
+/* Color Themes for 5 Home Tiles & Active Subpane Containers */
 .bici-theme-cyan {
   background: #cffafe;
   border-color: #06b6d4;
@@ -396,16 +396,6 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   background: #dbeafe;
   border-color: #2563eb;
   color: #1e3a8a;
-}
-.bici-theme-rose {
-  background: #ffe4e6;
-  border-color: #f43f5e;
-  color: #881337;
-}
-.bici-theme-stone {
-  background: #e7e5e4;
-  border-color: #78716c;
-  color: #1c1917;
 }
 
 /* Submenu Active Pane Wrapper */
@@ -637,12 +627,19 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   color: #991b1b;
 }
 
-/* Select Anonymous Customer ZIP Pane (3-Section Aligned 9-Column Pill Grid) */
+/* Customer / ZIP & Internal Fleet Quick-Picker Pane */
 .bici-zip-gate-pane {
   background: #fffbeb;
   border-color: #d97706;
   color: #78350f;
   padding: 11px 14px;
+}
+
+.bici-zip-gate-hint {
+  font-size: 12px;
+  font-weight: 500;
+  color: #78350f;
+  margin-top: 2px;
 }
 
 .bici-zip-gate-row {
@@ -667,6 +664,27 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
   gap: 8px;
+}
+
+.bici-zip-bottom-split {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.bici-zip-bottom-split .bici-zip-gate-row {
+  margin-bottom: 0;
+}
+
+.bici-zip-visitor-wrap {
+  display: flex;
+}
+
+.bici-fleet-gate-grid {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 #bici-quick-tile-root button.bici-zip-gate-btn {
@@ -699,7 +717,20 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
 }
 
 #bici-quick-tile-root button.bici-zip-gate-btn-visitor {
+  min-width: 108px !important;
+  padding: 6px 14px !important;
   background: #f8fafc !important;
+}
+
+#bici-quick-tile-root button.bici-fleet-gate-btn {
+  padding: 6px 15px !important;
+  background: #f1f5f9 !important;
+  border-color: #64748b !important;
+}
+
+#bici-quick-tile-root button.bici-fleet-gate-btn:hover {
+  background: #e2e8f0 !important;
+  border-color: #0f172a !important;
 }
 
 /* Right-Sidebar Select ZIP Button & Locked Payment Controls */
@@ -761,12 +792,6 @@ button.bici-sidebar-zip-btn:disabled {
   box-shadow: none;
   opacity: 0.92;
   pointer-events: none;
-}
-
-button.bici-sidebar-zip-btn.is-fleet-disabled:disabled {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-  color: #475569;
 }
 
 .bici-payment-locked {

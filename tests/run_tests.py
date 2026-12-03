@@ -137,21 +137,22 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             fail(f"({mode}) {msg} | telemetry={json.dumps(data)}")
 
     if mode == "e2e":
-        check(data["sidebarZipCheck"]["btnText"] == "Select ZIP", "Select ZIP label")
-        check(data["sidebarZipCheck"]["isDirectlyAboveCard"] is True, "Select ZIP above Card")
+        check(data["sidebarZipCheck"]["btnText"] == "Customer / ZIP", "Customer / ZIP label")
+        check(data["sidebarZipCheck"]["isDirectlyAboveCard"] is True, "Customer / ZIP above Card")
         check(data["sidebarZipCheck"]["cardLockedInitially"] is True, "Card locked initially")
         check(
             data["sidebarZipCheck"]["safeHeaderControlsHiddenInFullMode"] is True,
-            "Safe Mode header pill and header Select ZIP button hidden in Full Mode",
+            "Safe Mode header pill and header Customer / ZIP button hidden in Full Mode",
         )
+        check(len(data["homeTiles"]) == 5, "5 top-level category tiles rendered")
         check(data["cardClicksBlocked"] == 0 and data["otherPayBlocked"] == 0, "Locked payment clicks blocked")
         check(
             data["customTooltipCheck"]["visibleOnHover"] is True
-            and data["customTooltipCheck"]["text"] == "Click 'Select ZIP' to enable payment."
+            and data["customTooltipCheck"]["text"] == "Click 'Customer / ZIP' (or Search Customers) to enable payment."
             and data["customTooltipCheck"]["hasNoNativeTitle"] is True,
             "Lightspeed-styled dark popover tooltip rendered on locked Card hover",
         )
-        check(data["zipBtnShookOnBlockedClick"] is True, "Select ZIP shook with red focus ring on blocked payment click")
+        check(data["zipBtnShookOnBlockedClick"] is True, "Customer / ZIP shook with red focus ring on blocked payment click")
         check(data["toastVisibleAfterBlockedPay"] is True, "Toast displayed on blocked payment")
         check(data["toastSurvivedRender"] is True, "Toast survived tile navigation renderPanel()")
         check(data["usedBikesSubmenuTitle"] == "Used Bikes", "Used Bikes title unified")
@@ -164,9 +165,13 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["rowPrices"] == {"77701": "$35.00", "77702": "$48.50", "77703": "$175.00"}, "Exact custom prices saved")
         check(
             data["zipGateOpened"] and data["zipGateClosedAfterPick"] and data["selectZipDisabledAfterPick"],
-            "Select ZIP lifecycle",
+            "Customer / ZIP lifecycle",
         )
         check(data["zipGateHasNoManualInput"] is True, "Manual ZIP trap input removed")
+        check(
+            data["fleetButtonsRenderedInPicker"] == ["education", "cwa"],
+            "Internal Program Fleet buttons rendered inside Customer / ZIP picker",
+        )
         check(data["returnedToHomePaneOnZipPick"] is True, "Returned to top-level Home pane on ZIP pick")
         check(data["heightTransitionCount"] >= 1, "Animated #bici-qt-body height when pane heights differ")
         check(data["selectZipLabelAfterPick"] == "✓ ZIP 93101", "Sidebar button displays ✓ ZIP 93101 once attached")
@@ -177,21 +182,25 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["cardClicksAllowed"] == 1 and data["paymentClicksAllowed"] == 1, "Payments unlocked after ZIP")
         check(data["editRowOpenCountAfterAll"] == 0, "Zero edit rows left open")
     elif mode == "zero_gate":
+        check(data["fleetAttachedLabel"] == "✓ Fleet: Education", "Education Fleet attached via Customer / ZIP")
+        check(data["emptyFleetCardLocked"] is True, "Empty Internal Fleet ticket keeps Card locked")
         check(
-            data["benchOnlyCardLocked"] is False and data["benchOnlyFinishDisabled"] is False,
-            "Fleet $0 unlocked without ZIP",
+            data["fleetLaborAndPartsNoConflict"] is True,
+            "Repair Labor + Parts allowed together on Internal Fleet ticket without conflict",
         )
-        check(data["benchOnlyPaymentAllowed"] == 1, "Fleet $0 checkout allowed")
-        check(data["safetyFinishDisabledBeforeZip"] is True, "Safety $0 locked before ZIP")
         check(
-            data["lockedSafetyClickBlockedAndAlerted"] is True,
-            "Clicking locked Safety $0 finish button triggers alert toast + Select ZIP shake",
+            data["fleetZeroCardLocked"] is False and data["fleetZeroFinishLabel"] == "✓ Complete $0 Checkout →",
+            "Internal Fleet $0 checkout unlocked after 100% Shop / Fleet Use",
         )
-        check(data["safetyFinishDisabledAfterZip"] is False, "Safety $0 unlocked after ZIP")
-        check(data["safetyExpiringTokenValid"] is True, "Expiring JSON token written for $0 finish")
+        check(data["fleetZeroPaymentAllowed"] == 1, "Fleet $0 checkout allowed")
+        check(
+            data["customerZeroBannerShown"] is True,
+            "100%-discounted retail safety gear with Walk-In ZIP shows Complete $0 Sale banner",
+        )
+        check(data["customerZeroExpiringTokenValid"] is True, "Expiring JSON token written for $0 finish")
     elif mode == "native_cust":
-        check(data["zipGateOpened"] and data["zipGateAutoClosed"], "Native customer attach auto-closed ZIP pane")
-        check(data["selectZipDisabled"] is True and data["cardLocked"] is False, "Select ZIP disabled & Card unlocked")
+        check(data["zipGateOpened"] and data["zipGateAutoClosed"], "Native customer attach auto-closed Customer / ZIP pane")
+        check(data["selectZipDisabled"] is True and data["cardLocked"] is False, "Customer / ZIP disabled & Card unlocked")
         check(data["selectZipLabelAfterNative"] == "✓ Customer Set", "Sidebar button displays ✓ Customer Set for named customer")
     elif mode == "location_sm":
         check(data["firstZipInSantaMaria"] == "93427", "Santa Maria sorts North County group first (starting with ascending 93427)")
@@ -202,13 +211,13 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
     elif mode == "fleet_discount_loop":
         check(
             data["amberBannerShown"] is True and data["cardLockedWhileUnzeroed"] is True,
-            "Amber banner & lock when Fleet + $5.98 part",
+            "Amber banner & lock when Education Fleet + $5.98 part",
         )
         check(data["fleetDiscountTokenSet"] is True, "Expiring fleet discount token set")
         check(data["autoSelectedDiscountId"] == "19" and data["autoClickedApply"] is True, "Auto-applied Discount ID 19")
         check(data["subtotalStayedNonZero"] is True, "Subtotal remained $5.98 while Total dropped to $0.00")
         check(
-            data["greenBannerAfterDiscount"] is True and data["cardUnlockedWithoutZipAfterDiscount"] is True,
+            data["greenBannerAfterDiscount"] is True and data["cardUnlockedAfterDiscount"] is True,
             "Green banner & unlocked after $0 Total despite $5.98 Subtotal",
         )
     elif mode == "mixed_cart_and_collapse":
@@ -218,7 +227,7 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         )
         check(
             data["mixedCartBannerHidden"] is True and data["mixedCartPaymentStillLockedWithoutZip"] is True,
-            "Mixed Safety + Paid hides $0 banner",
+            "Paid cart without Customer / ZIP hides $0 banner and locks payment",
         )
         check(data["collapsedPersistedToSession"] is True, "Collapsed mode persisted to sessionStorage")
         check(
@@ -229,6 +238,7 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             "Collapsed escape-hatch restores native controls",
         )
     elif mode == "shared_wrapper_and_escape":
+        check(data["escapedCustomerPaneToHome"] is True, "Escape navigates Customer / ZIP -> Home")
         check(data["zeroPriceShowsError"] is True, "$0 price shows inline error")
         check(data["escapedPromptToSubmenu"] is True, "Escape navigates Prompt -> Submenu")
         check(
@@ -240,21 +250,26 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             data["sharedBoxStayedVisible"] and data["sharedPriceStayedVisible"] and data["sharedEmpHidden"],
             "Shared wrapper kept Price visible while hiding Employee",
         )
-        check(data["safetyIsolatedDollarRemoved"] is True, "Isolated $ sign hidden/stripped on Safety Gear edit_row")
-        check(data["safetyQtyKeptVisible"] is True, "Qty. stays visible on Tile 6 Safety Gear")
-        check(data["fleetQtyHidden"] is True, "Qty. label & input hidden on Tile 7 Fleet Parts while value=1 preserved")
         check(data["descLinkCollapsedRow"] is True, "Clicking description link collapsed row")
     elif mode == "fleet_and_unpriced_guards":
-        check(data["fleetDisablesSelectZip"] is True, "Guard #1a: Fleet Parts disables Select ZIP as No ZIP (Fleet Use)")
-        check(data["fleetDonationConflict"] is True, "Guard #2: Fleet Parts + Cash Donation triggers conflict & hides 100% discount")
-        check(data["fleetWithCustomerConflict"] is True, "Guard #1b: Fleet Parts + attached customer triggers conflict & locks payment")
-        check(data["unpricedBikeBlocked"] is True, "Guard #3a: Unpriced $0 Used Bike locks payment even with customer attached")
-        check(data["discounted100PercentBikeAllowed"] is True, "Guard #3b: $150 Used Bike discounted 100% to $0 unlocks cleanly")
+        check(data["cwaFleetSidebarLabel"] == "✓ Fleet: CWA Trishaws", "CWA Trishaws Fleet attached via Customer / ZIP")
+        check(data["fleetDonationConflict"] is True, "Fleet ticket + Cash Donation triggers conflict & hides 100% discount")
+        check(
+            data["schoolFleetRecognized"] is True,
+            "Native Search Customers 'Fleet - Adams School' recognized as Internal Fleet with Repair Labor allowed",
+        )
+        check(data["unpricedBikeBlocked"] is True, "Unpriced $0 Used Bike locks payment even with customer attached")
+        check(
+            data["discounted100PercentBikeAllowed"] is True,
+            "$150 Used Bike discounted 100% to $0 shows 1-click Complete $0 Sale and unlocks cleanly",
+        )
         check(data["ajaxFormsActionHealed"] is True, "Heals Lightspeed Delete All action=/ajax_forms.php bug back to /register.php")
     elif mode == "safe_mode_standard":
         check(
-            data["safeModePillVisible"] is True and data["headerZipVisible"] is True,
-            "Safe Mode shows SAFE MODE pill and header Select ZIP button",
+            data["safeModePillVisible"] is True
+            and data["headerZipVisible"] is True
+            and data["headerZipInitialLabel"] == "Customer / ZIP",
+            "Safe Mode shows SAFE MODE pill and header Customer / ZIP button",
         )
         check(
             data["noSidebarZipInjected"] is True
@@ -274,15 +289,19 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             "Safe Mode hands custom-price items to native Lightspeed edit_row and refuses to overwrite an already-attached customer",
         )
     elif mode == "safe_mode_broken_dom":
-        check(data["mountedViaFallback"] is True, "Safe Mode mounts via body/main fallback when #add_search_item_text is missing")
+        check(data["mountedViaFallback"] is True, "Safe Mode mounts 5 tiles via body/main fallback when #add_search_item_text is missing")
         check(
-            [c["itemId"] for c in data["addMultipleCalls"]] == ["7857", "7862"],
+            [c["itemId"] for c in data["addMultipleCalls"]] == ["7856", "7862"],
             "Safe Mode adds both fixed and prompt-price SKUs via addMultipleUserItems fallback when search input is missing",
         )
         check(
             data["zipGridOpenedInBrokenDom"] is True
-            and data["navigatedUrls"] == ["register.php?form_name=select_customer&customer_id=8828"],
-            "Safe Mode navigates to direct select_customer URL for Customer ID 8828 when #find_customer_text is missing",
+            and data["navigatedUrls"]
+            == [
+                "register.php?form_name=select_customer&customer_id=8828",
+                "register.php?form_name=select_customer&customer_id=8850",
+            ],
+            "Safe Mode navigates to direct select_customer URLs for both Walk-In 93101 (8828) and Education Fleet (8850)",
         )
     elif mode == "off_mode":
         check(
@@ -300,7 +319,7 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
     elif mode == "popup_mode_switch":
         check(
             data["cardCount"] == 3
-            and data["badgeText"] == "MOVE Warp-Speed v1.2"
+            and data["badgeText"] == "MOVE Warp-Speed v1.3"
             and data["initialSelected"] == "full",
             "Toolbar popup renders all 3 modes with Full Mode selected by default",
         )
