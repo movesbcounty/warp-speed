@@ -747,10 +747,18 @@ button.bici-sidebar-btn-complete-zero {
   color: #ffffff;
 }
 
-button.bici-sidebar-btn-complete-zero:hover {
+button.bici-sidebar-btn-complete-zero:hover:not(:disabled) {
   background: linear-gradient(180deg, #15803d 0%, #166534 100%);
   border-color: #14532d;
   transform: translateY(-1px);
+}
+
+button.bici-sidebar-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+  pointer-events: none;
 }
 
 button.bici-sidebar-zip-btn {

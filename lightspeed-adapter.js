@@ -17,9 +17,13 @@
       navigateTo: (url) => {
         window.location.href = url;
       },
+      replaceLocation: (url) => {
+        window.location.replace(url);
+      },
       reloadPage: () => {
         window.location.reload();
-      }
+      },
+      fetchRequest: (url, init) => window.fetch(url, init)
     },
     namespace.env || {}
   );
@@ -798,32 +802,25 @@
   function getCartSummary() {
     const tables = getRegisterCartTables();
     const itemRows = [];
+    let hasOpenEditRow = false;
 
     tables.forEach((t) => {
       Array.from(t.querySelectorAll("tr")).forEach((tr) => {
         if (tr.closest("thead, tfoot")) return;
-        if (tr.classList.contains("edit_row")) return;
+        if (tr.classList.contains("edit_row")) {
+          hasOpenEditRow = true;
+          return;
+        }
         const isLightspeedLineRow =
           tr.classList.contains("popdisplay_line") ||
           tr.getAttribute("data-automation") === "saleLineItem" ||
-          /^line_\d+_3$/i.test(tr.id || "") ||
+          /^line_\d+/i.test(tr.id || "") ||
           Boolean(
-            tr.querySelector('a[data-automation="saleLineItemDescriptionLink"], a[data-automation="trashBinButton"]')
+            tr.querySelector(
+              'a[data-automation="saleLineItemDescriptionLink"], a[data-automation="trashBinButton"], a[onclick*="removeLine"], input[id^="transaction_line_qout_"]'
+            )
           );
         if (isLightspeedLineRow) {
-          itemRows.push(tr);
-          return;
-        }
-        const tds = tr.querySelectorAll("td");
-        const txt = (tr.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
-        if (
-          tds.length >= 3 &&
-          txt.length > 0 &&
-          !txt.includes("apply discount") &&
-          !txt.includes("set tax") &&
-          !txt.includes("show notes") &&
-          !/^(subtotal|fees|discounts|tax|total)\b/.test(txt)
-        ) {
           itemRows.push(tr);
         }
       });
@@ -891,7 +888,7 @@
     }
 
     return {
-      hasItems: itemRows.length > 0,
+      hasItems: itemRows.length > 0 || hasOpenEditRow,
       hasFleetIncompatibleItem,
       unpricedPromptItemName,
       currentTotal
@@ -1108,6 +1105,106 @@
     }
   }
 
+  /**
+   * Applies `Shop / Fleet Use - 100%` (`Discount ID: 19`) in the background via same-origin `fetch`
+   * (`GET register.php?form_name=disp_trans_discount` -> `POST` form) and refreshes `register.php`
+   * directly via `location.replace("register.php")`—skipping the visual flash to the Apply Discount screen.
+   * Falls back to `navigateToFleetDiscountScreen()` if background fetch is unavailable or unexpected HTML is returned.
+   */
+  function applyFleetDiscountInBackground() {
+    const discountUrl = "register.php?form_name=disp_trans_discount";
+    if (!isLiveRegisterPhpPath() || typeof DOMParser === "undefined" || typeof env.fetchRequest !== "function") {
+      navigateToFleetDiscountScreen();
+      return Promise.resolve({ mode: "fallback" });
+    }
+
+    return Promise.resolve()
+      .then(() =>
+        env.fetchRequest(discountUrl, {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store"
+        })
+      )
+      .then((getRes) => {
+        if (!getRes || !getRes.ok) {
+          throw new Error("Discount form GET failed");
+        }
+        return getRes.text();
+      })
+      .then((htmlText) => {
+        const doc = new DOMParser().parseFromString(String(htmlText || ""), "text/html");
+        const selectEl = doc.getElementById("transaction_discount_select");
+        if (!selectEl) {
+          throw new Error("Missing #transaction_discount_select in discount HTML");
+        }
+        const targetId = CONFIG.locationRules.fleetWriteoffDiscountId;
+        const hasTargetOpt = Array.from(selectEl.options || []).some((opt) => opt.value === targetId);
+        if (!hasTargetOpt) {
+          throw new Error("Target fleet discount option missing");
+        }
+        const form = selectEl.form || selectEl.closest("form");
+        if (!form) {
+          throw new Error("Missing enclosing discount <form>");
+        }
+
+        const params = new URLSearchParams();
+        Array.from(form.querySelectorAll("input, select, textarea")).forEach((el) => {
+          if (el.disabled || !el.name) return;
+          const tag = el.tagName.toUpperCase();
+          const type = (el.getAttribute("type") || "").toLowerCase();
+          if (el === selectEl || el.id === "transaction_discount_select" || el.name === "transaction_discount_select") {
+            params.append(el.name, targetId);
+            return;
+          }
+          if (tag === "SELECT") {
+            params.append(el.name, el.value || "");
+            return;
+          }
+          if (type === "checkbox" || type === "radio") {
+            if (el.checked) params.append(el.name, el.value || "on");
+            return;
+          }
+          if (type === "submit" || type === "button" || type === "image" || type === "reset" || type === "file") {
+            return;
+          }
+          params.append(el.name, el.value || "");
+        });
+
+        if (!params.has(selectEl.name || "transaction_discount_select")) {
+          params.set(selectEl.name || "transaction_discount_select", targetId);
+        }
+
+        const applyBtn =
+          form.querySelector('button[data-dd-action-name="discount_listing.apply_discount"]') ||
+          form.querySelector('button[type="submit"], input[type="submit"]');
+        if (applyBtn && applyBtn.name) {
+          params.append(applyBtn.name, applyBtn.value || "");
+        }
+
+        const rawAction = (form.getAttribute("action") || "").trim();
+        const postTarget = rawAction || discountUrl;
+
+        return env.fetchRequest(postTarget, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: params.toString()
+        });
+      })
+      .then((postRes) => {
+        if (!postRes || !postRes.ok) {
+          throw new Error("Discount form POST failed");
+        }
+        env.replaceLocation("register.php");
+        return { mode: "background_xhr" };
+      })
+      .catch(() => {
+        navigateToFleetDiscountScreen();
+        return { mode: "fallback" };
+      });
+  }
+
   function navigateToCompleteZeroDollarSale() {
     setExpiringSessionAction(CONFIG.storageKeys.autoFinishZeroSale);
     const otherPaymentsBtn = Array.from(document.querySelectorAll("button, a")).find((el) => {
@@ -1148,7 +1245,7 @@
     isRegisterPaymentElement,
     findRegisterPaymentElements,
     handleCrossPageAutomations,
-    navigateToFleetDiscountScreen,
+    applyFleetDiscountInBackground,
     navigateToCompleteZeroDollarSale,
     readOperatingMode,
     onOperatingModeChanged,

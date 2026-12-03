@@ -776,30 +776,43 @@
           zeroBtn.textContent = "Apply 100% Fleet ($0)";
           zeroBtn.setAttribute(
             "data-bici-tooltip",
-            "Applies 'Shop / Fleet Use - 100%' discount to zero out this Internal Fleet ticket."
+            "Applies 'Shop / Fleet Use - 100%' discount in background without leaving Register."
           );
           zeroBtn.addEventListener("click", () => {
-            if (autoDiscountInFlight) return;
+            if (autoDiscountInFlight || zeroBtn.disabled) return;
             autoDiscountInFlight = true;
-            Adapter.navigateToFleetDiscountScreen();
+            zeroBtn.disabled = true;
+            zeroBtn.textContent = "Applying 100%…";
+            Adapter.applyFleetDiscountInBackground();
             setTimeout(() => {
               autoDiscountInFlight = false;
+              zeroBtn.disabled = false;
+              zeroBtn.textContent = "Apply 100% Fleet ($0)";
             }, CONFIG.limitsAndTiming.discountInFlightResetMs);
           });
 
+          const finishAnchor = document.createElement("div");
+          finishAnchor.id = "bici-sidebar-finish-btn-anchor";
+          finishAnchor.style.display = "none";
           const finishBtn = document.createElement("button");
           finishBtn.type = "button";
           finishBtn.id = "bici-bench-finish-btn";
           finishBtn.className = "bici-sidebar-action-btn bici-sidebar-btn-complete-zero";
-          finishBtn.style.display = "none";
           finishBtn.textContent = "✓ Complete $0 Sale →";
           finishBtn.addEventListener("click", () => {
+            if (finishBtn.disabled) return;
             Adapter.navigateToCompleteZeroDollarSale();
           });
+          finishAnchor.addEventListener("click", () => {
+            if (finishBtn.disabled) {
+              showHeaderToast(CONFIG.messages.fleetAwaitingItemsPrompt);
+            }
+          });
+          finishAnchor.appendChild(finishBtn);
 
           actionSlot.appendChild(statusBox);
           actionSlot.appendChild(zeroBtn);
-          actionSlot.appendChild(finishBtn);
+          actionSlot.appendChild(finishAnchor);
           wrap.appendChild(zipAnchor);
           wrap.appendChild(actionSlot);
         }
@@ -845,9 +858,10 @@
       const actionSlot = wrap.querySelector("#bici-sidebar-action-slot");
       const statusBox = wrap.querySelector("#bici-sidebar-status-box");
       const zeroBtn = wrap.querySelector("#bici-bench-zero-btn");
+      const finishAnchor = wrap.querySelector("#bici-sidebar-finish-btn-anchor");
       const finishBtn = wrap.querySelector("#bici-bench-finish-btn");
 
-      if (actionSlot && statusBox && zeroBtn && finishBtn) {
+      if (actionSlot && statusBox && zeroBtn && finishAnchor && finishBtn) {
         if (gate.bannerMode === "hidden" || isCollapsed) {
           if (actionSlot.style.display !== "none") actionSlot.style.display = "none";
         } else {
@@ -861,7 +875,7 @@
             if (statusBox.innerHTML !== nextHtml) statusBox.innerHTML = nextHtml;
             statusBox.style.display = "block";
             zeroBtn.style.display = "none";
-            finishBtn.style.display = "none";
+            finishAnchor.style.display = "none";
           } else if (gate.bannerMode === "fleetIncompatibleItemConflict") {
             statusBox.classList.add("is-conflict");
             const nextHtml =
@@ -869,18 +883,22 @@
             if (statusBox.innerHTML !== nextHtml) statusBox.innerHTML = nextHtml;
             statusBox.style.display = "block";
             zeroBtn.style.display = "none";
-            finishBtn.style.display = "none";
+            finishAnchor.style.display = "none";
           } else if (gate.bannerMode === "fleetAwaitingItems") {
-            statusBox.classList.remove("is-conflict");
-            const nextHtml = "🔧 Add fleet parts or repair labor to continue.";
-            if (statusBox.innerHTML !== nextHtml) statusBox.innerHTML = nextHtml;
-            statusBox.style.display = "block";
+            statusBox.style.display = "none";
             zeroBtn.style.display = "none";
-            finishBtn.style.display = "none";
+            finishBtn.disabled = true;
+            finishBtn.removeAttribute("data-bici-tooltip");
+            finishAnchor.setAttribute("data-bici-tooltip", CONFIG.messages.fleetAwaitingItemsPrompt);
+            finishAnchor.style.display = "block";
           } else if (gate.bannerMode === "fleetNeedsDiscount") {
             statusBox.style.display = "none";
+            if (!autoDiscountInFlight) {
+              zeroBtn.disabled = false;
+              zeroBtn.textContent = "Apply 100% Fleet ($0)";
+            }
             zeroBtn.style.display = "flex";
-            finishBtn.style.display = "none";
+            finishAnchor.style.display = "none";
           } else if (gate.bannerMode === "fleetReadyZero" || gate.bannerMode === "customerReadyZero") {
             statusBox.style.display = "none";
             zeroBtn.style.display = "none";
@@ -888,9 +906,10 @@
               gate.bannerMode === "fleetReadyZero"
                 ? "Finish $0.00 Internal Fleet ticket without using the Card reader."
                 : "Finish $0.00 sale without using the Card reader.";
+            finishAnchor.removeAttribute("data-bici-tooltip");
             finishBtn.setAttribute("data-bici-tooltip", finishTip);
             finishBtn.disabled = false;
-            finishBtn.style.display = "flex";
+            finishAnchor.style.display = "block";
           }
         }
       }

@@ -155,12 +155,16 @@
       rowPrices: {},
       attachedCustomerQuery: null,
       navigatedUrls: [],
+      replacedUrls: [],
+      fetchCalls: [],
       reloadCount: 0,
       cardClicksAllowed: 0,
       paymentClicksAllowed: 0,
       discountBtnClicks: 0,
       finishSaleClicks: 0
     };
+
+    let mockLiveRegisterPath = testMode === "safe_mode_broken_dom";
 
     localStorage.removeItem("bici_operating_mode");
     if (testMode === "safe_mode_standard" || testMode === "safe_mode_broken_dom") {
@@ -171,12 +175,45 @@
 
     window.BiciWarpSpeed = {
       env: {
-        getPathname: () => (testMode === "safe_mode_broken_dom" ? "/register.php" : window.location.pathname || ""),
+        getPathname: () => (mockLiveRegisterPath ? "/register.php" : window.location.pathname || ""),
         navigateTo: (url) => {
           telemetry.navigatedUrls.push(String(url));
         },
+        replaceLocation: (url) => {
+          telemetry.replacedUrls.push(String(url));
+          if (typeof window.refreshMockTotal === "function") {
+            window.refreshMockTotal(true);
+          }
+        },
         reloadPage: () => {
           telemetry.reloadCount++;
+        },
+        fetchRequest: (url, init) => {
+          const method = (init && init.method) || "GET";
+          const body = (init && init.body) || "";
+          telemetry.fetchCalls.push({ url: String(url), method, body: String(body) });
+          if (method === "GET" && String(url).includes("disp_trans_discount")) {
+            return Promise.resolve({
+              ok: true,
+              text: () =>
+                Promise.resolve(`
+                  <html><body>
+                    <form method="post">
+                      <input type="hidden" name="form_name" value="trans_discount" />
+                      <select id="transaction_discount_select" name="transaction_discount_select">
+                        <option value="0">None / Clear All</option>
+                        <option value="19">Shop / Fleet Use - 100%</option>
+                      </select>
+                      <button type="submit" data-dd-action-name="discount_listing.apply_discount">Apply Discount</button>
+                    </form>
+                  </body></html>
+                `)
+            });
+          }
+          if (method === "POST") {
+            return Promise.resolve({ ok: true, text: () => Promise.resolve("<html><body>OK</body></html>") });
+          }
+          return Promise.reject(new Error("Unexpected fetch URL: " + url));
         }
       }
     };
@@ -544,7 +581,11 @@
         }, 220);
       }, 220);
     } else if (testMode === "zero_gate") {
-      // Sub-test A: Internal Program Fleet (`Education Fleet`) with Repair Labor + Parts -> 100% discount -> Complete $0 Sale in right sidebar!
+      // Regression guard: inject a 5-cell header row inside tbody (matching live register.php) to prove an empty cart stays hasItems=false!
+      document.getElementById("mock-cart-body").innerHTML =
+        '<tr class="header"><td>DESCRIPTION</td><td>PRICE</td><td>QTY.</td><td>TAX</td><td>SUBTOTAL</td></tr>';
+
+      // Sub-test A: Internal Program Fleet (`Education Fleet`) -> disabled Complete $0 Sale when empty -> Labor + Parts -> enabled Complete $0 Sale!
       document.getElementById("bici-sidebar-select-zip-btn").click();
       document.querySelector('.bici-fleet-gate-btn[data-fleet-key="education"]').click();
 
@@ -553,8 +594,21 @@
         const otherPayBtn = document.getElementById("mock-other-payments-btn");
         const zipBtn = document.getElementById("bici-sidebar-select-zip-btn");
         const statusBox = document.getElementById("bici-sidebar-status-box");
+        const finishAnchor = document.getElementById("bici-sidebar-finish-btn-anchor");
+        const finishBtn = document.getElementById("bici-bench-finish-btn");
         telemetry.fleetAttachedLabel = zipBtn.textContent;
         telemetry.emptyFleetCardLocked = cardBtn.classList.contains("bici-payment-locked");
+        telemetry.emptyFleetFinishBtnDisabled = Boolean(
+          finishAnchor &&
+            window.getComputedStyle(finishAnchor).display !== "none" &&
+            finishBtn &&
+            finishBtn.disabled === true
+        );
+        finishAnchor.click();
+        const toastEl = document.getElementById("bici-qt-toast");
+        telemetry.disabledFleetFinishBlockedWithToast =
+          telemetry.paymentClicksAllowed === 0 &&
+          Boolean(toastEl && window.getComputedStyle(toastEl).display !== "none");
 
         // Add Acoustic Bike Labor ($10) + Tube ($5.98) -> proves both Labor & Parts are allowed on Fleet tickets!
         document.querySelector('.bici-qt-tile[data-menu="labor"]').click();
@@ -568,9 +622,8 @@
           window.refreshMockTotal(true); // Simulate 100% Shop / Fleet Use applied ($0.00 Total)
 
           setTimeout(() => {
-            const finishBtn = document.getElementById("bici-bench-finish-btn");
             telemetry.finishBtnMountedInRightSidebar = Boolean(
-              finishBtn && finishBtn.closest("#bici-sidebar-select-zip-wrap")
+              finishBtn && finishBtn.closest("#bici-sidebar-select-zip-wrap") && finishBtn.disabled === false
             );
             telemetry.fleetZeroCardDimmed = cardBtn.classList.contains("bici-payment-locked");
             telemetry.fleetZeroOtherPayUnlocked = !otherPayBtn.classList.contains("bici-payment-locked");
@@ -581,8 +634,9 @@
             telemetry.fleetZeroPaymentAllowed = telemetry.paymentClicksAllowed;
             sessionStorage.removeItem("bici_auto_finish_zero_sale");
 
-            // Sub-test B: Walk-In ZIP + Retail Lights discounted 100% (`Community Access - 100%`) -> Complete $0 Sale in right sidebar!
-            document.getElementById("mock-cart-body").innerHTML = "";
+            // Sub-test B: Walk-In ZIP on empty cart keeps Complete $0 Sale hidden, then shows enabled Complete $0 Sale once Retail Lights are discounted 100%!
+            document.getElementById("mock-cart-body").innerHTML =
+              '<tr class="header"><td>DESCRIPTION</td><td>PRICE</td><td>QTY.</td><td>TAX</td><td>SUBTOTAL</td></tr>';
             window.refreshMockTotal(false);
             window.resetMockCustomer();
 
@@ -591,6 +645,10 @@
               document.querySelector('.bici-zip-gate-btn[data-zip="93103"]').click();
 
               setTimeout(() => {
+                const actionSlotEmptyZip = document.getElementById("bici-sidebar-action-slot");
+                telemetry.emptyWalkInZipActionSlotHidden =
+                  window.getComputedStyle(actionSlotEmptyZip).display === "none";
+
                 document.querySelector('.bici-qt-tile[data-menu="newParts"]').click();
                 document.querySelector('.bici-qt-item-btn[data-sku="210000000736"]').click();
 
@@ -599,7 +657,8 @@
                   setTimeout(() => {
                     const finishBtnAfter = document.getElementById("bici-bench-finish-btn");
                     telemetry.customerZeroBtnShownInSidebar =
-                      window.getComputedStyle(finishBtnAfter).display !== "none" &&
+                      window.getComputedStyle(finishAnchor).display !== "none" &&
+                      finishBtnAfter.disabled === false &&
                       finishBtnAfter.textContent === "✓ Complete $0 Sale →" &&
                       cardBtn.classList.contains("bici-payment-locked");
                     finishBtnAfter.click();
@@ -649,51 +708,38 @@
         document.querySelector('.bici-qt-item-btn[data-sku="210000000183"]').click();
         setTimeout(() => {
           const zeroBtn = document.getElementById("bici-bench-zero-btn");
+          const finishAnchor = document.getElementById("bici-sidebar-finish-btn-anchor");
           const finishBtn = document.getElementById("bici-bench-finish-btn");
           telemetry.sidebarFleetZeroBtnShown =
             Boolean(zeroBtn && zeroBtn.closest("#bici-sidebar-select-zip-wrap")) &&
             window.getComputedStyle(zeroBtn).display !== "none" &&
             zeroBtn.textContent === "Apply 100% Fleet ($0)";
           telemetry.cardLockedWhileUnzeroed = document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked");
-          zeroBtn.click();
-          const rawTok = sessionStorage.getItem("bici_auto_apply_fleet_discount");
-          telemetry.fleetDiscountTokenSet = window.BiciWarpSpeed.Core.isExpiringTokenFresh(rawTok, Date.now());
 
-          // Simulate landing on Lightspeed discount page with #transaction_discount_select
-          let appliedClicked = false;
-          const mockDiscForm = document.createElement("form");
-          mockDiscForm.innerHTML = `
-            <select id="transaction_discount_select">
-              <option value="">None</option>
-              <option value="19">Shop / Fleet Use - 100%</option>
-            </select>
-            <button type="submit" id="mock-apply-disc-btn">Apply</button>
-          `;
-          mockDiscForm.addEventListener("submit", (e) => {
-            e.preventDefault();
-            appliedClicked = true;
-          });
-          document.body.appendChild(mockDiscForm);
+          // Enable live register.php mode so Apply 100% Fleet ($0) executes via background fetch without flashing #discountButton!
+          mockLiveRegisterPath = true;
+          zeroBtn.click();
+          telemetry.applyingLabelShownImmediately =
+            zeroBtn.disabled === true && zeroBtn.textContent === "Applying 100%…";
 
           setTimeout(() => {
-            const discSel = document.getElementById("transaction_discount_select");
-            telemetry.autoSelectedDiscountId = discSel.value;
-            telemetry.autoClickedApply = appliedClicked;
-            mockDiscForm.remove();
-
-            // Simulate 100% sale-level discount: Subtotal stays $5.98 while Total drops to $0.00!
-            window.refreshMockTotal(true);
-
-            setTimeout(() => {
-              telemetry.subtotalStayedNonZero = document.getElementById("mock-subtotal-amt").textContent === "$5.98";
-              telemetry.greenCompleteBtnSwappedInPlace =
-                window.getComputedStyle(zeroBtn).display === "none" &&
-                window.getComputedStyle(finishBtn).display !== "none" &&
-                finishBtn.textContent === "✓ Complete $0 Sale →";
-              telemetry.otherPayUnlockedAfterDiscount = !document.getElementById("mock-other-payments-btn").classList.contains("bici-payment-locked");
-              finishTelemetry();
-            }, 80);
-          }, 80);
+            telemetry.skippedDiscountPageNavigation = telemetry.discountBtnClicks === 0;
+            telemetry.backgroundXhrSubmitted =
+              telemetry.fetchCalls.length === 2 &&
+              telemetry.fetchCalls[0].method === "GET" &&
+              telemetry.fetchCalls[1].method === "POST" &&
+              telemetry.fetchCalls[1].body === "form_name=trans_discount&transaction_discount_select=19" &&
+              telemetry.replacedUrls.length === 1 &&
+              telemetry.replacedUrls[0] === "register.php";
+            telemetry.subtotalStayedNonZero = document.getElementById("mock-subtotal-amt").textContent === "$5.98";
+            telemetry.greenCompleteBtnSwappedInPlace =
+              window.getComputedStyle(zeroBtn).display === "none" &&
+              window.getComputedStyle(finishAnchor).display !== "none" &&
+              finishBtn.disabled === false &&
+              finishBtn.textContent === "✓ Complete $0 Sale →";
+            telemetry.otherPayUnlockedAfterDiscount = !document.getElementById("mock-other-payments-btn").classList.contains("bici-payment-locked");
+            finishTelemetry();
+          }, 100);
         }, 120);
       }, 240);
     } else if (testMode === "mixed_cart_and_collapse") {
@@ -855,9 +901,11 @@
               document.body.appendChild(corruptedForm);
 
               setTimeout(() => {
+                const finishAnchor = document.getElementById("bici-sidebar-finish-btn-anchor");
                 telemetry.discounted100PercentBikeAllowed =
                   window.getComputedStyle(statusBox).display === "none" &&
-                  window.getComputedStyle(finishBtn).display !== "none" &&
+                  window.getComputedStyle(finishAnchor).display !== "none" &&
+                  finishBtn.disabled === false &&
                   cardBtn.classList.contains("bici-payment-locked") &&
                   !otherPayBtn.classList.contains("bici-payment-locked");
                 telemetry.ajaxFormsActionHealed =

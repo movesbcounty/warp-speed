@@ -189,13 +189,17 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["fleetAttachedLabel"] == "✓ Fleet: Education", "Education Fleet attached via Customer / ZIP")
         check(data["emptyFleetCardLocked"] is True, "Empty Internal Fleet ticket keeps Card locked")
         check(
+            data["emptyFleetFinishBtnDisabled"] is True and data["disabledFleetFinishBlockedWithToast"] is True,
+            "Empty Internal Fleet ticket renders Complete $0 Sale button DISABLED (even with non-item header row in tbody)",
+        )
+        check(
             data["fleetLaborAndPartsNoConflict"] is True,
             "Repair Labor + Parts allowed together on Internal Fleet ticket without conflict",
         )
         check(
             data["finishBtnMountedInRightSidebar"] is True
             and data["fleetZeroFinishLabel"] == "✓ Complete $0 Sale →",
-            "Complete $0 Sale button rendered inside rightmost payment column above Card",
+            "Complete $0 Sale button rendered enabled inside rightmost payment column once items are zeroed",
         )
         check(
             data["fleetZeroCardDimmed"] is True
@@ -204,6 +208,10 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             "Card is dimmed & blocked on $0.00 balance while Other payments stays unlocked",
         )
         check(data["fleetZeroPaymentAllowed"] == 1, "Fleet $0 checkout allowed via right-sidebar Complete $0 Sale")
+        check(
+            data["emptyWalkInZipActionSlotHidden"] is True,
+            "Empty Walk-In ZIP cart keeps Complete $0 Sale hidden despite non-item header row in tbody",
+        )
         check(
             data["customerZeroBtnShownInSidebar"] is True,
             "100%-discounted retail safety gear with Walk-In ZIP shows right-sidebar Complete $0 Sale button and dims Card",
@@ -224,8 +232,12 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             data["sidebarFleetZeroBtnShown"] is True and data["cardLockedWhileUnzeroed"] is True,
             "Right-sidebar Apply 100% Fleet ($0) button & Card lock when Education Fleet + $5.98 part",
         )
-        check(data["fleetDiscountTokenSet"] is True, "Expiring fleet discount token set")
-        check(data["autoSelectedDiscountId"] == "19" and data["autoClickedApply"] is True, "Auto-applied Discount ID 19")
+        check(
+            data["applyingLabelShownImmediately"] is True
+            and data["skippedDiscountPageNavigation"] is True
+            and data["backgroundXhrSubmitted"] is True,
+            "Applies Discount ID 19 via background fetch POST and replaces register.php without flashing Apply Discount screen",
+        )
         check(data["subtotalStayedNonZero"] is True, "Subtotal remained $5.98 while Total dropped to $0.00")
         check(
             data["greenCompleteBtnSwappedInPlace"] is True and data["otherPayUnlockedAfterDiscount"] is True,
