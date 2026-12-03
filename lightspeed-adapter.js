@@ -119,17 +119,58 @@
   }
 
   /**
-   * Hides the Santa Maria exact-tax discount (ID 20) in South County shops and hides the
-   * Santa Barbara exact-tax discount (ID 13) in Santa Maria across discount `<select>` menus.
-   * Sets `disabled` alongside `hidden` so Windows Chrome arrow-key navigation skips hidden options.
+   * Filters context-specific `<select>` discount options:
+   *   1. Hides Santa Maria exact-tax discount (ID 20) in South County and SB exact-tax discount (ID 13) in Santa Maria.
+   *   2. Hides `Shop / Fleet Use - 100%` (ID 19) unless an `Internal Fleet` customer is attached (or panel is collapsed),
+   *      and tracks manual selection/clearing of ID 19 so orphaned Fleet discounts can never carry onto walk-in sales.
    */
-  function filterLocationSpecificTaxDiscounts() {
+  function filterLocationSpecificTaxDiscounts(isCollapsed) {
     const isNorth = isNorthCountyActiveShop();
     const sbRule = CONFIG.locationRules.southCountyTaxDiscount;
     const smRule = CONFIG.locationRules.northCountyTaxDiscount;
+    const fleetId = CONFIG.locationRules.fleetWriteoffDiscountId;
+    const fleetMatch = CONFIG.locationRules.fleetWriteoffMatchText;
+    const clearId = CONFIG.locationRules.clearAllDiscountsId;
+
+    const hasRegisterItemInput = Boolean(findRegisterSearchControls().input);
+    let allowFleetDiscount = Boolean(isCollapsed);
+    if (!allowFleetDiscount) {
+      if (hasRegisterItemInput) {
+        const customerMissing = isCustomerMissingFromSale();
+        const custInfo = customerMissing ? { zip: "", fleetName: "" } : getAttachedCustomerInfo();
+        allowFleetDiscount = Boolean(!customerMissing && custInfo.fleetName);
+      } else {
+        try {
+          allowFleetDiscount =
+            sessionStorage.getItem(CONFIG.storageKeys.attachedFleetCustomer) === "1" ||
+            Core.isExpiringTokenFresh(
+              sessionStorage.getItem(CONFIG.storageKeys.autoApplyFleetDiscount),
+              Date.now()
+            );
+        } catch (_err) {
+          allowFleetDiscount = true;
+        }
+      }
+    }
+    const hideFleetDiscount = !allowFleetDiscount;
 
     document.querySelectorAll("select").forEach((sel) => {
       if (sel.closest(`#${PANEL_ROOT_ID}`)) return;
+
+      if (!sel.dataset.biciFleetTrackWired) {
+        const hasFleetOption = Array.from(sel.options || []).some((o) => o.value === fleetId);
+        if (hasFleetOption) {
+          sel.dataset.biciFleetTrackWired = "1";
+          sel.addEventListener("change", () => {
+            if (sel.value === fleetId) {
+              markFleetDiscountActive(true);
+            } else if (sel.value === clearId) {
+              markFleetDiscountActive(false);
+            }
+          });
+        }
+      }
+
       Array.from(sel.options || []).forEach((opt) => {
         const txt = (opt.textContent || "").toLowerCase();
         if (txt.includes(sbRule.matchText) || opt.value === sbRule.id) {
@@ -140,6 +181,10 @@
           opt.hidden = !isNorth;
           opt.disabled = !isNorth;
           opt.style.display = !isNorth ? "none" : "";
+        } else if (opt.value === fleetId || (fleetMatch && txt.includes(fleetMatch))) {
+          opt.hidden = hideFleetDiscount;
+          opt.disabled = hideFleetDiscount;
+          opt.style.display = hideFleetDiscount ? "none" : "";
         }
       });
     });
@@ -1054,11 +1099,62 @@
     }
   }
 
+  function markFleetDiscountActive(active) {
+    try {
+      if (active) {
+        sessionStorage.setItem(CONFIG.storageKeys.fleetDiscountActiveOnCart, "1");
+      } else {
+        sessionStorage.removeItem(CONFIG.storageKeys.fleetDiscountActiveOnCart);
+      }
+    } catch (_err) {
+      // Ignore storage access errors in restricted contexts
+    }
+  }
+
+  function isFleetDiscountMarkedActive() {
+    try {
+      return sessionStorage.getItem(CONFIG.storageKeys.fleetDiscountActiveOnCart) === "1";
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  function clearFleetDiscountActiveFlag() {
+    markFleetDiscountActive(false);
+  }
+
+  function syncAttachedFleetSessionFlag(isFleetCustomer) {
+    try {
+      if (isFleetCustomer) {
+        sessionStorage.setItem(CONFIG.storageKeys.attachedFleetCustomer, "1");
+      } else {
+        sessionStorage.removeItem(CONFIG.storageKeys.attachedFleetCustomer);
+      }
+    } catch (_err) {
+      // Ignore storage access errors in restricted contexts
+    }
+  }
+
   function handleCrossPageAutomations() {
     const discountSelect = document.getElementById("transaction_discount_select");
     if (discountSelect) {
+      let targetDiscountId = null;
       if (consumeFreshSessionAction(CONFIG.storageKeys.autoApplyFleetDiscount)) {
-        discountSelect.value = CONFIG.locationRules.fleetWriteoffDiscountId;
+        targetDiscountId = CONFIG.locationRules.fleetWriteoffDiscountId;
+        markFleetDiscountActive(true);
+      } else if (consumeFreshSessionAction(CONFIG.storageKeys.autoClearFleetDiscount)) {
+        targetDiscountId = CONFIG.locationRules.clearAllDiscountsId;
+        markFleetDiscountActive(false);
+      }
+
+      if (targetDiscountId !== null) {
+        Array.from(discountSelect.options || []).forEach((opt) => {
+          if (opt.value === targetDiscountId) {
+            opt.disabled = false;
+            opt.hidden = false;
+          }
+        });
+        discountSelect.value = targetDiscountId;
         discountSelect.dispatchEvent(new Event("change", { bubbles: true }));
         const applyBtn =
           document.querySelector('button[data-dd-action-name="discount_listing.apply_discount"]') ||
@@ -1087,6 +1183,7 @@
 
     if (finishBtn && !finishBtn.disabled) {
       if (consumeFreshSessionAction(CONFIG.storageKeys.autoFinishZeroSale) && isPaymentScreenZeroBalance()) {
+        markFleetDiscountActive(false);
         finishBtn.click();
         return "completed_zero_sale";
       }
@@ -1095,8 +1192,8 @@
     return null;
   }
 
-  function navigateToFleetDiscountScreen() {
-    setExpiringSessionAction(CONFIG.storageKeys.autoApplyFleetDiscount);
+  function navigateToDiscountScreenWithToken(storageKey) {
+    setExpiringSessionAction(storageKey);
     const discountBtn = document.getElementById("discountButton");
     if (discountBtn) {
       discountBtn.click();
@@ -1106,15 +1203,15 @@
   }
 
   /**
-   * Applies `Shop / Fleet Use - 100%` (`Discount ID: 19`) in the background via same-origin `fetch`
-   * (`GET register.php?form_name=disp_trans_discount` -> `POST` form) and refreshes `register.php`
-   * directly via `location.replace("register.php")`—skipping the visual flash to the Apply Discount screen.
-   * Falls back to `navigateToFleetDiscountScreen()` if background fetch is unavailable or unexpected HTML is returned.
+   * Submits a transaction-wide discount (`"19"` for `Shop / Fleet Use - 100%` or `"0"` for `None / Clear All`)
+   * in the background via same-origin `fetch` (`GET register.php?form_name=disp_trans_discount` -> `POST` form)
+   * and refreshes `register.php` via `location.replace("register.php")` without flashing the Apply Discount screen.
    */
-  function applyFleetDiscountInBackground() {
+  function submitTransactionDiscountInBackground(targetId, fallbackStorageKey, onBeforeFinish) {
     const discountUrl = "register.php?form_name=disp_trans_discount";
     if (!isLiveRegisterPhpPath() || typeof DOMParser === "undefined" || typeof env.fetchRequest !== "function") {
-      navigateToFleetDiscountScreen();
+      if (typeof onBeforeFinish === "function") onBeforeFinish();
+      navigateToDiscountScreenWithToken(fallbackStorageKey);
       return Promise.resolve({ mode: "fallback" });
     }
 
@@ -1138,10 +1235,9 @@
         if (!selectEl) {
           throw new Error("Missing #transaction_discount_select in discount HTML");
         }
-        const targetId = CONFIG.locationRules.fleetWriteoffDiscountId;
         const hasTargetOpt = Array.from(selectEl.options || []).some((opt) => opt.value === targetId);
         if (!hasTargetOpt) {
-          throw new Error("Target fleet discount option missing");
+          throw new Error("Target discount option missing");
         }
         const form = selectEl.form || selectEl.closest("form");
         if (!form) {
@@ -1196,13 +1292,32 @@
         if (!postRes || !postRes.ok) {
           throw new Error("Discount form POST failed");
         }
+        if (typeof onBeforeFinish === "function") onBeforeFinish();
         env.replaceLocation("register.php");
         return { mode: "background_xhr" };
       })
       .catch(() => {
-        navigateToFleetDiscountScreen();
+        if (typeof onBeforeFinish === "function") onBeforeFinish();
+        navigateToDiscountScreenWithToken(fallbackStorageKey);
         return { mode: "fallback" };
       });
+  }
+
+  function applyFleetDiscountInBackground() {
+    markFleetDiscountActive(true);
+    return submitTransactionDiscountInBackground(
+      CONFIG.locationRules.fleetWriteoffDiscountId,
+      CONFIG.storageKeys.autoApplyFleetDiscount,
+      () => markFleetDiscountActive(true)
+    );
+  }
+
+  function clearFleetDiscountInBackground() {
+    return submitTransactionDiscountInBackground(
+      CONFIG.locationRules.clearAllDiscountsId,
+      CONFIG.storageKeys.autoClearFleetDiscount,
+      () => markFleetDiscountActive(false)
+    );
   }
 
   function navigateToCompleteZeroDollarSale() {
@@ -1245,7 +1360,11 @@
     isRegisterPaymentElement,
     findRegisterPaymentElements,
     handleCrossPageAutomations,
+    isFleetDiscountMarkedActive,
+    clearFleetDiscountActiveFlag,
+    syncAttachedFleetSessionFlag,
     applyFleetDiscountInBackground,
+    clearFleetDiscountInBackground,
     navigateToCompleteZeroDollarSale,
     readOperatingMode,
     onOperatingModeChanged,

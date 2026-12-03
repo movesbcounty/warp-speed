@@ -224,10 +224,16 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
     elif mode == "location_sm":
         check(data["firstZipInSantaMaria"] == "93427", "Santa Maria sorts North County group first (starting with ascending 93427)")
         check(
-            data["sbDiscountHiddenInSM"] is True and data["smDiscountVisibleInSM"] is True,
-            "Location-specific tax discounts hidden + disabled for Windows keyboard nav",
+            data["sbDiscountHiddenInSM"] is True
+            and data["smDiscountVisibleInSM"] is True
+            and data["fleetDiscountHiddenWithoutFleetCust"] is True,
+            "Location-specific tax discounts and Shop / Fleet Use - 100% hidden + disabled when not applicable",
         )
     elif mode == "fleet_discount_loop":
+        check(
+            data["fleetDiscountVisibleWhenFleetAttached"] is True,
+            "Shop / Fleet Use - 100% visible & enabled in native select once Internal Fleet customer is attached",
+        )
         check(
             data["sidebarFleetZeroBtnShown"] is True and data["cardLockedWhileUnzeroed"] is True,
             "Right-sidebar Apply 100% Fleet ($0) button & Card lock when Education Fleet + $5.98 part",
@@ -242,6 +248,11 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(
             data["greenCompleteBtnSwappedInPlace"] is True and data["otherPayUnlockedAfterDiscount"] is True,
             "Swapped in-place to green Complete $0 Sale button in right sidebar after 100% discount",
+        )
+        check(
+            data["orphanedFleetDiscountAutoCleared"] is True
+            and data["walkIn93109RestoredToPaidCheckout"] is True,
+            "Removing Education Fleet and attaching 93109 auto-clears Fleet discount (ID 0), restores $5.98 paid Total, and hides Complete $0 Sale",
         )
     elif mode == "mixed_cart_and_collapse":
         check(

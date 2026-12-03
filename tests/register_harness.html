@@ -121,6 +121,7 @@
           <option value="13">Exact Amount - Tax Discount (SB)</option>
           <option value="20">Exact Amount - Tax Discount (SM)</option>
           <option value="15">Community Access - 100%</option>
+          <option value="19">Shop / Fleet Use - 100%</option>
         </select>
       </div>
       <table class="mock-cart">
@@ -165,8 +166,11 @@
     };
 
     let mockLiveRegisterPath = testMode === "safe_mode_broken_dom";
+    let lastPostedDiscountId = null;
 
     localStorage.removeItem("bici_operating_mode");
+    sessionStorage.removeItem("bici_fleet_discount_active");
+    sessionStorage.removeItem("bici_attached_fleet_customer");
     if (testMode === "safe_mode_standard" || testMode === "safe_mode_broken_dom") {
       localStorage.setItem("bici_operating_mode", "safe");
     } else if (testMode === "off_mode") {
@@ -182,7 +186,7 @@
         replaceLocation: (url) => {
           telemetry.replacedUrls.push(String(url));
           if (typeof window.refreshMockTotal === "function") {
-            window.refreshMockTotal(true);
+            window.refreshMockTotal(lastPostedDiscountId === "19");
           }
         },
         reloadPage: () => {
@@ -211,6 +215,8 @@
             });
           }
           if (method === "POST") {
+            const m = String(body).match(/transaction_discount_select=(\d+)/);
+            lastPostedDiscountId = m ? m[1] : null;
             return Promise.resolve({ ok: true, text: () => Promise.resolve("<html><body>OK</body></html>") });
           }
           return Promise.reject(new Error("Unexpected fetch URL: " + url));
@@ -696,14 +702,20 @@
       const sel = document.getElementById("inline-discount-select");
       const opt13 = sel.querySelector('option[value="13"]');
       const opt20 = sel.querySelector('option[value="20"]');
+      const opt19 = sel.querySelector('option[value="19"]');
       telemetry.sbDiscountHiddenInSM = Boolean(opt13 && opt13.hidden && opt13.disabled);
       telemetry.smDiscountVisibleInSM = Boolean(opt20 && !opt20.hidden && !opt20.disabled);
+      telemetry.fleetDiscountHiddenWithoutFleetCust = Boolean(opt19 && opt19.hidden && opt19.disabled);
       finishTelemetry();
     } else if (testMode === "fleet_discount_loop") {
       // Attach `Education Fleet` via Customer / ZIP + add $5.98 retail tube
       document.getElementById("bici-sidebar-select-zip-btn").click();
       document.querySelector('.bici-fleet-gate-btn[data-fleet-key="education"]').click();
       setTimeout(() => {
+        const inlineOpt19 = document.querySelector('#inline-discount-select option[value="19"]');
+        telemetry.fleetDiscountVisibleWhenFleetAttached = Boolean(
+          inlineOpt19 && !inlineOpt19.hidden && !inlineOpt19.disabled
+        );
         document.querySelector('.bici-qt-tile[data-menu="newParts"]').click();
         document.querySelector('.bici-qt-item-btn[data-sku="210000000183"]').click();
         setTimeout(() => {
@@ -738,7 +750,31 @@
               finishBtn.disabled === false &&
               finishBtn.textContent === "✓ Complete $0 Sale →";
             telemetry.otherPayUnlockedAfterDiscount = !document.getElementById("mock-other-payments-btn").classList.contains("bici-payment-locked");
-            finishTelemetry();
+
+            // Step B (Orphaned Fleet-Discount Safeguard): Remove `Education Fleet` and attach Walk-In `ZIP 93109`!
+            // Warp-Speed must auto-clear `Shop / Fleet Use - 100%` (`transaction_discount_select=0`), restore $5.98 Total,
+            // hide `Complete $0 Sale`, and hide option 19 in native discount dropdowns!
+            window.resetMockCustomer();
+            const custInput = document.getElementById("find_customer_text");
+            custInput.value = "ZIP 93109";
+            document.getElementById("searchCustomerButton").click();
+
+            setTimeout(() => {
+              const actionSlot = document.getElementById("bici-sidebar-action-slot");
+              telemetry.orphanedFleetDiscountAutoCleared =
+                telemetry.fetchCalls.length === 4 &&
+                telemetry.fetchCalls[2].method === "GET" &&
+                telemetry.fetchCalls[3].method === "POST" &&
+                telemetry.fetchCalls[3].body === "form_name=trans_discount&transaction_discount_select=0" &&
+                telemetry.replacedUrls.length === 2 &&
+                document.getElementById("mock-total-amt").textContent === "$5.98" &&
+                sessionStorage.getItem("bici_fleet_discount_active") === null;
+              telemetry.walkIn93109RestoredToPaidCheckout =
+                window.getComputedStyle(actionSlot).display === "none" &&
+                !document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked") &&
+                Boolean(inlineOpt19 && inlineOpt19.hidden && inlineOpt19.disabled);
+              finishTelemetry();
+            }, 160);
           }, 100);
         }, 120);
       }, 240);

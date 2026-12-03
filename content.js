@@ -56,6 +56,7 @@
     diy: CONFIG.durationBars.diy.defaultMultiplier
   };
   let autoDiscountInFlight = false;
+  let autoClearDiscountInFlight = false;
   let zipAttachmentInFlight = false;
   let observerSyncPending = false;
   let pendingFlipOpen = null;
@@ -685,7 +686,16 @@
     const customerMissing = Adapter.isCustomerMissingFromSale();
     const custInfo = customerMissing ? { zip: "", fleetName: "" } : Adapter.getAttachedCustomerInfo();
     const isFleetCustomer = Boolean(!customerMissing && custInfo.fleetName);
+    Adapter.syncAttachedFleetSessionFlag(isFleetCustomer);
+
     const cart = Adapter.getCartSummary();
+    if (!cart.hasItems && Adapter.isFleetDiscountMarkedActive()) {
+      Adapter.clearFleetDiscountActiveFlag();
+    }
+
+    const hasOrphanedFleetDiscount = Boolean(
+      cart.hasItems && !isFleetCustomer && Adapter.isFleetDiscountMarkedActive()
+    );
     const hasPendingCustomPrice = Boolean(
       pendingCustomPrice && Date.now() <= pendingCustomPrice.expiresAt
     );
@@ -695,12 +705,23 @@
       customerMissing,
       hasItems: cart.hasItems,
       isFleetCustomer,
+      hasOrphanedFleetDiscount,
       hasFleetIncompatibleItem: cart.hasFleetIncompatibleItem,
       unpricedPromptItemName: cart.unpricedPromptItemName,
       hasPendingCustomPrice,
       currentTotal: cart.currentTotal,
       zeroEpsilon: CONFIG.limitsAndTiming.zeroDollarEpsilon
     });
+
+    if (hasOrphanedFleetDiscount && !isCollapsed && !autoClearDiscountInFlight) {
+      autoClearDiscountInFlight = true;
+      Adapter.clearFleetDiscountInBackground().finally(() => {
+        setTimeout(() => {
+          autoClearDiscountInFlight = false;
+          syncAllRegisterEnhancements();
+        }, 120);
+      });
+    }
 
     // Auto-close picker pane once a customer/ZIP/Fleet is attached
     if (activeZipGatePrompt && gate.disableCustomerBtn) {
@@ -713,7 +734,10 @@
       }
     }
 
-    if (gate.lockReason === "unpriced_item") {
+    if (gate.lockReason === "clearing_fleet_discount") {
+      currentPaymentLockMessage = CONFIG.messages.clearingFleetDiscountPrompt;
+      currentLockShouldShakeZip = false;
+    } else if (gate.lockReason === "unpriced_item") {
       currentPaymentLockMessage = `Enter a price greater than $0 on ${cart.unpricedPromptItemName} before payment.`;
       currentLockShouldShakeZip = false;
     } else if (gate.lockReason === "fleet_incompatible_mix") {
@@ -867,7 +891,14 @@
         } else {
           if (actionSlot.style.display !== "flex") actionSlot.style.display = "flex";
 
-          if (gate.bannerMode === "unpricedPromptItem") {
+          if (gate.bannerMode === "clearingFleetDiscount") {
+            statusBox.classList.remove("is-conflict");
+            const nextHtml = "🔄 Removing 100% Fleet discount…";
+            if (statusBox.innerHTML !== nextHtml) statusBox.innerHTML = nextHtml;
+            statusBox.style.display = "block";
+            zeroBtn.style.display = "none";
+            finishAnchor.style.display = "none";
+          } else if (gate.bannerMode === "unpricedPromptItem") {
             statusBox.classList.add("is-conflict");
             const nextHtml = `⛔ <strong>Price Required:</strong> Click <strong>${Core.escapeHtml(
               cart.unpricedPromptItemName
@@ -965,9 +996,9 @@
       return;
     }
     Adapter.safeRun("legacyButtons", () => Adapter.syncLegacyButtonsVisibility(isCollapsed));
-    Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
     Adapter.safeRun("sanitizeCart", () => Adapter.sanitizeCartAndLineEditors(clearPendingCustomPrice));
     Adapter.safeRun("bannerAndPaymentGate", () => syncBannerAndPaymentGate());
+    Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts(isCollapsed));
   }
 
   function ensureCustomTooltipElement() {
@@ -1409,10 +1440,10 @@
 
   function runPreMountHostHooks() {
     if (isSafeMode()) return false;
-    Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts());
     const crossPageResult = Adapter.safeRun("crossPageAutomations", () =>
       Adapter.handleCrossPageAutomations()
     );
+    Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts(isCollapsed));
     return crossPageResult === "discount_page" || crossPageResult === "completed_zero_sale";
   }
 

@@ -330,7 +330,43 @@
     "hasPositivePaymentBalance returns true on paid $200.00 screen"
   );
 
-  // 6. Universal Customer & Fleet Payment-Gate Truth Table (13 states)
+  // 6. Universal Customer & Fleet Payment-Gate Truth Table (15 states)
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: false,
+      customerMissing: true,
+      hasItems: true,
+      isFleetCustomer: false,
+      hasOrphanedFleetDiscount: true,
+      currentTotal: 0
+    }),
+    {
+      lockPaymentButtons: true,
+      lockCardOnZeroTotal: false,
+      disableCustomerBtn: false,
+      bannerMode: "clearingFleetDiscount",
+      lockReason: "clearing_fleet_discount"
+    },
+    "Removing Fleet customer from a Fleet-discounted cart locks payment while clearing 100% Fleet discount"
+  );
+  assertEqual(
+    Core.evaluatePaymentGate({
+      isCollapsed: false,
+      customerMissing: false,
+      hasItems: true,
+      isFleetCustomer: false,
+      hasOrphanedFleetDiscount: true,
+      currentTotal: 0
+    }),
+    {
+      lockPaymentButtons: true,
+      lockCardOnZeroTotal: false,
+      disableCustomerBtn: true,
+      bannerMode: "clearingFleetDiscount",
+      lockReason: "clearing_fleet_discount"
+    },
+    "Swapping Fleet customer to Walk-In ZIP 93109 blocks Complete $0 Sale while clearing 100% Fleet discount"
+  );
   assertEqual(
     Core.evaluatePaymentGate({
       isCollapsed: false,

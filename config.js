@@ -18,7 +18,7 @@
   const namespace = (root.BiciWarpSpeed = root.BiciWarpSpeed || {});
 
   const CONFIG = {
-    version: "1.3.2",
+    version: "1.3.3",
 
     branding: {
       badgeLabel: "MOVE Warp-Speed v1.3",
@@ -82,6 +82,7 @@
       customerAttachedTooltip: "Customer attached to sale.",
       fleetAwaitingItemsPrompt: "Add parts (and optional repair labor) to this Internal Fleet ticket first.",
       fleetNeedsDiscountPrompt: "Click 'Apply 100% Fleet ($0)' above Card first.",
+      clearingFleetDiscountPrompt: "Removing 100% Fleet discount since Fleet customer was removed…",
       zeroTotalCardPrompt: "Total is $0.00 — click '✓ Complete $0 Sale →' above Card.",
       fleetIncompatibleMixPrompt:
         "Remove DIY Stand Time or Donations from this Internal Fleet ticket to continue.",
@@ -94,6 +95,9 @@
     storageKeys: {
       operatingMode: "bici_operating_mode",
       autoApplyFleetDiscount: "bici_auto_apply_fleet_discount",
+      autoClearFleetDiscount: "bici_auto_clear_fleet_discount",
+      fleetDiscountActiveOnCart: "bici_fleet_discount_active",
+      attachedFleetCustomer: "bici_attached_fleet_customer",
       autoFinishZeroSale: "bici_auto_finish_zero_sale",
       panelCollapsed: "bici_panel_collapsed"
     },
@@ -101,7 +105,9 @@
     // Location-specific register rules & Lightspeed Discount IDs
     locationRules: {
       northCountyShopKeyword: "santa maria",
+      clearAllDiscountsId: "0", // "None / Clear All"
       fleetWriteoffDiscountId: "19", // "Shop / Fleet Use - 100%"
+      fleetWriteoffMatchText: "shop / fleet use",
       southCountyTaxDiscount: {
         id: "13",
         matchText: "exact amount - tax discount (sb)"

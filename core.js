@@ -282,6 +282,9 @@
     const customerMissing = Boolean(state.customerMissing);
     const hasItems = Boolean(state.hasItems);
     const isFleetCustomer = Boolean(!customerMissing && state.isFleetCustomer);
+    const hasOrphanedFleetDiscount = Boolean(
+      state.hasOrphanedFleetDiscount && hasItems && !isFleetCustomer
+    );
     const hasFleetIncompatibleItem = Boolean(state.hasFleetIncompatibleItem);
     const unpricedPromptItemName = String(state.unpricedPromptItemName || "").trim();
     const hasPendingCustomPrice = Boolean(state.hasPendingCustomPrice);
@@ -296,6 +299,17 @@
         disableCustomerBtn: !customerMissing,
         bannerMode: "hidden",
         lockReason: "none"
+      };
+    }
+
+    // 0. Fleet customer was removed from a Fleet-discounted cart: lock checkout while clearing 100% Fleet discount
+    if (hasOrphanedFleetDiscount) {
+      return {
+        lockPaymentButtons: true,
+        lockCardOnZeroTotal: false,
+        disableCustomerBtn: !customerMissing,
+        bannerMode: "clearingFleetDiscount",
+        lockReason: "clearing_fleet_discount"
       };
     }
 
