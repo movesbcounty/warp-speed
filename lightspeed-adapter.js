@@ -188,6 +188,9 @@
 
   /**
    * Resolves the DOM insertion target `{ parent, beforeNode }` for `#bici-quick-tile-root`.
+   * Mounts at the very top of the main register column—directly ABOVE the outer Customer-bar container
+   * (so the vertical order is: MOVE Warp-Speed -> Customer Selector -> Item Search -> Cart, and never
+   * inside `#register_customer` where XHR customer updates replace inner HTML).
    * In Safe Mode (`allowBodyFallback = true`), if Lightspeed renamed or removed `#add_search_item_text`,
    * gracefully falls back to the top of the main register container so the 5-tile launcher still renders.
    */
@@ -195,6 +198,29 @@
     const { input } = findRegisterSearchControls();
     if (input) {
       const navBar = input.closest("nav, .register-nav, div") || input.parentElement;
+      const custAnchor =
+        document.querySelector("#register_customer, #customerInfo, .customer-info") ||
+        (() => {
+          const { input: custInput } = findCustomerSearchControls();
+          return custInput ? custInput.closest("nav, form, div") || custInput.parentElement : null;
+        })();
+
+      if (custAnchor && navBar) {
+        let lca = navBar.parentElement;
+        while (lca && lca !== document.body && !lca.contains(custAnchor)) {
+          lca = lca.parentElement;
+        }
+        if (lca && lca.contains(custAnchor)) {
+          let topCustBlock = custAnchor;
+          while (topCustBlock.parentElement && topCustBlock.parentElement !== lca) {
+            topCustBlock = topCustBlock.parentElement;
+          }
+          if (topCustBlock.parentElement === lca) {
+            return { parent: lca, beforeNode: topCustBlock };
+          }
+        }
+      }
+
       if (navBar && navBar.parentElement) {
         return { parent: navBar.parentElement, beforeNode: navBar };
       }
@@ -872,9 +898,29 @@
     };
   }
 
+  function isOtherPaymentsElement(btn) {
+    if (!btn) return false;
+    const rawText = (btn.textContent || btn.value || "").replace(/\s+/g, " ").trim().toLowerCase();
+    const id = (btn.id || "").toLowerCase();
+    const onclickAttr = (btn.getAttribute("onclick") || "").toLowerCase();
+    const hrefAttr = (btn.getAttribute("href") || "").toLowerCase();
+    return (
+      id === "otherpaymentsbutton" ||
+      onclickAttr.includes("form_name=payment") ||
+      hrefAttr.includes("form_name=payment") ||
+      /^other payments?$/i.test(rawText)
+    );
+  }
+
   function isRegisterPaymentElement(btn) {
     if (!btn) return false;
-    if (btn.id === SIDEBAR_ZIP_BTN_ID || btn.closest(`#${PANEL_ROOT_ID}`)) return false;
+    if (
+      btn.id === SIDEBAR_ZIP_BTN_ID ||
+      btn.closest(`#${SIDEBAR_ZIP_WRAP_ID}`) ||
+      btn.closest(`#${PANEL_ROOT_ID}`)
+    ) {
+      return false;
+    }
     const { input } = findRegisterSearchControls();
     if (!input) return false;
 
@@ -883,24 +929,19 @@
 
     const id = (btn.id || "").toLowerCase();
     const autoAttr = (btn.getAttribute("data-automation") || "").toLowerCase();
-    const onclickAttr = (btn.getAttribute("onclick") || "").toLowerCase();
-    const hrefAttr = (btn.getAttribute("href") || "").toLowerCase();
 
     if (
       id === "paymentbutton" ||
       id === "cardpaymentbutton" ||
-      id === "otherpaymentsbutton" ||
       autoAttr === "paymentbutton" ||
       autoAttr.includes("payment") ||
-      onclickAttr.includes("form_name=payment") ||
-      hrefAttr.includes("form_name=payment")
+      isOtherPaymentsElement(btn)
     ) {
       return true;
     }
 
     return (
       /^card(?:\s+\d+\s+items?)?$/i.test(rawText) ||
-      /^other payments?$/i.test(rawText) ||
       /^request payment$/i.test(rawText) ||
       /^payment$/i.test(rawText)
     );
@@ -1103,6 +1144,7 @@
     applyPendingCustomPriceToEditRow,
     sanitizeCartAndLineEditors,
     getCartSummary,
+    isOtherPaymentsElement,
     isRegisterPaymentElement,
     findRegisterPaymentElements,
     handleCrossPageAutomations,

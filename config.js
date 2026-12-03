@@ -18,7 +18,7 @@
   const namespace = (root.BiciWarpSpeed = root.BiciWarpSpeed || {});
 
   const CONFIG = {
-    version: "1.3.0",
+    version: "1.3.1",
 
     branding: {
       badgeLabel: "MOVE Warp-Speed v1.3",
@@ -81,7 +81,8 @@
       selectCustomerUnsetTooltip: "Select Walk-In ZIP, Fleet, or Customer to enable payment.",
       customerAttachedTooltip: "Customer attached to sale.",
       fleetAwaitingItemsPrompt: "Add parts (and optional repair labor) to this Internal Fleet ticket first.",
-      fleetNeedsDiscountPrompt: "Click 'Apply 100% Shop / Fleet Use ($0)' on the banner above first.",
+      fleetNeedsDiscountPrompt: "Click 'Apply 100% Fleet ($0)' above Card first.",
+      zeroTotalCardPrompt: "Total is $0.00 — click '✓ Complete $0 Sale →' above Card.",
       fleetIncompatibleMixPrompt:
         "Remove DIY Stand Time or Donations from this Internal Fleet ticket to continue.",
       alreadyAttachedCustomerError:

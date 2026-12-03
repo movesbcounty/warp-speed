@@ -137,6 +137,10 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             fail(f"({mode}) {msg} | telemetry={json.dumps(data)}")
 
     if mode == "e2e":
+        check(
+            data["topMountOrderValid"] is True,
+            "Warp-Speed panel mounted at top above Customer Selector and Item Search with zero horizontal banner",
+        )
         check(data["sidebarZipCheck"]["btnText"] == "Customer / ZIP", "Customer / ZIP label")
         check(data["sidebarZipCheck"]["isDirectlyAboveCard"] is True, "Customer / ZIP above Card")
         check(data["sidebarZipCheck"]["cardLockedInitially"] is True, "Card locked initially")
@@ -189,13 +193,20 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             "Repair Labor + Parts allowed together on Internal Fleet ticket without conflict",
         )
         check(
-            data["fleetZeroCardLocked"] is False and data["fleetZeroFinishLabel"] == "✓ Complete $0 Checkout →",
-            "Internal Fleet $0 checkout unlocked after 100% Shop / Fleet Use",
+            data["finishBtnMountedInRightSidebar"] is True
+            and data["fleetZeroFinishLabel"] == "✓ Complete $0 Sale →",
+            "Complete $0 Sale button rendered inside rightmost payment column above Card",
         )
-        check(data["fleetZeroPaymentAllowed"] == 1, "Fleet $0 checkout allowed")
         check(
-            data["customerZeroBannerShown"] is True,
-            "100%-discounted retail safety gear with Walk-In ZIP shows Complete $0 Sale banner",
+            data["fleetZeroCardDimmed"] is True
+            and data["fleetZeroOtherPayUnlocked"] is True
+            and data["fleetZeroCardClicksAllowed"] == 0,
+            "Card is dimmed & blocked on $0.00 balance while Other payments stays unlocked",
+        )
+        check(data["fleetZeroPaymentAllowed"] == 1, "Fleet $0 checkout allowed via right-sidebar Complete $0 Sale")
+        check(
+            data["customerZeroBtnShownInSidebar"] is True,
+            "100%-discounted retail safety gear with Walk-In ZIP shows right-sidebar Complete $0 Sale button and dims Card",
         )
         check(data["customerZeroExpiringTokenValid"] is True, "Expiring JSON token written for $0 finish")
     elif mode == "native_cust":
@@ -210,15 +221,15 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         )
     elif mode == "fleet_discount_loop":
         check(
-            data["amberBannerShown"] is True and data["cardLockedWhileUnzeroed"] is True,
-            "Amber banner & lock when Education Fleet + $5.98 part",
+            data["sidebarFleetZeroBtnShown"] is True and data["cardLockedWhileUnzeroed"] is True,
+            "Right-sidebar Apply 100% Fleet ($0) button & Card lock when Education Fleet + $5.98 part",
         )
         check(data["fleetDiscountTokenSet"] is True, "Expiring fleet discount token set")
         check(data["autoSelectedDiscountId"] == "19" and data["autoClickedApply"] is True, "Auto-applied Discount ID 19")
         check(data["subtotalStayedNonZero"] is True, "Subtotal remained $5.98 while Total dropped to $0.00")
         check(
-            data["greenBannerAfterDiscount"] is True and data["cardUnlockedAfterDiscount"] is True,
-            "Green banner & unlocked after $0 Total despite $5.98 Subtotal",
+            data["greenCompleteBtnSwappedInPlace"] is True and data["otherPayUnlockedAfterDiscount"] is True,
+            "Swapped in-place to green Complete $0 Sale button in right sidebar after 100% discount",
         )
     elif mode == "mixed_cart_and_collapse":
         check(
@@ -266,10 +277,11 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["ajaxFormsActionHealed"] is True, "Heals Lightspeed Delete All action=/ajax_forms.php bug back to /register.php")
     elif mode == "safe_mode_standard":
         check(
-            data["safeModePillVisible"] is True
+            data["safeModeTopMounted"] is True
+            and data["safeModePillVisible"] is True
             and data["headerZipVisible"] is True
             and data["headerZipInitialLabel"] == "Customer / ZIP",
-            "Safe Mode shows SAFE MODE pill and header Customer / ZIP button",
+            "Safe Mode top-mounts above Customer Selector and shows SAFE MODE pill + header Customer / ZIP button",
         )
         check(
             data["noSidebarZipInjected"] is True

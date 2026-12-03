@@ -32,9 +32,9 @@ Every register transaction has a Customer attached—with zero exceptions:
   2. **Internal Program Fleets (`Education Fleet` & `CWA Trishaws`)**, attaching `Fleet - Education` or `Fleet - CWA Trishaws` (`Customer Type: Internal Fleet`) and turning the sidebar button into **`✓ Fleet: <Name>`**.
 - Searching and attaching a named customer or a specific school fleet (e.g., `Fleet - Adams School`) in Lightspeed's native **`Search Customers`** bar also satisfies the gate automatically, closing the picker pane and showing **`✓ Customer Set`** or **`✓ Fleet: Adams School`**.
 
-### Free Safety Gear, Subsidized Waivers & Internal Fleet Checkouts (\$0 Completion Banners)
-- **Free Safety Gear & 100%-Subsidized Community Waivers:** Scan or select the specific retail helmet, light set, lock, stand time, or service, attach the recipient's Walk-In ZIP or Customer profile, and apply **`Community Access - 100%`**. Whenever a customer cart with items is discounted to **\$0.00**, Warp-Speed displays a green 1-click **`✓ Complete $0 Sale →`** banner so staff never accidentally click `Card` on a \$0 balance.
-- **Internal Program Fleet Tickets (`Fleet - Education`, `Fleet - CWA Trishaws`, `Fleet - <School>`):** Attach the Fleet customer first, then scan/add the **parts** and any **repair labor** (`Tile 1`) delivered to that fleet (providing Back Office an itemized Lightspeed value sheet for braided Measure A / school QBO invoicing). Warp-Speed prompts **`Apply 100% Shop / Fleet Use ($0)`** to zero out POS net revenue and sales tax (`Discount ID: 19`), then displays **`✓ Complete $0 Checkout →`** while blocking `DIY Stand Time` and `Donations` from mixing onto Fleet tickets.
+### Free Safety Gear, Subsidized Waivers & Internal Fleet Checkouts (Right-Sidebar \$0 Action Slot)
+- **Free Safety Gear & 100%-Subsidized Community Waivers:** Scan or select the specific retail helmet, light set, lock, stand time, or service, attach the recipient's Walk-In ZIP or Customer profile, and apply **`Community Access - 100%`**. Whenever a customer cart with items is discounted to **\$0.00**, Warp-Speed renders a green 1-click **`✓ Complete $0 Sale →`** button directly above **`Card`** in the rightmost payment column and dims `Card` so staff never send a \$0.00 charge to the card terminal.
+- **Internal Program Fleet Tickets (`Fleet - Education`, `Fleet - CWA Trishaws`, `Fleet - <School>`):** Attach the Fleet customer first, then scan/add the **parts** and any **repair labor** (`Tile 1`) delivered to that fleet (providing Back Office an itemized Lightspeed value sheet for braided Measure A / school QBO invoicing). In the rightmost payment column above `Card`, Warp-Speed renders **`Apply 100% Fleet ($0)`** to zero out POS net revenue and sales tax (`Discount ID: 19`), then swaps in-place to **`✓ Complete $0 Sale →`** while blocking `DIY Stand Time` and `Donations` from mixing onto Fleet tickets.
 
 ### Instant Collapse Fallback & Chrome Toolbar Operating Modes (`Full Mode` / `Safe Mode` / `Off`)
 - **Simplified Expanded Cart Rows (Full Mode):** Clicking an item in the cart hides clutter fields (`Employee` across all items and `Tax` / `Tax Class` on Tiles 1–5) via CSS while preserving default form values on save. Clicking an expanded item's description link again saves and collapses the row.
@@ -107,8 +107,8 @@ The extension requires **no bundler, transpiler, or npm dependencies**. Chrome M
 | [`config.js`](config.js) | **Single source of truth.** Defines version, branding, timing/TTL constants, shop location rules, Discount IDs, Walk-In ZIP & Fleet Customer profiles, duration bars, all 5 tile menus, and automatically derived lookup maps (`BiciWarpSpeed.DERIVED`). |
 | [`core.js`](core.js) | Pure, stateless logic with **zero DOM dependencies**: HTML escaping, currency/duration formatting, price & keystroke sanitization, Walk-In ZIP & `Fleet - *` header parsing, expiring token serialization, and the universal payment-gate/banner state machine (`evaluatePaymentGate`). |
 | [`lightspeed-adapter.js`](lightspeed-adapter.js) | Isolates all Lightspeed `register.php` DOM selectors, main-world bridges, cart scraping, inline row editor field hiding, and 8-second TTL cross-page automations behind `safeRun()` error boundaries. |
-| [`content.js`](content.js) | Mounts the persistent Warp-Speed shell once, renders `#bici-qt-body`, handles all UI interactions via a single delegated listener, runs GPU FLIP transitions, and manages the `MutationObserver` (ignoring self-mutations). |
-| [`styles.css`](styles.css) | Scoped styles for `#bici-quick-tile-root`, the right-sidebar `Customer / ZIP` button & attention shake, Lightspeed-matched dark hover popovers, and cart-editor field hiding. |
+| [`content.js`](content.js) | Mounts the persistent Warp-Speed shell at the top of the main register column (above `Search Customers`), renders `#bici-qt-body` and the right-sidebar \$0/Fleet action slot, runs GPU FLIP transitions, and manages the `MutationObserver` (ignoring self-mutations). |
+| [`styles.css`](styles.css) | Scoped styles for `#bici-quick-tile-root`, the right-sidebar `Customer / ZIP` + \$0/Fleet checkout stack, attention shake, Lightspeed-matched dark hover popovers, and cart-editor field hiding. |
 
 ---
 
@@ -123,7 +123,7 @@ py -3 tests\run_tests.py
 ```
 
 What `./tests/run_tests.sh` executes:
-1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` & `config.js` version parity (`v1.3.0`), asset existence, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports, and zero leaked test hooks.
+1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` & `config.js` version parity (`v1.3.1`), asset existence, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports, and zero leaked test hooks.
 2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 445 assertions directly in `jsc` or `Node.js` covering 5-tile / 21-SKU catalog integrity, Option 2 `Custom Menus` parity, Walk-In ZIP & `Fleet - *` parsing, 8-second TTL token expiration, and the universal Customer/Fleet payment-gate truth table.
 3. **Headless Chrome DOM Integration Suite ([`tests/register_harness.html`](tests/register_harness.html), [`tests/popup_harness.html`](tests/popup_harness.html)):** Runs 15 end-to-end scenarios against mock `register.php` and toolbar popup DOMs.
 

@@ -26,56 +26,6 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   white-space: nowrap;
 }
 
-/* Fleet Parts & Free Safety Gear Checkout Banner */
-.bici-bench-mode-banner {
-  display: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  background: #fef3c7;
-  border: 2px solid #f59e0b;
-  color: #78350f;
-  border-radius: 8px;
-  padding: 8.5px 13px;
-  margin-bottom: 10px;
-  font-size: 13.5px;
-  font-weight: 700;
-}
-
-.bici-bench-mode-banner.is-zeroed {
-  background: #ecfdf5;
-  border-color: #10b981;
-  color: #065f46;
-}
-
-.bici-bench-mode-banner.is-conflict {
-  background: #fef2f2;
-  border-color: #ef4444;
-  color: #991b1b;
-}
-
-.bici-bench-banner-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.bici-bench-zero-btn {
-  background: #166534;
-  color: #ffffff;
-  border: none;
-  border-radius: 6px;
-  padding: 6.5px 13px;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.bici-bench-zero-btn:hover {
-  background: #14532d;
-}
-
 /* Segmented Duration Selector Bar */
 #bici-quick-tile-root .bici-bench-duration-bar {
   display: inline-flex !important;
@@ -154,7 +104,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   border: 2px solid #cbd5e1;
   border-radius: 12px;
   padding: 14px 16px;
-  margin: 10px 0 14px 0;
+  margin: 0 0 12px 0;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
   color: #0f172a;
 }
@@ -733,10 +683,74 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   border-color: #0f172a !important;
 }
 
-/* Right-Sidebar Select ZIP Button & Locked Payment Controls */
+/* Right-Sidebar Control Stack (`Customer / ZIP` + Dynamic $0/Fleet Actions + Payment Lock) */
 .bici-sidebar-zip-wrap {
   width: 100%;
   margin: 0 0 8px 0;
+}
+
+.bici-sidebar-action-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.bici-sidebar-alert {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  font-weight: 700;
+  background: #fffbeb;
+  border: 1.5px solid #f59e0b;
+  color: #78350f;
+}
+
+.bici-sidebar-alert.is-conflict {
+  background: #fef2f2;
+  border-color: #ef4444;
+  color: #991b1b;
+}
+
+button.bici-sidebar-action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 41px;
+  padding: 8.5px 12px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+}
+
+button.bici-sidebar-btn-fleet-zero {
+  background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+  border: 1.5px solid #92400e;
+  color: #ffffff;
+}
+
+button.bici-sidebar-btn-fleet-zero:hover {
+  background: linear-gradient(180deg, #b45309 0%, #92400e 100%);
+  border-color: #78350f;
+  transform: translateY(-1px);
+}
+
+button.bici-sidebar-btn-complete-zero {
+  background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+  border: 1.5px solid #166534;
+  color: #ffffff;
+}
+
+button.bici-sidebar-btn-complete-zero:hover {
+  background: linear-gradient(180deg, #15803d 0%, #166534 100%);
+  border-color: #14532d;
+  transform: translateY(-1px);
 }
 
 button.bici-sidebar-zip-btn {

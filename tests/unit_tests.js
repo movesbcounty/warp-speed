@@ -339,7 +339,13 @@
       isFleetCustomer: false,
       currentTotal: 0
     }),
-    { lockPaymentButtons: true, disableCustomerBtn: false, bannerMode: "hidden", lockReason: "missing_customer" },
+    {
+      lockPaymentButtons: true,
+      lockCardOnZeroTotal: false,
+      disableCustomerBtn: false,
+      bannerMode: "hidden",
+      lockReason: "missing_customer"
+    },
     "Empty cart without customer locks payment"
   );
   assertEqual(
@@ -350,7 +356,13 @@
       isFleetCustomer: false,
       currentTotal: 35
     }),
-    { lockPaymentButtons: true, disableCustomerBtn: false, bannerMode: "hidden", lockReason: "missing_customer" },
+    {
+      lockPaymentButtons: true,
+      lockCardOnZeroTotal: false,
+      disableCustomerBtn: false,
+      bannerMode: "hidden",
+      lockReason: "missing_customer"
+    },
     "Paid cart without customer locks payment"
   );
   assertEqual(
@@ -361,7 +373,13 @@
       isFleetCustomer: false,
       currentTotal: 35
     }),
-    { lockPaymentButtons: false, disableCustomerBtn: true, bannerMode: "hidden", lockReason: "none" },
+    {
+      lockPaymentButtons: false,
+      lockCardOnZeroTotal: false,
+      disableCustomerBtn: true,
+      bannerMode: "hidden",
+      lockReason: "none"
+    },
     "Paid cart with customer unlocks payment"
   );
   assertEqual(
@@ -372,7 +390,13 @@
       isFleetCustomer: false,
       currentTotal: 0
     }),
-    { lockPaymentButtons: false, disableCustomerBtn: true, bannerMode: "hidden", lockReason: "none" },
+    {
+      lockPaymentButtons: false,
+      lockCardOnZeroTotal: false,
+      disableCustomerBtn: true,
+      bannerMode: "hidden",
+      lockReason: "none"
+    },
     "Attached customer with empty cart stays hidden until items are added"
   );
   assertEqual(
@@ -383,8 +407,14 @@
       isFleetCustomer: false,
       currentTotal: 0
     }),
-    { lockPaymentButtons: false, disableCustomerBtn: true, bannerMode: "customerReadyZero", lockReason: "none" },
-    "100%-discounted $0 customer cart (e.g., Community Access - 100% safety gear) shows 1-click Complete $0 Sale banner"
+    {
+      lockPaymentButtons: false,
+      lockCardOnZeroTotal: true,
+      disableCustomerBtn: true,
+      bannerMode: "customerReadyZero",
+      lockReason: "none"
+    },
+    "100%-discounted $0 customer cart shows sidebar Complete $0 Sale button and dims Card"
   );
   assertEqual(
     Core.evaluatePaymentGate({
@@ -394,8 +424,14 @@
       isFleetCustomer: false,
       currentTotal: 25
     }),
-    { lockPaymentButtons: false, disableCustomerBtn: true, bannerMode: "hidden", lockReason: "none" },
-    "Customer cart with positive balance hides $0 banner so paid checkout proceeds normally"
+    {
+      lockPaymentButtons: false,
+      lockCardOnZeroTotal: false,
+      disableCustomerBtn: true,
+      bannerMode: "hidden",
+      lockReason: "none"
+    },
+    "Customer cart with positive balance hides $0 slot so paid checkout proceeds normally"
   );
   assertEqual(
     Core.evaluatePaymentGate({
@@ -405,7 +441,13 @@
       isFleetCustomer: true,
       currentTotal: 0
     }),
-    { lockPaymentButtons: true, disableCustomerBtn: true, bannerMode: "fleetAwaitingItems", lockReason: "fleet_awaiting_items" },
+    {
+      lockPaymentButtons: true,
+      lockCardOnZeroTotal: false,
+      disableCustomerBtn: true,
+      bannerMode: "fleetAwaitingItems",
+      lockReason: "fleet_awaiting_items"
+    },
     "Internal Fleet customer with empty cart prompts for parts/labor and keeps payment locked"
   );
   assertEqual(
@@ -416,8 +458,14 @@
       isFleetCustomer: true,
       currentTotal: 15.98
     }),
-    { lockPaymentButtons: true, disableCustomerBtn: true, bannerMode: "fleetNeedsDiscount", lockReason: "fleet_needs_discount" },
-    "Internal Fleet customer with unzeroed parts + repair labor prompts 100% Shop / Fleet Use discount"
+    {
+      lockPaymentButtons: true,
+      lockCardOnZeroTotal: false,
+      disableCustomerBtn: true,
+      bannerMode: "fleetNeedsDiscount",
+      lockReason: "fleet_needs_discount"
+    },
+    "Internal Fleet customer with unzeroed parts + repair labor prompts Apply 100% Fleet ($0)"
   );
   assertEqual(
     Core.evaluatePaymentGate({
@@ -427,8 +475,14 @@
       isFleetCustomer: true,
       currentTotal: 0
     }),
-    { lockPaymentButtons: false, disableCustomerBtn: true, bannerMode: "fleetReadyZero", lockReason: "none" },
-    "Internal Fleet customer after 100% Shop / Fleet Use discount unlocks Complete $0 Checkout"
+    {
+      lockPaymentButtons: false,
+      lockCardOnZeroTotal: true,
+      disableCustomerBtn: true,
+      bannerMode: "fleetReadyZero",
+      lockReason: "none"
+    },
+    "Internal Fleet customer after 100% Shop / Fleet Use unlocks Complete $0 Sale and dims Card"
   );
   assertEqual(
     Core.evaluatePaymentGate({
@@ -439,7 +493,13 @@
       hasFleetIncompatibleItem: true,
       currentTotal: 5
     }),
-    { lockPaymentButtons: true, disableCustomerBtn: true, bannerMode: "fleetIncompatibleItemConflict", lockReason: "fleet_incompatible_mix" },
+    {
+      lockPaymentButtons: true,
+      lockCardOnZeroTotal: false,
+      disableCustomerBtn: true,
+      bannerMode: "fleetIncompatibleItemConflict",
+      lockReason: "fleet_incompatible_mix"
+    },
     "Internal Fleet customer mixed with DIY Stand Time or Donation blocks 100% Fleet write-off"
   );
   assertEqual(
@@ -451,8 +511,14 @@
       hasPendingCustomPrice: false,
       currentTotal: 0
     }),
-    { lockPaymentButtons: true, disableCustomerBtn: true, bannerMode: "unpricedPromptItem", lockReason: "unpriced_item" },
-    "Unpriced prompt-price item locks payment and shows warning banner"
+    {
+      lockPaymentButtons: true,
+      lockCardOnZeroTotal: false,
+      disableCustomerBtn: true,
+      bannerMode: "unpricedPromptItem",
+      lockReason: "unpriced_item"
+    },
+    "Unpriced prompt-price item locks payment and shows sidebar warning alert"
   );
   assertEqual(
     Core.evaluatePaymentGate({
@@ -463,8 +529,14 @@
       hasPendingCustomPrice: true,
       currentTotal: 0
     }),
-    { lockPaymentButtons: true, disableCustomerBtn: false, bannerMode: "hidden", lockReason: "unpriced_item" },
-    "While pendingCustomPrice is actively saving, locks payment without flashing error banner"
+    {
+      lockPaymentButtons: true,
+      lockCardOnZeroTotal: false,
+      disableCustomerBtn: false,
+      bannerMode: "hidden",
+      lockReason: "unpriced_item"
+    },
+    "While pendingCustomPrice is actively saving, locks payment without flashing error alert"
   );
   assertEqual(
     Core.evaluatePaymentGate({
@@ -474,7 +546,13 @@
       isFleetCustomer: false,
       currentTotal: 0
     }),
-    { lockPaymentButtons: false, disableCustomerBtn: false, bannerMode: "hidden", lockReason: "none" },
+    {
+      lockPaymentButtons: false,
+      lockCardOnZeroTotal: false,
+      disableCustomerBtn: false,
+      bannerMode: "hidden",
+      lockReason: "none"
+    },
     "Collapsed mode completely unlocks native Lightspeed controls"
   );
 

@@ -429,10 +429,21 @@
         return origElAnimate ? origElAnimate.apply(this, arguments) : { onfinish: null, oncancel: null };
       };
 
+      const panelRoot = document.getElementById("bici-quick-tile-root");
+      const custBarEl = document.getElementById("customerInfo");
       const selectZipWrap = document.getElementById("bici-sidebar-select-zip-wrap");
       const selectZipBtn = document.getElementById("bici-sidebar-select-zip-btn");
       const cardBtn = document.getElementById("cardPaymentButton");
       const otherPayBtn = document.getElementById("mock-other-payments-btn");
+
+      telemetry.topMountOrderValid = Boolean(
+        panelRoot &&
+          custBarEl &&
+          panelRoot.nextElementSibling === custBarEl &&
+          custBarEl.nextElementSibling &&
+          custBarEl.nextElementSibling.classList.contains("mock-ls-bar") &&
+          document.getElementById("bici-bench-mode-banner") === null
+      );
 
       telemetry.sidebarZipCheck = {
         btnText: selectZipBtn ? selectZipBtn.textContent : null,
@@ -511,12 +522,12 @@
 
                 setTimeout(() => {
                   const zipBtnAfter = document.getElementById("bici-sidebar-select-zip-btn");
-                  const zipWrapAfter = document.getElementById("bici-sidebar-select-zip-wrap");
+                  const zipAnchorAfter = document.getElementById("bici-sidebar-zip-btn-anchor");
                   telemetry.zipGateClosedAfterPick = document.getElementById("bici-zip-gate-box") === null;
                   telemetry.returnedToHomePaneOnZipPick = document.querySelector(".bici-qt-grid-home") !== null;
                   telemetry.selectZipDisabledAfterPick = zipBtnAfter.disabled;
                   telemetry.selectZipLabelAfterPick = zipBtnAfter.textContent;
-                  zipWrapAfter.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+                  zipAnchorAfter.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
                   const tipAfterZip = document.getElementById("bici-custom-tooltip");
                   telemetry.attachedZipTooltipText =
                     tipAfterZip && tipAfterZip.classList.contains("is-visible")
@@ -533,14 +544,15 @@
         }, 220);
       }, 220);
     } else if (testMode === "zero_gate") {
-      // Sub-test A: Internal Program Fleet (`Education Fleet`) with Repair Labor + Parts -> 100% discount -> Complete $0 Checkout
+      // Sub-test A: Internal Program Fleet (`Education Fleet`) with Repair Labor + Parts -> 100% discount -> Complete $0 Sale in right sidebar!
       document.getElementById("bici-sidebar-select-zip-btn").click();
       document.querySelector('.bici-fleet-gate-btn[data-fleet-key="education"]').click();
 
       setTimeout(() => {
         const cardBtn = document.getElementById("cardPaymentButton");
+        const otherPayBtn = document.getElementById("mock-other-payments-btn");
         const zipBtn = document.getElementById("bici-sidebar-select-zip-btn");
-        const banner = document.getElementById("bici-bench-mode-banner");
+        const statusBox = document.getElementById("bici-sidebar-status-box");
         telemetry.fleetAttachedLabel = zipBtn.textContent;
         telemetry.emptyFleetCardLocked = cardBtn.classList.contains("bici-payment-locked");
 
@@ -552,18 +564,24 @@
         document.querySelector('.bici-qt-item-btn[data-sku="210000000183"]').click();
 
         setTimeout(() => {
-          telemetry.fleetLaborAndPartsNoConflict = !banner.classList.contains("is-conflict");
+          telemetry.fleetLaborAndPartsNoConflict = !statusBox.classList.contains("is-conflict");
           window.refreshMockTotal(true); // Simulate 100% Shop / Fleet Use applied ($0.00 Total)
 
           setTimeout(() => {
             const finishBtn = document.getElementById("bici-bench-finish-btn");
-            telemetry.fleetZeroCardLocked = cardBtn.classList.contains("bici-payment-locked");
+            telemetry.finishBtnMountedInRightSidebar = Boolean(
+              finishBtn && finishBtn.closest("#bici-sidebar-select-zip-wrap")
+            );
+            telemetry.fleetZeroCardDimmed = cardBtn.classList.contains("bici-payment-locked");
+            telemetry.fleetZeroOtherPayUnlocked = !otherPayBtn.classList.contains("bici-payment-locked");
+            cardBtn.click(); // Must be blocked on $0 balance!
+            telemetry.fleetZeroCardClicksAllowed = telemetry.cardClicksAllowed;
             telemetry.fleetZeroFinishLabel = finishBtn.textContent;
             finishBtn.click();
             telemetry.fleetZeroPaymentAllowed = telemetry.paymentClicksAllowed;
             sessionStorage.removeItem("bici_auto_finish_zero_sale");
 
-            // Sub-test B: Walk-In ZIP + Retail Lights discounted 100% (`Community Access - 100%`) -> Complete $0 Sale
+            // Sub-test B: Walk-In ZIP + Retail Lights discounted 100% (`Community Access - 100%`) -> Complete $0 Sale in right sidebar!
             document.getElementById("mock-cart-body").innerHTML = "";
             window.refreshMockTotal(false);
             window.resetMockCustomer();
@@ -580,10 +598,10 @@
                   window.refreshMockTotal(true); // Simulate Community Access - 100% ($10 Subtotal, $0.00 Total)
                   setTimeout(() => {
                     const finishBtnAfter = document.getElementById("bici-bench-finish-btn");
-                    telemetry.customerZeroBannerShown =
-                      banner.classList.contains("is-zeroed") &&
+                    telemetry.customerZeroBtnShownInSidebar =
                       window.getComputedStyle(finishBtnAfter).display !== "none" &&
-                      finishBtnAfter.textContent === "✓ Complete $0 Sale →";
+                      finishBtnAfter.textContent === "✓ Complete $0 Sale →" &&
+                      cardBtn.classList.contains("bici-payment-locked");
                     finishBtnAfter.click();
                     const rawToken = sessionStorage.getItem("bici_auto_finish_zero_sale");
                     telemetry.customerZeroExpiringTokenValid = window.BiciWarpSpeed.Core.isExpiringTokenFresh(
@@ -630,9 +648,12 @@
         document.querySelector('.bici-qt-tile[data-menu="newParts"]').click();
         document.querySelector('.bici-qt-item-btn[data-sku="210000000183"]').click();
         setTimeout(() => {
-          const banner = document.getElementById("bici-bench-mode-banner");
           const zeroBtn = document.getElementById("bici-bench-zero-btn");
-          telemetry.amberBannerShown = !banner.classList.contains("is-zeroed") && window.getComputedStyle(zeroBtn).display !== "none";
+          const finishBtn = document.getElementById("bici-bench-finish-btn");
+          telemetry.sidebarFleetZeroBtnShown =
+            Boolean(zeroBtn && zeroBtn.closest("#bici-sidebar-select-zip-wrap")) &&
+            window.getComputedStyle(zeroBtn).display !== "none" &&
+            zeroBtn.textContent === "Apply 100% Fleet ($0)";
           telemetry.cardLockedWhileUnzeroed = document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked");
           zeroBtn.click();
           const rawTok = sessionStorage.getItem("bici_auto_apply_fleet_discount");
@@ -665,8 +686,11 @@
 
             setTimeout(() => {
               telemetry.subtotalStayedNonZero = document.getElementById("mock-subtotal-amt").textContent === "$5.98";
-              telemetry.greenBannerAfterDiscount = banner.classList.contains("is-zeroed");
-              telemetry.cardUnlockedAfterDiscount = !document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked");
+              telemetry.greenCompleteBtnSwappedInPlace =
+                window.getComputedStyle(zeroBtn).display === "none" &&
+                window.getComputedStyle(finishBtn).display !== "none" &&
+                finishBtn.textContent === "✓ Complete $0 Sale →";
+              telemetry.otherPayUnlockedAfterDiscount = !document.getElementById("mock-other-payments-btn").classList.contains("bici-payment-locked");
               finishTelemetry();
             }, 80);
           }, 80);
@@ -677,14 +701,14 @@
       telemetry.standTimeHiddenExpanded = document.getElementById("standTimeBtn").style.display === "none";
       telemetry.customGiftBtnVisibleExpanded = window.getComputedStyle(document.getElementById("giftCardCustomBtn")).display !== "none";
 
-      // 2. Add Retail Lights ($10) + U-Lock ($25) without Customer -> $0 banner hidden, payment locked until Customer / ZIP set
+      // 2. Add Retail Lights ($10) + U-Lock ($25) without Customer -> sidebar action slot hidden, payment locked until Customer / ZIP set
       document.querySelector('.bici-qt-tile[data-menu="newParts"]').click();
       document.querySelector('.bici-qt-item-btn[data-sku="210000000736"]').click();
       setTimeout(() => {
         document.querySelector('.bici-qt-item-btn[data-sku="210000000108"]').click();
         setTimeout(() => {
-          const banner = document.getElementById("bici-bench-mode-banner");
-          telemetry.mixedCartBannerHidden = window.getComputedStyle(banner).display === "none";
+          const actionSlot = document.getElementById("bici-sidebar-action-slot");
+          telemetry.mixedCartBannerHidden = window.getComputedStyle(actionSlot).display === "none";
           telemetry.mixedCartPaymentStillLockedWithoutZip = document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked");
 
           // 3. Collapse Warp-Speed panel -> restores legacy buttons, hides Customer / ZIP, unlocks native payment, persists to sessionStorage
@@ -770,18 +794,22 @@
       setTimeout(() => {
         const zipBtn = document.getElementById("bici-sidebar-select-zip-btn");
         const cardBtn = document.getElementById("cardPaymentButton");
-        const banner = document.getElementById("bici-bench-mode-banner");
+        const otherPayBtn = document.getElementById("mock-other-payments-btn");
+        const statusBox = document.getElementById("bici-sidebar-status-box");
         const zeroBtn = document.getElementById("bici-bench-zero-btn");
+        const finishBtn = document.getElementById("bici-bench-finish-btn");
         telemetry.cwaFleetSidebarLabel = zipBtn.textContent;
 
-        // 2. Adding $5 Cash Donation alongside Fleet customer triggers red conflict banner & hides 100% discount button
+        // 2. Adding $5 Cash Donation alongside Fleet customer triggers red sidebar conflict box & hides 100% discount button
         document.querySelector('.bici-qt-tile[data-menu="diy"]').click();
         document.querySelector('.bici-qt-item-btn[data-sku="210000008197"]').click();
         setTimeout(() => {
           telemetry.fleetDonationConflict =
-            banner.classList.contains("is-conflict") &&
+            window.getComputedStyle(statusBox).display !== "none" &&
+            statusBox.classList.contains("is-conflict") &&
             window.getComputedStyle(zeroBtn).display === "none" &&
-            cardBtn.classList.contains("bici-payment-locked");
+            cardBtn.classList.contains("bici-payment-locked") &&
+            otherPayBtn.classList.contains("bici-payment-locked");
 
           // 3. Native Search Customers attaching a school fleet ("Fleet - Adams School") is recognized as an Internal Fleet!
           document.getElementById("mock-cart-body").innerHTML = "";
@@ -797,7 +825,7 @@
           setTimeout(() => {
             telemetry.schoolFleetRecognized =
               zipBtn.textContent === "✓ Fleet: Adams School" &&
-              !banner.classList.contains("is-conflict") &&
+              window.getComputedStyle(statusBox).display === "none" &&
               window.getComputedStyle(zeroBtn).display !== "none";
 
             // 4. Unpriced $0 Used Bike blocks payment even with customer attached, while $150 unit price (100% discounted to $0 subtotal) shows 1-click Complete $0 Sale!
@@ -812,8 +840,10 @@
             window.refreshMockTotal(false);
             setTimeout(() => {
               telemetry.unpricedBikeBlocked =
-                banner.classList.contains("is-conflict") &&
-                cardBtn.classList.contains("bici-payment-locked");
+                window.getComputedStyle(statusBox).display !== "none" &&
+                statusBox.classList.contains("is-conflict") &&
+                cardBtn.classList.contains("bici-payment-locked") &&
+                otherPayBtn.classList.contains("bici-payment-locked");
 
               // Simulate legitimate $150.00 unit price with 100% Community Access discount ($0.00 subtotal)
               document.getElementById("bike-unit-price").textContent = "$150.00";
@@ -826,9 +856,10 @@
 
               setTimeout(() => {
                 telemetry.discounted100PercentBikeAllowed =
-                  banner.classList.contains("is-zeroed") &&
-                  !banner.classList.contains("is-conflict") &&
-                  !cardBtn.classList.contains("bici-payment-locked");
+                  window.getComputedStyle(statusBox).display === "none" &&
+                  window.getComputedStyle(finishBtn).display !== "none" &&
+                  cardBtn.classList.contains("bici-payment-locked") &&
+                  !otherPayBtn.classList.contains("bici-payment-locked");
                 telemetry.ajaxFormsActionHealed =
                   corruptedForm.getAttribute("action") === "/register.php";
                 finishTelemetry();
@@ -838,9 +869,13 @@
         }, 100);
       }, 240);
     } else if (testMode === "safe_mode_standard") {
+      const safePanel = document.getElementById("bici-quick-tile-root");
       const safePill = document.getElementById("bici-qt-safe-mode-pill");
       const safeZipBtn = document.getElementById("bici-qt-safe-zip-btn");
       const cardBtn = document.getElementById("cardPaymentButton");
+      telemetry.safeModeTopMounted = Boolean(
+        safePanel && safePanel.nextElementSibling && safePanel.nextElementSibling.id === "customerInfo"
+      );
       telemetry.safeModePillVisible = Boolean(safePill && window.getComputedStyle(safePill).display !== "none");
       telemetry.headerZipVisible = Boolean(safeZipBtn && window.getComputedStyle(safeZipBtn).display !== "none");
       telemetry.headerZipInitialLabel = safeZipBtn ? safeZipBtn.textContent : null;

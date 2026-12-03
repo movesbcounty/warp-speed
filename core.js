@@ -272,9 +272,10 @@
    * Universal Customer & Fleet Payment-Gate State Machine:
    *   Every register sale requires an attached Customer (Walk-In ZIP, Internal Fleet, or Named Customer).
    *   Governs:
-   *     1. Whether native payment buttons (`Card`, `Other payments`) are locked and why (`lockReason`).
+   *     1. Whether all native payment buttons are locked (`lockPaymentButtons`) or whether `Card` / `Request payment`
+   *        is specifically dimmed on a ready $0.00 balance (`lockCardOnZeroTotal`) so cashiers use `✓ Complete $0 Sale →`.
    *     2. Whether the right-sidebar `Customer / ZIP` button is disabled (`disableCustomerBtn`).
-   *     3. Which checkout/conflict banner (`bannerMode`) displays above the tiles.
+   *     3. Which right-sidebar action/alert state (`bannerMode`) displays above `Card`.
    */
   function evaluatePaymentGate(state) {
     const isCollapsed = Boolean(state.isCollapsed);
@@ -291,6 +292,7 @@
     if (isCollapsed) {
       return {
         lockPaymentButtons: false,
+        lockCardOnZeroTotal: false,
         disableCustomerBtn: !customerMissing,
         bannerMode: "hidden",
         lockReason: "none"
@@ -301,6 +303,7 @@
     if (unpricedPromptItemName) {
       return {
         lockPaymentButtons: true,
+        lockCardOnZeroTotal: false,
         disableCustomerBtn: !customerMissing,
         bannerMode: hasPendingCustomPrice ? "hidden" : "unpricedPromptItem",
         lockReason: "unpriced_item"
@@ -311,6 +314,7 @@
     if (customerMissing) {
       return {
         lockPaymentButtons: true,
+        lockCardOnZeroTotal: false,
         disableCustomerBtn: false,
         bannerMode: "hidden",
         lockReason: "missing_customer"
@@ -322,6 +326,7 @@
       if (hasFleetIncompatibleItem) {
         return {
           lockPaymentButtons: true,
+          lockCardOnZeroTotal: false,
           disableCustomerBtn: true,
           bannerMode: "fleetIncompatibleItemConflict",
           lockReason: "fleet_incompatible_mix"
@@ -330,6 +335,7 @@
       if (!hasItems) {
         return {
           lockPaymentButtons: true,
+          lockCardOnZeroTotal: false,
           disableCustomerBtn: true,
           bannerMode: "fleetAwaitingItems",
           lockReason: "fleet_awaiting_items"
@@ -338,6 +344,7 @@
       if (!isZeroTotal) {
         return {
           lockPaymentButtons: true,
+          lockCardOnZeroTotal: false,
           disableCustomerBtn: true,
           bannerMode: "fleetNeedsDiscount",
           lockReason: "fleet_needs_discount"
@@ -345,6 +352,7 @@
       }
       return {
         lockPaymentButtons: false,
+        lockCardOnZeroTotal: true,
         disableCustomerBtn: true,
         bannerMode: "fleetReadyZero",
         lockReason: "none"
@@ -355,6 +363,7 @@
     if (hasItems && isZeroTotal) {
       return {
         lockPaymentButtons: false,
+        lockCardOnZeroTotal: true,
         disableCustomerBtn: true,
         bannerMode: "customerReadyZero",
         lockReason: "none"
@@ -364,6 +373,7 @@
     // 5. Standard Customer / Walk-In ZIP (empty cart or paid balance > $0)
     return {
       lockPaymentButtons: false,
+      lockCardOnZeroTotal: false,
       disableCustomerBtn: true,
       bannerMode: "hidden",
       lockReason: "none"
