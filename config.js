@@ -598,8 +598,8 @@
         { discountId: "13", name: "Exact Amount - Tax Discount (SB)", percent: 8.47, requireCustomer: false, scope: ["1", "3"] },
         { discountId: "20", name: "Exact Amount - Tax Discount (SM)", percent: 8.04, requireCustomer: false, scope: ["2"] },
         { discountId: "15", name: "Community Access - 100%", percent: 100.0, requireCustomer: false, scope: "all" },
-        { discountId: "16", name: "Community Access - 50%", percent: 50.0, requireCustomer: false, scope: "all" },
-        { discountId: "4", name: "Staff / Volunteer - 25%", percent: 25.0, requireCustomer: false, scope: "all" },
+        { discountId: "16", name: "Community Access - 75%", percent: 75.0, requireCustomer: false, scope: "all" },
+        { discountId: "4", name: "Staff / Volunteer - 50%", percent: 50.0, requireCustomer: false, scope: "all" },
         { discountId: "10", name: "10% off Promotion", percent: 10.0, requireCustomer: false, scope: "all" }
       ],
       walkInCustomerType: {
