@@ -262,6 +262,22 @@
     "Extracts specific school fleet name from Fleet - Adams School"
   );
   assertEqual(
+    Core.extractFleetNameFromCustomerText(
+      "FLEET - CHS ENGINEERING CLUB INTERNAL FLEET",
+      CONFIG.zipCapture.preservedAcronyms
+    ),
+    "CHS Engineering Club",
+    "Preserves CHS acronym from CONFIG.zipCapture.preservedAcronyms while title-casing Engineering Club"
+  );
+  assertEqual(
+    Core.extractFleetNameFromCustomerText(
+      "FLEET - SMBSD YOUTH BIKES INTERNAL FLEET",
+      CONFIG.zipCapture.preservedAcronyms
+    ),
+    "SMBSD Youth Bikes",
+    "Preserves SMBSD school-district acronym while title-casing Youth Bikes"
+  );
+  assertEqual(
     Core.extractFleetNameFromCustomerText("Fleet - SYV High School Attached Remove"),
     "SYV High School",
     "Strips trailing Attached/Remove tokens on Fleet customer header"

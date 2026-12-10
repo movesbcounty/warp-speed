@@ -56,6 +56,17 @@ def validate_manifest_and_version() -> list[Path]:
     if not popup_rel or not (REPO_ROOT / popup_rel).exists():
         fail(f"manifest.json action.default_popup missing or not found: {popup_rel!r}")
 
+    required_icon_sizes = {"16", "32", "48", "128"}
+    for icon_block_name, icon_map in [("icons", manifest.get("icons")), ("action.default_icon", action.get("default_icon"))]:
+        if not isinstance(icon_map, dict) or set(icon_map.keys()) != required_icon_sizes:
+            fail(f"manifest.json {icon_block_name} must declare sizes {sorted(required_icon_sizes)}")
+        for sz, rel_icon in icon_map.items():
+            icon_file = REPO_ROOT / rel_icon
+            if not icon_file.exists():
+                fail(f"Icon declared in manifest.json ({icon_block_name}[{sz}]) missing: {rel_icon}")
+            if not icon_file.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
+                fail(f"Icon file is not a valid PNG: {rel_icon}")
+
     popup_html = (REPO_ROOT / popup_rel).read_text(encoding="utf-8")
     for asset_rel in re.findall(r'(?:href|src)="([^"]+)"', popup_html):
         if not (REPO_ROOT / asset_rel).exists():
@@ -165,6 +176,8 @@ def validate_hygiene_and_portability(js_paths: list[Path]) -> None:
         for pat, desc in runtime_banned:
             if re.search(pat, content):
                 fail(f"{desc} found in {file_path.relative_to(REPO_ROOT)}")
+        if file_path.name != "config.js" and "187892" in content:
+            fail(f"Tenant account ID leaked outside config.js in {file_path.relative_to(REPO_ROOT)}")
 
     readme_path = REPO_ROOT / "README.md"
     if readme_path.exists():

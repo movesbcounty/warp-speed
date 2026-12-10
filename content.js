@@ -346,8 +346,8 @@
         <div class="bici-qt-subpane bici-zip-gate-pane" id="bici-zip-gate-box">
           <div class="bici-qt-submenu-header">
             <div>
-              <div class="bici-qt-submenu-title">Select Walk-In ZIP or Internal Fleet</div>
-              <div class="bici-zip-gate-hint">For named customers or specific school fleets (e.g., Fleet - Adams School), use Search Customers below.</div>
+              <div class="bici-qt-submenu-title">${Core.escapeHtml(CONFIG.messages.customerPickerTitle)}</div>
+              <div class="bici-zip-gate-hint">${Core.escapeHtml(CONFIG.messages.customerPickerHint)}</div>
             </div>
             <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" data-bici-tooltip="Back to Register" aria-label="Back to Register">
               ${BACK_ICON_SVG}
@@ -356,9 +356,7 @@
           ${zipSectionsHtml}
           <div class="bici-zip-bottom-split">
             <div class="bici-zip-gate-row">
-              <div class="bici-zip-gate-group-title">${Core.escapeHtml(
-                outZip.title || "Outside Santa Barbara County"
-              )}</div>
+              <div class="bici-zip-gate-group-title">${Core.escapeHtml(outZip.title || "Out of Area")}</div>
               <div class="bici-zip-visitor-wrap">
                 <button type="button" class="bici-zip-gate-btn bici-zip-gate-btn-visitor" data-zip="${Core.escapeHtml(
                   outZip.zip
@@ -797,21 +795,18 @@
           zeroBtn.id = "bici-bench-zero-btn";
           zeroBtn.className = "bici-sidebar-action-btn bici-sidebar-btn-fleet-zero";
           zeroBtn.style.display = "none";
-          zeroBtn.textContent = "Apply 100% Fleet ($0)";
-          zeroBtn.setAttribute(
-            "data-bici-tooltip",
-            "Applies 'Shop / Fleet Use - 100%' discount in background without leaving Register."
-          );
+          zeroBtn.textContent = CONFIG.messages.applyFleetDiscountLabel;
+          zeroBtn.setAttribute("data-bici-tooltip", CONFIG.messages.applyFleetDiscountTooltip);
           zeroBtn.addEventListener("click", () => {
             if (autoDiscountInFlight || zeroBtn.disabled) return;
             autoDiscountInFlight = true;
             zeroBtn.disabled = true;
-            zeroBtn.textContent = "Applying 100%…";
+            zeroBtn.textContent = CONFIG.messages.applyingFleetDiscountLabel;
             Adapter.applyFleetDiscountInBackground();
             setTimeout(() => {
               autoDiscountInFlight = false;
               zeroBtn.disabled = false;
-              zeroBtn.textContent = "Apply 100% Fleet ($0)";
+              zeroBtn.textContent = CONFIG.messages.applyFleetDiscountLabel;
             }, CONFIG.limitsAndTiming.discountInFlightResetMs);
           });
 
@@ -822,7 +817,7 @@
           finishBtn.type = "button";
           finishBtn.id = "bici-bench-finish-btn";
           finishBtn.className = "bici-sidebar-action-btn bici-sidebar-btn-complete-zero";
-          finishBtn.textContent = "✓ Complete $0 Sale →";
+          finishBtn.textContent = CONFIG.messages.completeZeroSaleLabel;
           finishBtn.addEventListener("click", () => {
             if (finishBtn.disabled) return;
             Adapter.navigateToCompleteZeroDollarSale();
@@ -893,8 +888,8 @@
 
           if (gate.bannerMode === "clearingFleetDiscount") {
             statusBox.classList.remove("is-conflict");
-            const nextHtml = "🔄 Removing 100% Fleet discount…";
-            if (statusBox.innerHTML !== nextHtml) statusBox.innerHTML = nextHtml;
+            const nextText = CONFIG.messages.clearingFleetStatusText;
+            if (statusBox.textContent !== nextText) statusBox.textContent = nextText;
             statusBox.style.display = "block";
             zeroBtn.style.display = "none";
             finishAnchor.style.display = "none";
@@ -909,8 +904,7 @@
             finishAnchor.style.display = "none";
           } else if (gate.bannerMode === "fleetIncompatibleItemConflict") {
             statusBox.classList.add("is-conflict");
-            const nextHtml =
-              "⛔ <strong>Fleet Conflict:</strong> Remove <strong>Stand Time or Donations</strong> from this Fleet ticket.";
+            const nextHtml = CONFIG.messages.fleetConflictAlertHtml;
             if (statusBox.innerHTML !== nextHtml) statusBox.innerHTML = nextHtml;
             statusBox.style.display = "block";
             zeroBtn.style.display = "none";
@@ -926,7 +920,7 @@
             statusBox.style.display = "none";
             if (!autoDiscountInFlight) {
               zeroBtn.disabled = false;
-              zeroBtn.textContent = "Apply 100% Fleet ($0)";
+              zeroBtn.textContent = CONFIG.messages.applyFleetDiscountLabel;
             }
             zeroBtn.style.display = "flex";
             finishAnchor.style.display = "none";
@@ -1234,7 +1228,7 @@
         return;
       }
 
-      // 4. Home Tile click -> open Submenu
+      // 3. Home Tile click -> open Submenu
       const tileBtn = target.closest(".bici-qt-tile");
       if (tileBtn) {
         const menuKey = tileBtn.getAttribute("data-menu");
@@ -1247,7 +1241,7 @@
         return;
       }
 
-      // 5. Duration multiplier button click
+      // 4. Duration multiplier button click
       const durBtn = target.closest(".bici-bench-dur-btn");
       if (durBtn) {
         const mult = parseInt(durBtn.getAttribute("data-mult") || "1", 10) || 1;
@@ -1259,7 +1253,7 @@
         return;
       }
 
-      // 6. Submenu Item button click -> open Price Prompt (Full Mode) or add directly to cart (Safe Mode / fixed items)
+      // 5. Submenu Item button click -> open Price Prompt (Full Mode) or add directly to cart (Safe Mode / fixed items)
       const itemBtn = target.closest(".bici-qt-item-btn");
       if (itemBtn) {
         const systemId = itemBtn.getAttribute("data-sku");
@@ -1297,14 +1291,14 @@
         return;
       }
 
-      // 7. Custom Price Preset button click
+      // 6. Custom Price Preset button click
       const presetBtn = target.closest(".bici-price-preset-btn");
       if (presetBtn) {
         handleCustomPriceSubmission(container, presetBtn.getAttribute("data-preset-price"));
         return;
       }
 
-      // 8. Customer / ZIP / Fleet button click
+      // 7. Customer / ZIP / Fleet button click
       const zipBtn = target.closest(".bici-zip-gate-btn");
       if (zipBtn) {
         const fleetKey = zipBtn.getAttribute("data-fleet-key");

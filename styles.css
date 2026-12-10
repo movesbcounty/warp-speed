@@ -287,7 +287,7 @@ body.bici-hide-legacy-buttons .bici-legacy-hidden-btn {
   transform: translateX(-1px);
 }
 
-/* 7-Tile Home Grid */
+/* 5-Tile Home Grid */
 .bici-qt-grid-home {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

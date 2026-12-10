@@ -153,24 +153,40 @@
     return m ? m[1] : "";
   }
 
+  const DEFAULT_PRESERVED_ACRONYMS = [
+    "CWA",
+    "SYV",
+    "SBCC",
+    "USD",
+    "SBUSD",
+    "GUSD",
+    "CUSD",
+    "SMBSD",
+    "LUSD",
+    "UCSB",
+    "YMCA",
+    "CHS"
+  ];
+
   /**
    * Extracts an Internal Fleet name from Lightspeed's attached-customer header text
    * (e.g., `FLEET - EDUCATION INTERNAL FLEET`, `Fleet - CWA Trishaws`, `Fleet - Adams School`),
    * returning e.g. `"Education"`, `"CWA Trishaws"`, `"Adams School"`, or `""` when not a Fleet customer.
    */
-  function extractFleetNameFromCustomerText(text) {
+  function extractFleetNameFromCustomerText(text, preservedAcronyms) {
     const normalized = String(text || "").replace(/\s+/g, " ").trim();
     const m = normalized.match(
       /\bFleet\s*-\s*([A-Za-z0-9/&'. -]+?)(?=\s+(?:Internal\s+Fleet|Anonymous\s+ZIP|Attached|Remove|Edit|Change|View)\b|$)/i
     );
     if (m && m[1].trim()) {
       const rawName = m[1].trim();
-      // Convert ALL-CAPS Lightspeed header strings (e.g. "EDUCATION", "ADAMS SCHOOL") into clean title case while preserving "CWA" / "SYV"
+      const acronyms = Array.isArray(preservedAcronyms) ? preservedAcronyms : DEFAULT_PRESERVED_ACRONYMS;
+      // Convert ALL-CAPS Lightspeed header strings (e.g. "EDUCATION", "ADAMS SCHOOL") into clean title case while preserving acronyms
       if (rawName === rawName.toUpperCase() && rawName.length > 3) {
         return rawName
           .split(" ")
           .map((w) => {
-            if (w === "CWA" || w === "SYV" || w === "SBCC") return w;
+            if (acronyms.includes(w)) return w;
             return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
           })
           .join(" ");

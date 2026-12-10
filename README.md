@@ -124,9 +124,10 @@ py -3 tests\run_tests.py
 
 What `./tests/run_tests.sh` executes:
 1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` & `config.js` version parity (`v1.3.3`), asset existence, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports, and zero leaked test hooks.
-2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 447 assertions directly in `jsc` or `Node.js` covering 5-tile / 21-SKU catalog integrity, Option 2 `Custom Menus` parity, Walk-In ZIP & `Fleet - *` parsing, 8-second TTL token expiration, and the universal Customer/Fleet payment-gate truth table.
+2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 449 assertions directly in `jsc` or `Node.js` covering 5-tile / 21-SKU catalog integrity, Option 2 `Custom Menus` parity, Walk-In ZIP & `Fleet - *` parsing, 8-second TTL token expiration, and the universal Customer/Fleet payment-gate truth table.
 3. **Headless Chrome DOM Integration Suite ([`tests/register_harness.html`](tests/register_harness.html), [`tests/popup_harness.html`](tests/popup_harness.html)):** Runs 15 end-to-end scenarios against mock `register.php` and toolbar popup DOMs.
 4. **Manual Counter QA Runbook ([`MANUAL_TEST_SUITE.md`](MANUAL_TEST_SUITE.md)):** Step-by-step 13-test live-register validation checklist (`Cancel Sale`-safe) for verifying builds before shop deployment.
+5. **Chrome Web Store Bundle Builder ([`scripts/build_cws_package.py`](scripts/build_cws_package.py)):** Run `python3 scripts/build_cws_package.py` to validate the repository and build `dist/move-warp-speed-v1.3.3.zip` containing only Manifest V3 runtime assets and icons.
 
 ---
 
@@ -167,7 +168,7 @@ What `./tests/run_tests.sh` executes:
 
 | Discount Name | ID | Rate | Location Visibility |
 | :--- | :-: | :-: | :--- |
-| `Shop / Fleet Use - 100%` | `19` | 100% | All locations (auto-applied on `Internal Fleet` tickets) |
+| `Shop / Fleet Use - 100%` | `19` | 100% | All locations (1-click on `Internal Fleet` tickets; hidden on non-Fleet sales & auto-cleared if Fleet customer removed) |
 | `Exact Amount - Tax Discount (SB)` | `13` | 8.47% | Santa Barbara & SBCC only (hidden in Santa Maria) |
 | `Exact Amount - Tax Discount (SM)` | `20` | 8.04% | Santa Maria only (hidden in SB & SBCC) |
 | `Community Access - 100%` | `15` | 100% | All locations (community subsidies, referrals & free safety gear) |

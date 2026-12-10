@@ -77,9 +77,20 @@
     // Centralized user-facing button, tooltip & alert copy
     messages: {
       customerButtonLabel: "Customer / ZIP",
+      customerPickerTitle: "Select Walk-In ZIP or Internal Fleet",
+      customerPickerHint:
+        "For named customers or specific school fleets (e.g., Fleet - Adams School), use Search Customers below.",
       lockedPaymentPrompt: "Click 'Customer / ZIP' (or Search Customers) to enable payment.",
       selectCustomerUnsetTooltip: "Select Walk-In ZIP, Fleet, or Customer to enable payment.",
       customerAttachedTooltip: "Customer attached to sale.",
+      applyFleetDiscountLabel: "Apply 100% Fleet ($0)",
+      applyingFleetDiscountLabel: "Applying 100%…",
+      applyFleetDiscountTooltip:
+        "Applies 'Shop / Fleet Use - 100%' discount in background without leaving Register.",
+      completeZeroSaleLabel: "✓ Complete $0 Sale →",
+      clearingFleetStatusText: "🔄 Removing 100% Fleet discount…",
+      fleetConflictAlertHtml:
+        "⛔ <strong>Fleet Conflict:</strong> Remove <strong>Stand Time or Donations</strong> from this Fleet ticket.",
       fleetAwaitingItemsPrompt: "Add parts (and optional repair labor) to this Internal Fleet ticket first.",
       fleetNeedsDiscountPrompt: "Click 'Apply 100% Fleet ($0)' above Card first.",
       clearingFleetDiscountPrompt: "Removing 100% Fleet discount since Fleet customer was removed…",
@@ -129,6 +140,20 @@
     // (immune to Lightspeed's `Delete All` -> `ajax_forms.php` form-action bug).
     zipCapture: {
       customerSearchPrefix: "ZIP ",
+      preservedAcronyms: [
+        "CWA",
+        "SYV",
+        "SBCC",
+        "USD",
+        "SBUSD",
+        "GUSD",
+        "CUSD",
+        "SMBSD",
+        "LUSD",
+        "UCSB",
+        "YMCA",
+        "CHS"
+      ],
       southCounty: {
         title: "South County",
         items: [

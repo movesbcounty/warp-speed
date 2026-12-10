@@ -374,8 +374,11 @@
    * Inspects Lightspeed's attached-customer header to extract `{ zip, fleetName }`
    * (e.g. `{ zip: "93101", fleetName: "" }`, `{ zip: "", fleetName: "Education" }`,
    * or `{ zip: "", fleetName: "" }` when a regular named customer is attached).
+   * Once an explicit customer header container is found with text, returns immediately
+   * without scanning full-page text so cart notes or UI copy cannot spoof customer status.
    */
   function getAttachedCustomerInfo() {
+    const acronyms = CONFIG.zipCapture && CONFIG.zipCapture.preservedAcronyms;
     const candidateSelectors = [
       "#customerInfo",
       "#register_customer",
@@ -385,17 +388,18 @@
     for (const sel of candidateSelectors) {
       const el = document.querySelector(sel);
       if (el && !el.closest(`#${PANEL_ROOT_ID}`)) {
-        const txt = el.textContent || "";
+        const txt = (el.textContent || "").trim();
+        if (!txt) continue;
         const zip = Core.extractWalkInZipFromCustomerText(txt);
         if (zip) return { zip, fleetName: "" };
-        const fleetName = Core.extractFleetNameFromCustomerText(txt);
-        if (fleetName) return { zip: "", fleetName };
+        const fleetName = Core.extractFleetNameFromCustomerText(txt, acronyms);
+        return { zip: "", fleetName };
       }
     }
     const pageSlice = getVisiblePageText().slice(0, 1600);
     const zip = Core.extractWalkInZipFromCustomerText(pageSlice);
     if (zip) return { zip, fleetName: "" };
-    const fleetName = Core.extractFleetNameFromCustomerText(pageSlice);
+    const fleetName = Core.extractFleetNameFromCustomerText(pageSlice, acronyms);
     return { zip: "", fleetName };
   }
 
@@ -1009,13 +1013,19 @@
     return Core.isExpiringTokenFresh(raw, Date.now());
   }
 
+  /**
+   * Extracts host-page text while stripping scripts, styles, and Warp-Speed's own injected
+   * containers (`#bici-quick-tile-root`, `#bici-sidebar-select-zip-wrap`, `#bici-custom-tooltip`)
+   * so extension UI copy can never contaminate host payment-balance or customer checks.
+   */
   function getVisiblePageText() {
     if (!document.body) return "";
-    if (typeof document.body.innerText === "string" && document.body.innerText.trim().length > 0) {
-      return document.body.innerText;
-    }
     const clone = document.body.cloneNode(true);
-    clone.querySelectorAll("script, style, noscript, template").forEach((el) => el.remove());
+    clone
+      .querySelectorAll(
+        `script, style, noscript, template, #${PANEL_ROOT_ID}, #${SIDEBAR_ZIP_WRAP_ID}, #${CUSTOM_TOOLTIP_ID}`
+      )
+      .forEach((el) => el.remove());
     return clone.textContent || "";
   }
 
