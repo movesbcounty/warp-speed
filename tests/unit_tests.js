@@ -77,10 +77,10 @@
     });
   });
 
-  assertEqual(totalItems, 21, "Total 21 items across 5 tiles (14 custom Non-Inventory + 7 retail staples)");
-  assertEqual(mappedCustomItems, 14, "14 custom Non-Inventory SKUs mapped to internal Item IDs");
-  assertEqual(promptItems, 10, "10 custom-price prompt items");
-  assertEqual(Object.keys(DERIVED.systemIdToItemId).length, 14, "Derived systemIdToItemId map has 14 entries");
+  assertEqual(totalItems, 22, "Total 22 items across 5 tiles (15 custom Non-Inventory + 7 retail staples)");
+  assertEqual(mappedCustomItems, 15, "15 custom Non-Inventory SKUs mapped to internal Item IDs");
+  assertEqual(promptItems, 11, "11 custom-price prompt items");
+  assertEqual(Object.keys(DERIVED.systemIdToItemId).length, 15, "Derived systemIdToItemId map has 15 entries");
   assertEqual(DERIVED.allowedWalkInZips.length, 18, "Derived allowedWalkInZips has all 18 configured ZIPs");
   assertEqual(Object.keys(DERIVED.zipToCustomerId).length, 18, "All 18 Walk-In ZIPs mapped to direct Lightspeed customerIds");
   assertEqual(DERIVED.zipToCustomerId["93101"], "8828", "93101 mapped to Customer ID 8828");
@@ -106,7 +106,7 @@
     },
     "CWA Trishaws quick-picker entry mapped to Customer ID 8851"
   );
-  assertEqual(DERIVED.promptPriceSpecs.length, 10, "Derived promptPriceSpecs covers all 10 promptPrice SKUs");
+  assertEqual(DERIVED.promptPriceSpecs.length, 11, "Derived promptPriceSpecs covers all 11 promptPrice SKUs");
   assert(
     DERIVED.fleetConflictDescriptions.includes("cash / register donation") &&
       DERIVED.fleetConflictDescriptions.includes("diy stand time - 30 min") &&
@@ -154,7 +154,7 @@
     );
     option2ItemCount += sub.buttonSystemIds.length;
   });
-  assertEqual(option2ItemCount, 21, "Option 2 covers all 21 active SKUs");
+  assertEqual(option2ItemCount, 22, "Option 2 covers all 22 active SKUs");
 
   // Check unique 5-digit ZIPs
   const allZips = CONFIG.zipCapture.southCounty.items
@@ -197,11 +197,58 @@
   assertEqual(Core.isAllowedPriceKeystroke("48.50", "Backspace", 5, 5, {}), true, "Allows Backspace");
   assertEqual(Core.isAllowedPriceKeystroke("48.50", "v", 5, 5, { metaKey: true }), true, "Allows Cmd+V");
 
-  assertEqual(Core.parseValidCustomPrice("0", 25000).valid, false, "Rejects $0.00");
-  assertEqual(Core.parseValidCustomPrice("-5", 25000).valid, false, "Rejects negative");
-  assertEqual(Core.parseValidCustomPrice("25000.01", 25000).valid, false, "Rejects > max");
-  assertEqual(Core.parseValidCustomPrice(".5", 25000).formatted, "0.50", "Accepts .5 as 0.50");
-  assertEqual(Core.parseValidCustomPrice("$1,250.5", 25000).formatted, "1250.50", "Accepts formatted $1,250.5");
+  assertEqual(Core.resolvePromptSubmission("0", 25000).valid, false, "Rejects $0.00");
+  assertEqual(Core.resolvePromptSubmission("-5", 25000).valid, false, "Rejects negative");
+  assertEqual(Core.resolvePromptSubmission("25000.01", 25000).valid, false, "Rejects > max");
+  assertEqual(Core.resolvePromptSubmission(".5", 25000).salePriceStr, "0.50", "Accepts .5 as 0.50");
+  assertEqual(Core.resolvePromptSubmission("$1,250.5", 25000).salePriceStr, "1250.50", "Accepts formatted $1,250.5");
+
+  // 3B. Fixed Co-Pay Referral Bike Tag-Price Resolution (`resolvePromptSubmission`)
+  assertEqual(
+    Core.resolvePromptSubmission("175", 25000, undefined),
+    { valid: true, salePriceStr: "175.00", noteStr: "", errorMessage: "" },
+    "Standard prompt item resolves directly to entered price with empty note"
+  );
+  assertEqual(
+    Core.resolvePromptSubmission("175", 25000, 50.0),
+    {
+      valid: true,
+      salePriceStr: "50.00",
+      noteStr: "Original Tag: $175.00 | Referral Subsidy: $125.00",
+      errorMessage: ""
+    },
+    "Referral Bike ($50 co-pay) resolves $175 tag preset to $50.00 sale price + $125.00 subsidy note"
+  );
+  assertEqual(
+    Core.resolvePromptSubmission("162.50", 25000, 50.0),
+    {
+      valid: true,
+      salePriceStr: "50.00",
+      noteStr: "Original Tag: $162.50 | Referral Subsidy: $112.50",
+      errorMessage: ""
+    },
+    "Referral Bike ($50 co-pay) resolves non-preset numeric input $162.50 to $50.00 + $112.50 subsidy note"
+  );
+  assertEqual(
+    Core.resolvePromptSubmission("50", 25000, 50.0),
+    {
+      valid: true,
+      salePriceStr: "50.00",
+      noteStr: "Original Tag: $50.00 | Referral Subsidy: $0.00",
+      errorMessage: ""
+    },
+    "Referral Bike ($50 co-pay) accepts exact $50.00 tag value with $0.00 subsidy"
+  );
+  assertEqual(
+    Core.resolvePromptSubmission("35", 25000, 50.0).valid,
+    false,
+    "Referral Bike ($50 co-pay) rejects tag value below $50 floor"
+  );
+  assertEqual(
+    Core.resolvePromptSubmission("0", 25000, 50.0).valid,
+    false,
+    "Referral Bike ($50 co-pay) rejects $0 tag value"
+  );
 
   // 4. Customer / ZIP & Internal Fleet Parsing + Location Group Ordering
   assertEqual(Core.parseValidZipCode("9310", 5, DERIVED.allowedWalkInZips).valid, false, "Rejects 4-digit ZIP");

@@ -5,7 +5,7 @@
  *   1. Extension version, UI branding, and operational timing/validation constants.
  *   2. Shop location rules, tax-offset discount IDs, and 100% internal fleet write-off discount ID.
  *   3. Universal Customer / ZIP quick-picker profiles (18 Walk-In ZIPs + 2 Internal Program Fleets).
- *   4. All 5 category tiles, duration selector bars, and 21 catalog items (System IDs, Item IDs, prices, presets).
+ *   4. All 5 category tiles, duration selector bars, and 22 catalog items (System IDs, Item IDs, prices, presets).
  *   5. Lightspeed Retail (R-Series) BackOffice reference configuration for provisioning or auditing an account.
  *
  * To adapt this extension for another community bike shop on Lightspeed R-Series, update ONLY this file.
@@ -18,7 +18,7 @@
   const namespace = (root.BiciWarpSpeed = root.BiciWarpSpeed || {});
 
   const CONFIG = {
-    version: "1.3.3",
+    version: "1.3.4",
 
     branding: {
       badgeLabel: "MOVE Warp-Speed v1.3",
@@ -234,7 +234,7 @@
       }
     },
 
-    // Ordered 5-Tile Register Catalog (14 Custom Non-Inventory SKUs + 7 Retail Staples = 21 Items).
+    // Ordered 5-Tile Register Catalog (15 Custom Non-Inventory SKUs + 7 Retail Staples = 22 Items).
     // `title` is shared by both the top-level Home Tile and the open Submenu Header.
     menuOrder: ["labor", "diy", "bikes", "usedParts", "newParts"],
 
@@ -389,6 +389,20 @@
             unitPrice: 0.0,
             promptPrice: true,
             presets: [25, 40, 50, 75, 100, 125, 150, 200],
+            taxable: true,
+            taxClassId: "1",
+            category: "Used Bikes"
+          },
+          {
+            name: "Community Referral Bike",
+            lsDescription: "Used Bike - Community Referral",
+            sku: "BIKE-COMMUNITY-REFERRAL",
+            systemId: "210000008225",
+            itemId: "7918",
+            unitPrice: 0.0,
+            promptPrice: true,
+            fixedSalePrice: 50.0,
+            presets: [75, 100, 125, 150, 175, 200, 225, 250, 300, 350],
             taxable: true,
             taxClassId: "1",
             category: "Used Bikes"
@@ -642,7 +656,7 @@
             toolbarTitle: "3. Used Bikes",
             submenuName: "WS 3 - Used Bikes",
             sortOrder: 6,
-            buttonSystemIds: ["210000008169", "210000008170", "210000008171"]
+            buttonSystemIds: ["210000008169", "210000008170", "210000008171", "210000008225"]
           },
           {
             menuKey: "usedParts",

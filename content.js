@@ -393,6 +393,20 @@
     const menu = CONFIG.menus[activeMenu];
 
     if (activePromptItem) {
+      const hasFixedSalePrice =
+        typeof activePromptItem.fixedSalePrice === "number" &&
+        Number.isFinite(activePromptItem.fixedSalePrice) &&
+        activePromptItem.fixedSalePrice > 0;
+      const fixedLabel = hasFixedSalePrice ? Core.formatCurrency(activePromptItem.fixedSalePrice) : "";
+      const promptHeading = hasFixedSalePrice
+        ? `${activePromptItem.name} (${fixedLabel} Co-Pay) — Select or Enter Original Tag Price`
+        : `${activePromptItem.name} — Enter or Select Price`;
+      const submitBtnLabel = hasFixedSalePrice ? `Ring at ${fixedLabel} ↵` : "Add to Sale ↵";
+      const inputPlaceholder = hasFixedSalePrice ? "Original tag $" : "0.00";
+      const defaultErrorText = hasFixedSalePrice
+        ? `Enter a valid original tag price of at least ${fixedLabel}.`
+        : "Enter a valid dollar amount greater than $0.";
+
       const presetsHtml = (activePromptItem.presets || [])
         .map(
           (amt) =>
@@ -404,7 +418,7 @@
       return `
         <div class="bici-qt-subpane ${Core.escapeHtml(menu.theme)}">
           <div class="bici-qt-submenu-header">
-            <div class="bici-qt-submenu-title">${Core.escapeHtml(activePromptItem.name)} — Enter or Select Price</div>
+            <div class="bici-qt-submenu-title">${Core.escapeHtml(promptHeading)}</div>
             <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" data-bici-tooltip="${Core.escapeHtml(backTitle)}" aria-label="${Core.escapeHtml(backTitle)}">
               ${BACK_ICON_SVG}
             </button>
@@ -414,11 +428,11 @@
             <form class="bici-price-custom-row" id="bici-qt-price-form">
               <label class="bici-price-input-wrap" for="bici-qt-custom-price-input">
                 <span class="bici-price-currency">$</span>
-                <input type="text" inputmode="decimal" id="bici-qt-custom-price-input" placeholder="0.00" autocomplete="off" />
+                <input type="text" inputmode="decimal" id="bici-qt-custom-price-input" placeholder="${Core.escapeHtml(inputPlaceholder)}" autocomplete="off" />
               </label>
-              <button type="submit" class="bici-price-submit-btn" id="bici-qt-price-submit-btn">Add to Sale ↵</button>
+              <button type="submit" class="bici-price-submit-btn" id="bici-qt-price-submit-btn">${Core.escapeHtml(submitBtnLabel)}</button>
             </form>
-            <div class="bici-price-error" id="bici-qt-price-error" style="display:none;">Enter a valid dollar amount greater than $0.</div>
+            <div class="bici-price-error" id="bici-qt-price-error" style="display:none;">${Core.escapeHtml(defaultErrorText)}</div>
           </div>
         </div>
       `;
@@ -426,7 +440,15 @@
 
     const renderItemButton = (item) => {
       let displayName = item.name;
-      let displayPrice = item.promptPrice ? "$____" : Core.formatCurrency(item.unitPrice);
+      const hasFixedSalePrice =
+        typeof item.fixedSalePrice === "number" &&
+        Number.isFinite(item.fixedSalePrice) &&
+        item.fixedSalePrice > 0;
+      let displayPrice = hasFixedSalePrice
+        ? `${Core.formatCurrency(item.fixedSalePrice)} Co-Pay`
+        : item.promptPrice
+        ? "$____"
+        : Core.formatCurrency(item.unitPrice);
 
       if (item.timed) {
         const mult = durationMultipliers[activeMenu] || 1;
@@ -646,10 +668,17 @@
 
   function handleCustomPriceSubmission(container, rawValue) {
     if (!activePromptItem) return false;
-    const parsed = Core.parseValidCustomPrice(rawValue, CONFIG.limitsAndTiming.maxCustomPriceDollars);
-    if (!parsed.valid) {
+    const resolved = Core.resolvePromptSubmission(
+      rawValue,
+      CONFIG.limitsAndTiming.maxCustomPriceDollars,
+      activePromptItem.fixedSalePrice
+    );
+    if (!resolved.valid) {
       const errEl = container.querySelector("#bici-qt-price-error");
-      if (errEl) errEl.style.display = "block";
+      if (errEl) {
+        errEl.textContent = resolved.errorMessage;
+        errEl.style.display = "block";
+      }
       const inp = container.querySelector("#bici-qt-custom-price-input");
       if (inp) inp.focus();
       return false;
@@ -659,7 +688,8 @@
     clearPendingCustomPrice();
     pendingCustomPrice = {
       systemId: chosen.systemId,
-      priceStr: parsed.formatted,
+      priceStr: resolved.salePriceStr,
+      noteStr: resolved.noteStr,
       expiresAt: Date.now() + CONFIG.limitsAndTiming.customPriceExpiryMs
     };
     closeActivePromptToSubmenu(container);

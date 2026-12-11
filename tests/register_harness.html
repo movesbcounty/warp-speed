@@ -375,6 +375,7 @@
                     <label>Price <input type="text" name="edit_item_price" id="edit_item_price_${lineId}" value="0" /></label>
                     <label>Tax Class <select name="edit_item_class"><option>Item</option><option>Labor</option></select></label>
                     <label id="emp_label_${lineId}">Employee <select name="employee_id" id="edit_item_employee_${lineId}"><option value="1" selected>Shop Lead</option><option value="2">Mechanic</option></select></label>
+                    <textarea name="edit_item_note" id="inline_edit_note_${lineId}" class="item_note"></textarea>
                     <button type="button" onclick="window.merchantos.register.submitInlineEditLine(this,'transaction_line',${lineId},${lineId},'${itemId}'); return false;">Save</button>
                     <button type="button" onclick="window.merchantos.register.cancelInlineEditLine(${lineId}); return false;">Cancel</button>
                   </td>
@@ -418,8 +419,10 @@
           },
           submitInlineEditLine: function (btn, type, id, lineId, itemId) {
             const inp = document.getElementById(`edit_item_price_${lineId}`);
+            const noteEl = document.getElementById(`inline_edit_note_${lineId}`);
             const savedVal = inp ? inp.value : null;
-            const entry = { lineId, itemId: String(itemId), savedVal };
+            const savedNote = noteEl ? noteEl.value : "";
+            const entry = { lineId, itemId: String(itemId), savedVal, savedNote };
             telemetry.savedLines.push(entry);
             setTimeout(() => {
               const empSel = document.getElementById(`edit_item_employee_${lineId}`);
@@ -547,42 +550,59 @@
           document.querySelector('.bici-price-preset-btn[data-preset-price="175"]').click();
 
           setTimeout(() => {
-            // Retail Lights ($10) from New Parts tile
-            document.querySelector("#bici-qt-back-btn").click();
-            document.querySelector('.bici-qt-tile[data-menu="newParts"]').click();
-            document.querySelector('.bici-qt-item-btn[data-sku="210000000736"]').click();
+            // Community Referral Bike ($50 co-pay): reject < $50 tag (`35`), then accept custom non-preset tag `162.50` -> $50.00 + auto-note
+            document.querySelector('.bici-qt-item-btn[data-sku="210000008225"]').click();
+            const refInp = document.getElementById("bici-qt-custom-price-input");
+            refInp.value = "35";
+            refInp.dispatchEvent(new Event("input", { bubbles: true }));
+            refInp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+            const errAfterLowTag = document.getElementById("bici-qt-price-error");
+            telemetry.referralBelowFloorBlocked = Boolean(
+              errAfterLowTag && window.getComputedStyle(errAfterLowTag).display !== "none"
+            );
+
+            refInp.value = "162.50";
+            refInp.dispatchEvent(new Event("input", { bubbles: true }));
+            refInp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
             setTimeout(() => {
-              document.getElementById("bici-sidebar-select-zip-btn").click();
-              telemetry.zipGateOpened = document.getElementById("bici-zip-gate-box") !== null;
-              telemetry.zipGateHasNoManualInput = document.getElementById("bici-qt-gate-zip-form") === null;
-              telemetry.fleetButtonsRenderedInPicker = Array.from(
-                document.querySelectorAll(".bici-fleet-gate-btn")
-              ).map((el) => el.getAttribute("data-fleet-key"));
+              // Retail Lights ($10) from New Parts tile
+              document.querySelector("#bici-qt-back-btn").click();
+              document.querySelector('.bici-qt-tile[data-menu="newParts"]').click();
+              document.querySelector('.bici-qt-item-btn[data-sku="210000000736"]').click();
 
               setTimeout(() => {
-                document.querySelector('.bici-zip-gate-btn[data-zip="93101"]').click();
+                document.getElementById("bici-sidebar-select-zip-btn").click();
+                telemetry.zipGateOpened = document.getElementById("bici-zip-gate-box") !== null;
+                telemetry.zipGateHasNoManualInput = document.getElementById("bici-qt-gate-zip-form") === null;
+                telemetry.fleetButtonsRenderedInPicker = Array.from(
+                  document.querySelectorAll(".bici-fleet-gate-btn")
+                ).map((el) => el.getAttribute("data-fleet-key"));
 
                 setTimeout(() => {
-                  const zipBtnAfter = document.getElementById("bici-sidebar-select-zip-btn");
-                  const zipAnchorAfter = document.getElementById("bici-sidebar-zip-btn-anchor");
-                  telemetry.zipGateClosedAfterPick = document.getElementById("bici-zip-gate-box") === null;
-                  telemetry.returnedToHomePaneOnZipPick = document.querySelector(".bici-qt-grid-home") !== null;
-                  telemetry.selectZipDisabledAfterPick = zipBtnAfter.disabled;
-                  telemetry.selectZipLabelAfterPick = zipBtnAfter.textContent;
-                  zipAnchorAfter.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
-                  const tipAfterZip = document.getElementById("bici-custom-tooltip");
-                  telemetry.attachedZipTooltipText =
-                    tipAfterZip && tipAfterZip.classList.contains("is-visible")
-                      ? tipAfterZip.textContent.trim()
-                      : null;
-                  cardBtn.click();
-                  otherPayBtn.click();
-                  telemetry.editRowOpenCountAfterAll = document.querySelectorAll("tr.edit_row").length;
-                  finishTelemetry();
-                }, 260);
-              }, 180);
-            }, 120);
+                  document.querySelector('.bici-zip-gate-btn[data-zip="93101"]').click();
+
+                  setTimeout(() => {
+                    const zipBtnAfter = document.getElementById("bici-sidebar-select-zip-btn");
+                    const zipAnchorAfter = document.getElementById("bici-sidebar-zip-btn-anchor");
+                    telemetry.zipGateClosedAfterPick = document.getElementById("bici-zip-gate-box") === null;
+                    telemetry.returnedToHomePaneOnZipPick = document.querySelector(".bici-qt-grid-home") !== null;
+                    telemetry.selectZipDisabledAfterPick = zipBtnAfter.disabled;
+                    telemetry.selectZipLabelAfterPick = zipBtnAfter.textContent;
+                    zipAnchorAfter.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+                    const tipAfterZip = document.getElementById("bici-custom-tooltip");
+                    telemetry.attachedZipTooltipText =
+                      tipAfterZip && tipAfterZip.classList.contains("is-visible")
+                        ? tipAfterZip.textContent.trim()
+                        : null;
+                    cardBtn.click();
+                    otherPayBtn.click();
+                    telemetry.editRowOpenCountAfterAll = document.querySelectorAll("tr.edit_row").length;
+                    finishTelemetry();
+                  }, 260);
+                }, 180);
+              }, 120);
+            }, 220);
           }, 220);
         }, 220);
       }, 220);

@@ -21,7 +21,7 @@
 ### The 5 Register Tiles
 - **Service & Repair Labor:** Select a duration (`10 Min` default up to `1.5 Hours`) and click **Acoustic Bike Labor** (\$60/hr = \$10 per 10m) or **E-Bike / Cargo Bike Labor** (\$90/hr = \$15 per 10m) to add the exact block count in one click, or choose **Custom Repair Labor** (`$____`).
 - **DIY Stand Time & Donations:** Defaults to `1 Hour` (\$10 = `2 × 30m` blocks) for **DIY Stand Time**, plus a \$5 donation button and a custom-amount **Cash / Register Donation** prompt.
-- **Used Bikes & Used Parts:** Opens an in-place price prompt (`$____`) with common dollar presets and a sanitized numeric input—writing the custom price directly into Lightspeed's cart line and collapsing the editor automatically.
+- **Used Bikes & Used Parts:** Opens an in-place price prompt (`$____`) with common dollar presets and a sanitized numeric input—writing the custom price directly into Lightspeed's cart line and collapsing the editor automatically. Includes **`Community Referral Bike`** (\$50 Co-Pay), which prompts for the bike's original hang-tag price (preset or custom numeric entry), charges **\$50.00**, and automatically writes `Original Tag: $X.XX | Referral Subsidy: $Y.YY` into the sale line's `Note`.
 - **New Parts:** 1-click access to high-frequency counter staples (tubes, patch kits, U-locks, retail lights, cables, housing). Barcoded helmets, lights, locks, and parts can be scanned or searched normally at any time.
 
 ### Universal Customer Rule (`Customer / ZIP` — Walk-In ZIPs, Named Customers & Internal Fleets)
@@ -89,7 +89,7 @@ All required BackOffice settings are codified in [`config.js`](config.js) under 
 3. **Discounts (`Settings -> Discounts` — set `Require Customer: No`):**
    - Configure **`Shop / Fleet Use - 100%`** (`ID: 19`) for internal fleet tickets and funder-agnostic subsidy rules (**`Community Access - 100%`** `ID: 15`, **`Community Access - 75%`** `ID: 22`, **`Community Access - 50%`** `ID: 16`, **`Community Access - 25%`** `ID: 23`, **`Staff / Volunteer - 50%`** `ID: 4`, **`10% off Promotion`** `ID: 10`, plus shop-specific exact tax discounts `ID: 13` & `ID: 20`).
 4. **Catalog Items (`Inventory -> Item Search`):**
-   - Configure the 14 `Non-Inventory` SKUs for timed labor, stand time, donations, and \$0.00 custom-price categories, recording each item's 12-digit **System ID** (`2100...`) and internal **Item ID**.
+   - Configure the 15 `Non-Inventory` SKUs for timed labor, stand time, donations, \$0.00 custom-price categories, and the \$50 co-pay Community Referral Bike, recording each item's 12-digit **System ID** (`2100...`) and internal **Item ID**.
 5. **Customer Types & Quick-Picker Profiles (`Customers -> Customers` & `Customer Types`):**
    - **`Anonymous ZIP` (`Customer Type ID: 12`):** 18 profiles named `Walk-In, ZIP <zip>` (`Customer ID`s `8828`–`8845`).
    - **`Internal Fleet` (`Customer Type ID: 13`):** Internal fleet profiles named `Fleet - <Name>` (`Fleet - Education` `ID: 8850`, `Fleet - CWA Trishaws` `ID: 8851`, plus specific school profiles such as `Fleet - Adams School` added as needed).
@@ -123,11 +123,11 @@ py -3 tests\run_tests.py
 ```
 
 What `./tests/run_tests.sh` executes:
-1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` & `config.js` version parity (`v1.3.3`), asset existence, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports, and zero leaked test hooks.
-2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 449 assertions directly in `jsc` or `Node.js` covering 5-tile / 21-SKU catalog integrity, Option 2 `Custom Menus` parity, Walk-In ZIP & `Fleet - *` parsing, 8-second TTL token expiration, and the universal Customer/Fleet payment-gate truth table.
+1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` & `config.js` version parity (`v1.3.4`), asset existence, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports, and zero leaked test hooks.
+2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 482 assertions directly in `jsc` or `Node.js` covering 5-tile / 22-SKU catalog integrity, Option 2 `Custom Menus` parity, Walk-In ZIP & `Fleet - *` parsing, \$50 Referral Bike tag-price/subsidy note formatting, 8-second TTL token expiration, and the universal Customer/Fleet payment-gate truth table.
 3. **Headless Chrome DOM Integration Suite ([`tests/register_harness.html`](tests/register_harness.html), [`tests/popup_harness.html`](tests/popup_harness.html)):** Runs 15 end-to-end scenarios against mock `register.php` and toolbar popup DOMs.
 4. **Manual Counter QA Runbook ([`MANUAL_TEST_SUITE.md`](MANUAL_TEST_SUITE.md)):** Step-by-step 13-test live-register validation checklist (`Cancel Sale`-safe) for verifying builds before shop deployment.
-5. **Chrome Web Store Bundle Builder ([`scripts/build_cws_package.py`](scripts/build_cws_package.py)):** Run `python3 scripts/build_cws_package.py` to validate the repository and build `dist/move-warp-speed-v1.3.3.zip` containing only Manifest V3 runtime assets and icons.
+5. **Chrome Web Store Bundle Builder ([`scripts/build_cws_package.py`](scripts/build_cws_package.py)):** Run `python3 scripts/build_cws_package.py` to validate the repository and build `dist/move-warp-speed-v1.3.4.zip` containing only Manifest V3 runtime assets and icons.
 
 ---
 
@@ -145,7 +145,7 @@ What `./tests/run_tests.sh` executes:
 
 ## 7. Appendix: MOVE SBC Reference Catalog (`Account ID: 187892`)
 
-### Active Custom `Non-Inventory` SKUs (14 Items Across Tiles 1–4)
+### Active Custom `Non-Inventory` SKUs (15 Items Across Tiles 1–4)
 
 | Tile | UI Label | Lightspeed Description | Custom SKU | Price | Tax Class | System ID | Item ID |
 | :--- | :--- | :--- | :--- | :-: | :-: | :--- | :-: |
@@ -158,6 +158,7 @@ What `./tests/run_tests.sh` executes:
 | **3: Used Bikes** | `Refurbished Adult Bike` | `Used Bike - Refurbished Adult` | `BIKE-USED-ADULT` | Prompt | `Item` (`1`) | `210000008169` | `7862` |
 | **3: Used Bikes** | `Refurbished Youth Bike` | `Used Bike - Refurbished Youth` | `BIKE-USED-YOUTH` | Prompt | `Item` (`1`) | `210000008170` | `7863` |
 | **3: Used Bikes** | `As-Is Project Bike` | `Used Bike - As-Is Project` | `BIKE-AS-IS` | Prompt | `Item` (`1`) | `210000008171` | `7864` |
+| **3: Used Bikes** | `Community Referral Bike` | `Used Bike - Community Referral` | `BIKE-COMMUNITY-REFERRAL` | \$50 Co-Pay *(Tag Prompt)* | `Item` (`1`) | `210000008225` | `7918` |
 | **4: Used Parts** | `Used Wheels, Tires & Tubes` | `Used Part - Wheels, Tires & Tubes` | `USED-WHEELS-TIRES` | Prompt | `Item` (`1`) | `210000008172` | `7865` |
 | **4: Used Parts** | `Used Drivetrain & Brakes` | `Used Part - Drivetrain & Brakes` | `USED-DRIVETRAIN-BRAKES` | Prompt | `Item` (`1`) | `210000008173` | `7866` |
 | **4: Used Parts** | `Used Cockpit & Seating` | `Used Part - Cockpit & Seating` | `USED-COCKPIT-SEATING` | Prompt | `Item` (`1`) | `210000008174` | `7867` |

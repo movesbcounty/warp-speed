@@ -339,7 +339,11 @@
   }
 
   function setNativeInputValue(inputEl, val) {
-    const desc = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value");
+    const proto =
+      inputEl && inputEl.tagName === "TEXTAREA" && window.HTMLTextAreaElement
+        ? window.HTMLTextAreaElement.prototype
+        : window.HTMLInputElement && window.HTMLInputElement.prototype;
+    const desc = proto ? Object.getOwnPropertyDescriptor(proto, "value") : null;
     if (desc && typeof desc.set === "function") {
       desc.set.call(inputEl, val);
     } else {
@@ -531,6 +535,14 @@
       );
       if (priceInput && isZeroOrEmptyPriceInput(priceInput)) {
         setNativeInputValue(priceInput, pendingPrice.priceStr);
+        if (pendingPrice.noteStr) {
+          const noteInput = editRow.querySelector(
+            'textarea[name="edit_item_note"], textarea[id^="inline_edit_note_"], textarea.item_note, input[name="edit_item_note"]'
+          );
+          if (noteInput) {
+            setNativeInputValue(noteInput, pendingPrice.noteStr);
+          }
+        }
         const saveBtn = findCartRowSaveButton(editRow);
         if (saveBtn) {
           saveBtn.click();

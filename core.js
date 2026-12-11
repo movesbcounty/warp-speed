@@ -122,6 +122,53 @@
     };
   }
 
+  /**
+   * Validates and resolves a price-prompt submission:
+   *   - Standard prompt items (`fixedSalePrice` unset): charges the entered amount with an empty note.
+   *   - Fixed co-pay referral items (`fixedSalePrice > 0`, e.g., $50): requires the entered original tag value
+   *     to be >= `fixedSalePrice`, charges `fixedSalePrice`, and builds a standardized line note
+   *     (`Original Tag: $175.00 | Referral Subsidy: $125.00`).
+   */
+  function resolvePromptSubmission(rawValue, maxDollars, fixedSalePrice) {
+    const hasFixedPrice =
+      typeof fixedSalePrice === "number" && Number.isFinite(fixedSalePrice) && fixedSalePrice > 0;
+    const parsed = parseValidCustomPrice(rawValue, maxDollars);
+    if (!parsed.valid) {
+      return {
+        valid: false,
+        salePriceStr: null,
+        noteStr: "",
+        errorMessage: hasFixedPrice
+          ? `Enter a valid original tag price of at least ${formatCurrency(fixedSalePrice)}.`
+          : "Enter a valid dollar amount greater than $0."
+      };
+    }
+    if (!hasFixedPrice) {
+      return {
+        valid: true,
+        salePriceStr: parsed.formatted,
+        noteStr: "",
+        errorMessage: ""
+      };
+    }
+    if (parsed.value + 0.0001 < fixedSalePrice) {
+      const floorStr = formatCurrency(fixedSalePrice);
+      return {
+        valid: false,
+        salePriceStr: null,
+        noteStr: "",
+        errorMessage: `Original tag price must be at least ${floorStr} (for bikes under ${floorStr}, use Youth or As-Is Bike).`
+      };
+    }
+    const subsidy = Math.max(0, parsed.value - fixedSalePrice);
+    return {
+      valid: true,
+      salePriceStr: fixedSalePrice.toFixed(2),
+      noteStr: `Original Tag: $${parsed.formatted} | Referral Subsidy: $${subsidy.toFixed(2)}`,
+      errorMessage: ""
+    };
+  }
+
   function parseValidZipCode(rawValue, zipLength, allowedZips) {
     const targetLen = zipLength || 5;
     const zip = String(rawValue || "")
@@ -418,7 +465,7 @@
     formatTimedItemDurationBadge,
     sanitizePriceInput,
     isAllowedPriceKeystroke,
-    parseValidCustomPrice,
+    resolvePromptSubmission,
     parseValidZipCode,
     getOrderedZipGroups,
     extractWalkInZipFromCustomerText,

@@ -161,12 +161,20 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["toastSurvivedRender"] is True, "Toast survived tile navigation renderPanel()")
         check(data["usedBikesSubmenuTitle"] == "Used Bikes", "Used Bikes title unified")
         check(data["sanitizedPriceVal"] == "48.50", "Price input sanitized")
-        check(len(data["savedLines"]) == 3, "3 custom-price lines saved")
+        check(len(data["savedLines"]) == 4, "4 custom-price lines saved (including $50 Community Referral Bike)")
         check(
             all(x["employeeHidden"] and x["employeeValue"] == "1" for x in data["savedLines"]),
             "Employee hidden & value preserved",
         )
-        check(data["rowPrices"] == {"77701": "$35.00", "77702": "$48.50", "77703": "$175.00"}, "Exact custom prices saved")
+        check(data["referralBelowFloorBlocked"] is True, "Referral bike rejects tag value below $50 floor")
+        check(
+            data["rowPrices"] == {"77701": "$35.00", "77702": "$48.50", "77703": "$175.00", "77704": "$50.00"},
+            "Exact custom & $50 referral co-pay prices saved",
+        )
+        check(
+            data["savedLines"][3]["savedNote"] == "Original Tag: $162.50 | Referral Subsidy: $112.50",
+            "Community Referral Bike writes standardized Original Tag & Referral Subsidy note",
+        )
         check(
             data["zipGateOpened"] and data["zipGateClosedAfterPick"] and data["selectZipDisabledAfterPick"],
             "Customer / ZIP lifecycle",
