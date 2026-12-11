@@ -416,6 +416,12 @@ def run_chrome_scenarios() -> None:
         ("payment_zero_allowed", f"{harness_uri}?test=payment_zero_allowed"),
     ]
 
+    linux_ci_flags = (
+        ["--no-sandbox", "--disable-dev-shm-usage"]
+        if sys.platform.startswith("linux") and os.environ.get("CI")
+        else []
+    )
+
     with tempfile.TemporaryDirectory(prefix="bici_chrome_test_") as tmp_profile:
         for mode, url in scenarios:
             res = subprocess.run(
@@ -423,6 +429,7 @@ def run_chrome_scenarios() -> None:
                     chrome_bin,
                     "--headless",
                     "--disable-gpu",
+                    *linux_ci_flags,
                     f"--user-data-dir={tmp_profile}",
                     "--virtual-time-budget=3500",
                     "--dump-dom",

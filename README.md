@@ -127,7 +127,7 @@ What `./tests/run_tests.sh` executes:
 2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 484 assertions directly in `jsc` or `Node.js` covering 5-tile / 22-SKU catalog integrity, Option 2 `Custom Menus` parity, Walk-In ZIP & `Fleet - *` parsing, \$50 Referral Bike tag-price/subsidy note formatting, 8-second TTL token expiration, and the universal Customer/Fleet payment-gate truth table.
 3. **Headless Chrome DOM Integration Suite ([`tests/register_harness.html`](tests/register_harness.html), [`tests/popup_harness.html`](tests/popup_harness.html)):** Runs 15 end-to-end scenarios against mock `register.php` and toolbar popup DOMs.
 4. **Manual Counter QA Runbook ([`MANUAL_TEST_SUITE.md`](MANUAL_TEST_SUITE.md)):** Step-by-step 13-test live-register validation checklist (`Cancel Sale`-safe) for verifying builds before shop deployment.
-5. **Chrome Web Store Bundle Builder ([`scripts/build_cws_package.py`](scripts/build_cws_package.py)):** Run `python3 scripts/build_cws_package.py` to validate the repository and build `dist/move-warp-speed-v1.3.5.zip` containing only Manifest V3 runtime assets and icons.
+5. **Chrome Web Store Bundle Builder & GitHub Releases CI ([`scripts/build_cws_package.py`](scripts/build_cws_package.py), [`.github/workflows/release.yml`](.github/workflows/release.yml)):** Run `python3 scripts/build_cws_package.py` locally—or push a `v*` tag to GitHub so GitHub Actions runs the full test suite and attaches `move-warp-speed-v<version>.zip` directly to **GitHub Releases** for Chrome Web Store upload.
 
 ---
 

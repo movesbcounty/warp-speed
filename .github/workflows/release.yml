@@ -1,0 +1,56 @@
+name: Validate, Test & Release CWS Package
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Validate, Test & Build CWS Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run static validator, unit assertions, and 15 headless Chrome scenarios
+        run: python3 tests/run_tests.py
+
+      - name: Build deterministic Chrome Web Store zip package
+        run: python3 scripts/build_cws_package.py
+
+      - name: Verify Git tag matches manifest.json version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          MANIFEST_VER="$(python3 -c 'import json; print(json.load(open("manifest.json"))["version"])')"
+          if [ "$TAG_VER" != "$MANIFEST_VER" ]; then
+            echo "::error::Git tag ($GITHUB_REF_NAME) does not match manifest.json version (v$MANIFEST_VER)"
+            exit 1
+          fi
+
+      - name: Publish Chrome Web Store zip to GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ZIP_FILE="dist/move-warp-speed-${GITHUB_REF_NAME}.zip"
+          test -f "$ZIP_FILE"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$ZIP_FILE" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$ZIP_FILE" \
+              --title "MOVE Warp-Speed ${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi
