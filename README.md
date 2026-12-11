@@ -87,7 +87,7 @@ All required BackOffice settings are codified in [`config.js`](config.js) under 
 2. **Tax Classes (`Settings -> Tax Classes`):**
    - Configure a `0%` non-taxable **`Labor`** tax class (per CA CDTFA Reg. 1546) for repair labor and DIY stand time, and an **`Item`** tax class for taxable retail goods, used bikes, and used parts (with per-item `Taxable` unchecked on donations).
 3. **Discounts (`Settings -> Discounts` — set `Require Customer: No`):**
-   - Configure **`Shop / Fleet Use - 100%`** (`ID: 19`) for internal fleet tickets and funder-agnostic subsidy rules (**`Community Access - 100%`** `ID: 15`, **`Community Access - 75%`** `ID: 16`, **`Staff / Volunteer - 50%`** `ID: 4`, **`10% off Promotion`** `ID: 10`, plus shop-specific exact tax discounts `ID: 13` & `ID: 20`).
+   - Configure **`Shop / Fleet Use - 100%`** (`ID: 19`) for internal fleet tickets and funder-agnostic subsidy rules (**`Community Access - 100%`** `ID: 15`, **`Community Access - 75%`** `ID: 22`, **`Community Access - 50%`** `ID: 16`, **`Community Access - 25%`** `ID: 23`, **`Staff / Volunteer - 50%`** `ID: 4`, **`10% off Promotion`** `ID: 10`, plus shop-specific exact tax discounts `ID: 13` & `ID: 20`).
 4. **Catalog Items (`Inventory -> Item Search`):**
    - Configure the 14 `Non-Inventory` SKUs for timed labor, stand time, donations, and \$0.00 custom-price categories, recording each item's 12-digit **System ID** (`2100...`) and internal **Item ID**.
 5. **Customer Types & Quick-Picker Profiles (`Customers -> Customers` & `Customer Types`):**
@@ -164,7 +164,7 @@ What `./tests/run_tests.sh` executes:
 | **4: Used Parts** | `Used Frames & Forks` | `Used Part - Frames & Forks` | `USED-FRAMES-FORKS` | Prompt | `Item` (`1`) | `210000008175` | `7868` |
 | **4: Used Parts** | `Small / Bin Hardware` | `Used Part - Small / Bin Hardware` | `USED-SMALL-BIN` | Prompt | `Item` (`1`) | `210000008176` | `7869` |
 
-### Active Discount Rules (7 Rules)
+### Active Discount Rules (9 Rules)
 
 | Discount Name | ID | Rate | Location Visibility |
 | :--- | :-: | :-: | :--- |
@@ -172,7 +172,9 @@ What `./tests/run_tests.sh` executes:
 | `Exact Amount - Tax Discount (SB)` | `13` | 8.47% | Santa Barbara & SBCC only (hidden in Santa Maria) |
 | `Exact Amount - Tax Discount (SM)` | `20` | 8.04% | Santa Maria only (hidden in SB & SBCC) |
 | `Community Access - 100%` | `15` | 100% | All locations (community subsidies, referrals & free safety gear) |
-| `Community Access - 75%` | `16` | 75% | All locations |
+| `Community Access - 75%` | `22` | 75% | All locations (sliding-scale subsidy) |
+| `Community Access - 50%` | `16` | 50% | All locations (sliding-scale subsidy) |
+| `Community Access - 25%` | `23` | 25% | All locations (sliding-scale subsidy) |
 | `Staff / Volunteer - 50%` | `4` | 50% | All locations |
 | `10% off Promotion` | `10` | 10% | All locations |
 

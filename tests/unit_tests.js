@@ -115,7 +115,11 @@
     "Derived fleetConflictDescriptions blocks DIY Stand Time & Donations while allowing Repair Labor on Fleet tickets"
   );
   assertEqual(DERIVED.timedSpecsByDesc.length, 4, "3 active timed items + 1 legacy stand time spec");
-  assertEqual(CONFIG.backOfficeReference.discounts.length, 7, "7 active BackOffice discounts (Partner/Program Referral consolidated)");
+  assertEqual(
+    CONFIG.backOfficeReference.discounts.length,
+    9,
+    "9 active BackOffice discounts (4-step Community Access ladder + Staff/Volunteer 50%)"
+  );
   assertEqual(
     CONFIG.backOfficeReference.internalFleetCustomerType.customerTypeId,
     "13",
