@@ -181,8 +181,8 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         )
         check(data["zipGateHasNoManualInput"] is True, "Manual ZIP trap input removed")
         check(
-            data["fleetButtonsRenderedInPicker"] == ["education", "cwa"],
-            "Internal Program Fleet buttons rendered inside Customer / ZIP picker",
+            data["fleetButtonsRenderedInPicker"] == ["shopFloor", "education", "cwa"],
+            "Internal Shop & Program Fleet buttons rendered inside Customer / ZIP picker",
         )
         check(data["returnedToHomePaneOnZipPick"] is True, "Returned to top-level Home pane on ZIP pick")
         check(data["heightTransitionCount"] >= 1, "Animated #bici-qt-body height when pane heights differ")

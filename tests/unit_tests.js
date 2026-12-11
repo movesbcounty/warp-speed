@@ -87,6 +87,16 @@
   assertEqual(DERIVED.zipToCustomerId["93103"], "8829", "93103 mapped to Customer ID 8829");
   assertEqual(DERIVED.zipToCustomerId["00000"], "8845", "00000 mapped to Customer ID 8845");
   assertEqual(
+    DERIVED.fleetByKey.shopFloor,
+    {
+      key: "shopFloor",
+      label: "Shop Floor Bike",
+      searchQuery: "Fleet - Shop Floor Bikes",
+      customerId: "8856"
+    },
+    "Shop Floor Bike quick-picker entry mapped to Customer ID 8856"
+  );
+  assertEqual(
     DERIVED.fleetByKey.education,
     {
       key: "education",
@@ -296,6 +306,11 @@
     Core.extractWalkInZipFromCustomerText("JANE DOE"),
     "",
     "Returns empty string for named customer"
+  );
+  assertEqual(
+    Core.extractFleetNameFromCustomerText("FLEET - SHOP FLOOR BIKES INTERNAL FLEET"),
+    "Shop Floor Bikes",
+    "Extracts title-cased Shop Floor Bikes from live Lightspeed uppercase header"
   );
   assertEqual(
     Core.extractFleetNameFromCustomerText("FLEET - EDUCATION INTERNAL FLEET"),

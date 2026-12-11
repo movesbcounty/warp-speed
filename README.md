@@ -29,12 +29,12 @@ Every register transaction has a Customer attached—with zero exceptions:
 - Whenever a sale has no customer attached (`NO CUSTOMER SELECTED`), the extension places an amber **`Customer / ZIP`** button directly above **`Card`** and **`Other payments`** in the right sidebar and locks payment buttons until a customer is attached (showing a Lightspeed-matched dark hover popover and shaking `Customer / ZIP` with a red alert banner if a locked payment button is clicked).
 - Clicking **`Customer / ZIP`** opens a compact quick-picker pane containing:
   1. **18 Walk-In Customer ZIP buttons** (`South County`, `North County & Santa Ynez Valley`, and `Outside Santa Barbara County` `00000`, automatically sorting North County first in Santa Maria), turning the sidebar button into **`✓ ZIP <zip>`**.
-  2. **Internal Program Fleets (`Education Fleet` & `CWA Trishaws`)**, attaching `Fleet - Education` or `Fleet - CWA Trishaws` (`Customer Type: Internal Fleet`) and turning the sidebar button into **`✓ Fleet: <Name>`**.
+  2. **Internal Shop & Program Bikes (`Shop Floor Bike`, `Education Fleet` & `CWA Trishaws`)**, attaching `Fleet - Shop Floor Bikes`, `Fleet - Education`, or `Fleet - CWA Trishaws` (`Customer Type: Internal Fleet`) and turning the sidebar button into **`✓ Fleet: <Name>`**.
 - Searching and attaching a named customer or a specific school fleet (e.g., `Fleet - Adams School`) in Lightspeed's native **`Search Customers`** bar also satisfies the gate automatically, closing the picker pane and showing **`✓ Customer Set`** or **`✓ Fleet: Adams School`**.
 
 ### Free Safety Gear, Subsidized Waivers & Internal Fleet Checkouts (Right-Sidebar \$0 Action Slot)
 - **Free Safety Gear & 100%-Subsidized Community Waivers:** Scan or select the specific retail helmet, light set, lock, stand time, or service, attach the recipient's Walk-In ZIP or Customer profile, and apply **`Community Access - 100%`**. Whenever a customer cart with items is discounted to **\$0.00**, Warp-Speed renders a green 1-click **`✓ Complete $0 Sale →`** button directly above **`Card`** in the rightmost payment column and dims `Card` so staff never send a \$0.00 charge to the card terminal.
-- **Internal Program Fleet Tickets (`Fleet - Education`, `Fleet - CWA Trishaws`, `Fleet - <School>`):** Attach the Fleet customer first (showing **`✓ Complete $0 Sale →`** in a disabled state while the cart is empty), then scan/add the **parts** and any **repair labor** (`Tile 1`) delivered to that fleet (providing Back Office an itemized Lightspeed value sheet for braided Measure A / school QBO invoicing). In the rightmost payment column above `Card`, Warp-Speed renders **`Apply 100% Fleet ($0)`** to apply `Discount ID: 19` (`Shop / Fleet Use - 100%`) in the background via `fetch` without flashing Lightspeed's `Apply Discount` screen, then swaps to enabled **`✓ Complete $0 Sale →`** while blocking `DIY Stand Time` and `Donations` from mixing onto Fleet tickets. If a Fleet customer is subsequently removed from a Fleet-discounted cart, Warp-Speed automatically clears `Shop / Fleet Use - 100%` (`None / Clear All`) back to full retail price—and hides `Shop / Fleet Use - 100%` in native discount dropdowns whenever no `Internal Fleet` customer is attached.
+- **Internal Shop & Program Fleet Tickets (`Fleet - Shop Floor Bikes`, `Fleet - Education`, `Fleet - CWA Trishaws`, `Fleet - <School>`):** Attach the Fleet customer first (showing **`✓ Complete $0 Sale →`** in a disabled state while the cart is empty), then scan/add the **parts** and optional **repair labor** (`Tile 1`) delivered to that sales-floor bike or program fleet (subtracting retail shelf `QOH` and providing Back Office an itemized Lightspeed value sheet). In the rightmost payment column above `Card`, Warp-Speed renders **`Apply 100% Fleet ($0)`** to apply `Discount ID: 19` (`Shop / Fleet Use - 100%`) in the background via `fetch` without flashing Lightspeed's `Apply Discount` screen, then swaps to enabled **`✓ Complete $0 Sale →`** while blocking `DIY Stand Time` and `Donations` from mixing onto Fleet tickets. If a Fleet customer is subsequently removed from a Fleet-discounted cart, Warp-Speed automatically clears `Shop / Fleet Use - 100%` (`None / Clear All`) back to full retail price—and hides `Shop / Fleet Use - 100%` in native discount dropdowns whenever no `Internal Fleet` customer is attached.
 
 ### Instant Collapse Fallback & Chrome Toolbar Operating Modes (`Full Mode` / `Safe Mode` / `Off`)
 - **Simplified Expanded Cart Rows (Full Mode):** Clicking an item in the cart hides clutter fields (`Employee` across all items and `Tax` / `Tax Class` on Tiles 1–5) via CSS while preserving default form values on save. Clicking an expanded item's description link again saves and collapses the row.
@@ -92,7 +92,7 @@ All required BackOffice settings are codified in [`config.js`](config.js) under 
    - Configure the 15 `Non-Inventory` SKUs for timed labor, stand time, donations, \$0.00 custom-price categories, and the \$50 co-pay Community Referral Bike, recording each item's 12-digit **System ID** (`2100...`) and internal **Item ID**.
 5. **Customer Types & Quick-Picker Profiles (`Customers -> Customers` & `Customer Types`):**
    - **`Anonymous ZIP` (`Customer Type ID: 12`):** 18 profiles named `Walk-In, ZIP <zip>` (`Customer ID`s `8828`–`8845`).
-   - **`Internal Fleet` (`Customer Type ID: 13`):** Internal fleet profiles named `Fleet - <Name>` (`Fleet - Education` `ID: 8850`, `Fleet - CWA Trishaws` `ID: 8851`, plus specific school profiles such as `Fleet - Adams School` added as needed).
+   - **`Internal Fleet` (`Customer Type ID: 13`):** Internal shop & program profiles named `Fleet - <Name>` (`Fleet - Shop Floor Bikes` `ID: 8856`, `Fleet - Education` `ID: 8850`, `Fleet - CWA Trishaws` `ID: 8851`, plus specific school profiles such as `Fleet - Adams School` added as needed).
 
 ---
 
@@ -123,11 +123,11 @@ py -3 tests\run_tests.py
 ```
 
 What `./tests/run_tests.sh` executes:
-1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` & `config.js` version parity (`v1.3.4`), asset existence, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports, and zero leaked test hooks.
-2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 482 assertions directly in `jsc` or `Node.js` covering 5-tile / 22-SKU catalog integrity, Option 2 `Custom Menus` parity, Walk-In ZIP & `Fleet - *` parsing, \$50 Referral Bike tag-price/subsidy note formatting, 8-second TTL token expiration, and the universal Customer/Fleet payment-gate truth table.
+1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` & `config.js` version parity (`v1.3.5`), asset existence, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports, and zero leaked test hooks.
+2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 484 assertions directly in `jsc` or `Node.js` covering 5-tile / 22-SKU catalog integrity, Option 2 `Custom Menus` parity, Walk-In ZIP & `Fleet - *` parsing, \$50 Referral Bike tag-price/subsidy note formatting, 8-second TTL token expiration, and the universal Customer/Fleet payment-gate truth table.
 3. **Headless Chrome DOM Integration Suite ([`tests/register_harness.html`](tests/register_harness.html), [`tests/popup_harness.html`](tests/popup_harness.html)):** Runs 15 end-to-end scenarios against mock `register.php` and toolbar popup DOMs.
 4. **Manual Counter QA Runbook ([`MANUAL_TEST_SUITE.md`](MANUAL_TEST_SUITE.md)):** Step-by-step 13-test live-register validation checklist (`Cancel Sale`-safe) for verifying builds before shop deployment.
-5. **Chrome Web Store Bundle Builder ([`scripts/build_cws_package.py`](scripts/build_cws_package.py)):** Run `python3 scripts/build_cws_package.py` to validate the repository and build `dist/move-warp-speed-v1.3.4.zip` containing only Manifest V3 runtime assets and icons.
+5. **Chrome Web Store Bundle Builder ([`scripts/build_cws_package.py`](scripts/build_cws_package.py)):** Run `python3 scripts/build_cws_package.py` to validate the repository and build `dist/move-warp-speed-v1.3.5.zip` containing only Manifest V3 runtime assets and icons.
 
 ---
 
@@ -198,7 +198,7 @@ What `./tests/run_tests.sh` executes:
 | **South County Walk-In ZIPs (9)** | `Anonymous ZIP` (`12`) | `93013` (`8836`), `93101` (`8828`), `93103` (`8829`), `93105` (`8830`), `93108` (`8831`), `93109` (`8832`), `93110` (`8833`), `93111` (`8834`), `93117` (`8835`) |
 | **North County & SYV Walk-In ZIPs (8)** | `Anonymous ZIP` (`12`) | `93427` (`8842`), `93434` (`8840`), `93436` (`8841`), `93454` (`8837`), `93455` (`8838`), `93458` (`8839`), `93460` (`8844`), `93463` (`8843`) |
 | **Outside SB County Walk-In ZIP (1)** | `Anonymous ZIP` (`12`) | `00000` (`8845` — Out of Area / Visitor) |
-| **Internal Program Fleets (2 + Schools)** | `Internal Fleet` (`13`) | `Fleet - Education` (`8850`), `Fleet - CWA Trishaws` (`8851`), plus specific school fleets (e.g., `Fleet - Adams School`) via `Search Customers` |
+| **Internal Shop & Program Fleets (3 + Schools)** | `Internal Fleet` (`13`) | `Fleet - Shop Floor Bikes` (`8856`), `Fleet - Education` (`8850`), `Fleet - CWA Trishaws` (`8851`), plus specific school fleets (e.g., `Fleet - Adams School`) via `Search Customers` |
 
 ---
 

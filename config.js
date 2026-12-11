@@ -4,7 +4,7 @@
  * Single source of truth for:
  *   1. Extension version, UI branding, and operational timing/validation constants.
  *   2. Shop location rules, tax-offset discount IDs, and 100% internal fleet write-off discount ID.
- *   3. Universal Customer / ZIP quick-picker profiles (18 Walk-In ZIPs + 2 Internal Program Fleets).
+ *   3. Universal Customer / ZIP quick-picker profiles (18 Walk-In ZIPs + 3 Internal Shop & Program Fleets).
  *   4. All 5 category tiles, duration selector bars, and 22 catalog items (System IDs, Item IDs, prices, presets).
  *   5. Lightspeed Retail (R-Series) BackOffice reference configuration for provisioning or auditing an account.
  *
@@ -18,7 +18,7 @@
   const namespace = (root.BiciWarpSpeed = root.BiciWarpSpeed || {});
 
   const CONFIG = {
-    version: "1.3.4",
+    version: "1.3.5",
 
     branding: {
       badgeLabel: "MOVE Warp-Speed v1.3",
@@ -77,7 +77,7 @@
     // Centralized user-facing button, tooltip & alert copy
     messages: {
       customerButtonLabel: "Customer / ZIP",
-      customerPickerTitle: "Select Walk-In ZIP or Internal Fleet",
+      customerPickerTitle: "Select Walk-In ZIP or Internal Shop / Program Fleet",
       customerPickerHint:
         "For named customers or specific school fleets (e.g., Fleet - Adams School), use Search Customers below.",
       lockedPaymentPrompt: "Click 'Customer / ZIP' (or Search Customers) to enable payment.",
@@ -188,8 +188,15 @@
         customerId: "8845"
       },
       fleetCustomers: {
-        title: "Internal Program Fleets",
+        title: "Internal Shop & Program Bikes",
         items: [
+          {
+            key: "shopFloor",
+            label: "Shop Floor Bike",
+            searchQuery: "Fleet - Shop Floor Bikes",
+            customerId: "8856",
+            tooltip: "Bici Centro Sales-Floor Bike Refurbishment (attaches Fleet - Shop Floor Bikes)"
+          },
           {
             key: "education",
             label: "Education Fleet",
