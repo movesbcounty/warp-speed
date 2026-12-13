@@ -209,8 +209,30 @@ def validate_module_exports_used(js_paths: list[Path]) -> None:
     print("[OK] Zero dead module exports in Core and Adapter")
 
 
+def validate_firefox_manifest_generation() -> None:
+    scripts_dir = REPO_ROOT / "scripts"
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    import build_firefox_package  # type: ignore
+
+    fx_manifest = json.loads(build_firefox_package.build_firefox_manifest_bytes().decode("utf-8"))
+    root_manifest = json.loads((REPO_ROOT / "manifest.json").read_text(encoding="utf-8"))
+    if "browser_specific_settings" in root_manifest:
+        fail("Root manifest.json must stay Chrome-clean without browser_specific_settings")
+
+    gecko = (fx_manifest.get("browser_specific_settings") or {}).get("gecko") or {}
+    if gecko.get("id") != "warp-speed@movesbcounty.org":
+        fail(f"Unexpected Firefox gecko.id: {gecko.get('id')!r}")
+    if gecko.get("strict_min_version") != "140.0":
+        fail(f"Unexpected Firefox strict_min_version: {gecko.get('strict_min_version')!r}")
+    if gecko.get("data_collection_permissions") != {"required": ["none"]}:
+        fail(f"Unexpected Firefox data_collection_permissions: {gecko.get('data_collection_permissions')!r}")
+    print(f"[OK] Firefox AMO Manifest V3 generator verified ({gecko['id']}, Firefox >= {gecko['strict_min_version']})")
+
+
 def main() -> None:
     js_paths = validate_manifest_and_version()
+    validate_firefox_manifest_generation()
     validate_css_and_selectors(js_paths)
     validate_module_exports_used(js_paths)
     validate_hygiene_and_portability(js_paths)

@@ -1,7 +1,7 @@
-# MOVE Warp-Speed (`v1.3.3`) — Manual QA & Pilot Readiness Test Suite
+# MOVE Warp-Speed (`v1.3.6`) — Manual QA & Pilot Readiness Test Suite
 
-**Target System:** Lightspeed Retail (R-Series) Register (`https://us.merchantos.com/register.php`)  
-**Extension Build:** `MOVE Warp-Speed v1.3.3`  
+**Target System:** Lightspeed Retail (R-Series) Register (`https://us.merchantos.com/register.php`) in **Google Chrome** or **Mozilla Firefox (140+)**  
+**Extension Build:** `MOVE Warp-Speed v1.3.6`  
 **Estimated Run Time:** ~12–15 minutes
 
 ---

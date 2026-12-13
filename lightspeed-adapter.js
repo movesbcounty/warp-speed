@@ -23,7 +23,10 @@
       reloadPage: () => {
         window.location.reload();
       },
-      fetchRequest: (url, init) => window.fetch(url, init)
+      fetchRequest: (url, init) =>
+        typeof content !== "undefined" && content && typeof content.fetch === "function"
+          ? content.fetch(url, init)
+          : window.fetch(url, init)
     },
     namespace.env || {}
   );
@@ -90,11 +93,29 @@
   /**
    * Hardened main-world bridge for Lightspeed's `window.merchantos.register.addMultipleUserItems`.
    * Strictly validates numeric `itemId` and `qty` integers so arbitrary script strings can never execute.
+   * Uses Firefox's native Xray `window.wrappedJSObject` when available (immune to host inline-event CSP),
+   * falling back cleanly to the isolated-world DOM `onclick` bridge in Chromium browsers.
    */
   function addMerchantOsItemById(itemId, qty) {
     const idStr = String(itemId || "").trim();
     const qtyStr = String(qty || "").trim();
     if (!/^\d+$/.test(idStr) || !/^\d+$/.test(qtyStr)) return false;
+
+    try {
+      const pageWin = typeof window !== "undefined" ? window.wrappedJSObject : null;
+      if (
+        pageWin &&
+        pageWin.merchantos &&
+        pageWin.merchantos.register &&
+        typeof pageWin.merchantos.register.addMultipleUserItems === "function"
+      ) {
+        pageWin.merchantos.register.addMultipleUserItems(idStr, qtyStr);
+        return true;
+      }
+    } catch (_err) {
+      // Fall back to DOM onclick bridge
+    }
+
     if (!document.body || typeof document.createElement !== "function") return false;
 
     const bridgeBtn = document.createElement("button");
@@ -1048,6 +1069,16 @@
     );
   }
 
+  function hasBrowserStorageLocal() {
+    return Boolean(
+      typeof browser !== "undefined" &&
+        browser &&
+        browser.storage &&
+        browser.storage.local &&
+        typeof browser.storage.local.get === "function"
+    );
+  }
+
   function hasChromeStorageLocal() {
     return Boolean(
       typeof chrome !== "undefined" &&
@@ -1060,6 +1091,25 @@
 
   function readOperatingMode(callback) {
     const key = CONFIG.storageKeys.operatingMode;
+    if (hasBrowserStorageLocal()) {
+      try {
+        const maybePromise = browser.storage.local.get([key]);
+        if (maybePromise && typeof maybePromise.then === "function") {
+          maybePromise.then(
+            (res) => {
+              const raw = res && Object.prototype.hasOwnProperty.call(res, key) ? res[key] : null;
+              callback(Core.normalizeOperatingMode(raw));
+            },
+            () => {
+              callback(CONFIG.operatingModes.defaultMode);
+            }
+          );
+          return;
+        }
+      } catch (_err) {
+        // Fall through to chrome.storage / localStorage fallback
+      }
+    }
     if (hasChromeStorageLocal()) {
       try {
         chrome.storage.local.get([key], (res) => {
@@ -1080,14 +1130,16 @@
 
   function onOperatingModeChanged(onNewMode) {
     const key = CONFIG.storageKeys.operatingMode;
+    const storageNamespace =
+      (typeof browser !== "undefined" && browser && browser.storage) ||
+      (typeof chrome !== "undefined" && chrome && chrome.storage) ||
+      null;
     if (
-      typeof chrome !== "undefined" &&
-      chrome &&
-      chrome.storage &&
-      chrome.storage.onChanged &&
-      typeof chrome.storage.onChanged.addListener === "function"
+      storageNamespace &&
+      storageNamespace.onChanged &&
+      typeof storageNamespace.onChanged.addListener === "function"
     ) {
-      chrome.storage.onChanged.addListener((changes, areaName) => {
+      storageNamespace.onChanged.addListener((changes, areaName) => {
         if (areaName !== "local" || !changes || !changes[key]) return;
         onNewMode(Core.normalizeOperatingMode(changes[key].newValue));
       });

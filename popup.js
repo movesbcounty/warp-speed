@@ -1,10 +1,10 @@
 /**
- * MOVE Warp-Speed Register — Chrome Toolbar Action Popup Controller (`popup.js`)
+ * MOVE Warp-Speed Register — Browser Toolbar Action Popup Controller (`popup.js`)
  *
- * Runs completely outside Lightspeed's DOM inside Chrome's browser-action popup (`popup.html`).
- * Persists the selected operating mode (`"full"` | `"safe"` | `"off"`) to `chrome.storage.local`
- * (with `localStorage` fallback for standalone headless test verification), triggering live
- * `chrome.storage.onChanged` reloads on any open `register.php` tabs.
+ * Runs completely outside Lightspeed's DOM inside Chrome or Firefox's browser-action popup (`popup.html`).
+ * Persists the selected operating mode (`"full"` | `"safe"` | `"off"`) to `browser.storage.local` /
+ * `chrome.storage.local` (with `localStorage` fallback for standalone headless test verification),
+ * triggering live `storage.onChanged` reloads on any open `register.php` tabs.
  */
 
 (function (root) {
@@ -16,6 +16,17 @@
   const { CONFIG, Core } = namespace;
   const STORAGE_KEY = CONFIG.storageKeys.operatingMode;
   let activeMode = CONFIG.operatingModes.defaultMode;
+
+  function hasBrowserStorage() {
+    return Boolean(
+      typeof browser !== "undefined" &&
+        browser &&
+        browser.storage &&
+        browser.storage.local &&
+        typeof browser.storage.local.get === "function" &&
+        typeof browser.storage.local.set === "function"
+    );
+  }
 
   function hasChromeStorage() {
     return Boolean(
@@ -29,6 +40,26 @@
   }
 
   function loadStoredMode(callback) {
+    if (hasBrowserStorage()) {
+      try {
+        const maybePromise = browser.storage.local.get([STORAGE_KEY]);
+        if (maybePromise && typeof maybePromise.then === "function") {
+          maybePromise.then(
+            (res) => {
+              const raw =
+                res && Object.prototype.hasOwnProperty.call(res, STORAGE_KEY) ? res[STORAGE_KEY] : null;
+              callback(Core.normalizeOperatingMode(raw));
+            },
+            () => {
+              callback(CONFIG.operatingModes.defaultMode);
+            }
+          );
+          return;
+        }
+      } catch (_err) {
+        // Fall through to chrome.storage / localStorage fallback
+      }
+    }
     if (hasChromeStorage()) {
       try {
         chrome.storage.local.get([STORAGE_KEY], (res) => {
@@ -49,6 +80,24 @@
 
   function saveStoredMode(nextMode, callback) {
     const normalized = Core.normalizeOperatingMode(nextMode);
+    if (hasBrowserStorage()) {
+      try {
+        const maybePromise = browser.storage.local.set({ [STORAGE_KEY]: normalized });
+        if (maybePromise && typeof maybePromise.then === "function") {
+          maybePromise.then(
+            () => {
+              if (typeof callback === "function") callback(normalized);
+            },
+            () => {
+              if (typeof callback === "function") callback(normalized);
+            }
+          );
+          return;
+        }
+      } catch (_err) {
+        // Fall through to chrome.storage / localStorage fallback
+      }
+    }
     if (hasChromeStorage()) {
       try {
         chrome.storage.local.set({ [STORAGE_KEY]: normalized }, () => {

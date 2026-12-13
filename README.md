@@ -1,6 +1,6 @@
 # MOVE Warp-Speed Register for Lightspeed Retail (R-Series)
 
-**MOVE Warp-Speed** is a zero-build Manifest V3 Chrome extension created by **MOVE Santa Barbara County** for **Bici Centro** community bike shops. It layers a fast, touch-friendly 5-tile point-of-sale interface onto **Lightspeed Retail (R-Series)** (`https://*.merchantos.com/register.php*`)—streamlining mechanic repair labor, DIY stand time, custom-priced used bikes and parts, stocked retail parts, 1-click \$0 checkouts, and universal customer / Walk-In ZIP / Internal Program Fleet capture.
+**MOVE Warp-Speed** is a zero-build Manifest V3 browser extension (**Google Chrome** & **Mozilla Firefox**) created by **MOVE Santa Barbara County** for **Bici Centro** community bike shops. It layers a fast, touch-friendly 5-tile point-of-sale interface onto **Lightspeed Retail (R-Series)** (`https://*.merchantos.com/register.php*`)—streamlining mechanic repair labor, DIY stand time, custom-priced used bikes and parts, stocked retail parts, 1-click \$0 checkouts, and universal customer / Walk-In ZIP / Internal Program Fleet capture.
 
 ---
 
@@ -36,9 +36,9 @@ Every register transaction has a Customer attached—with zero exceptions:
 - **Free Safety Gear & 100%-Subsidized Community Waivers:** Scan or select the specific retail helmet, light set, lock, stand time, or service, attach the recipient's Walk-In ZIP or Customer profile, and apply **`Community Access - 100%`**. Whenever a customer cart with items is discounted to **\$0.00**, Warp-Speed renders a green 1-click **`✓ Complete $0 Sale →`** button directly above **`Card`** in the rightmost payment column and dims `Card` so staff never send a \$0.00 charge to the card terminal.
 - **Internal Shop & Program Fleet Tickets (`Fleet - Shop Floor Bikes`, `Fleet - Education`, `Fleet - CWA Trishaws`, `Fleet - <School>`):** Attach the Fleet customer first (showing **`✓ Complete $0 Sale →`** in a disabled state while the cart is empty), then scan/add the **parts** and optional **repair labor** (`Tile 1`) delivered to that sales-floor bike or program fleet (subtracting retail shelf `QOH` and providing Back Office an itemized Lightspeed value sheet). In the rightmost payment column above `Card`, Warp-Speed renders **`Apply 100% Fleet ($0)`** to apply `Discount ID: 19` (`Shop / Fleet Use - 100%`) in the background via `fetch` without flashing Lightspeed's `Apply Discount` screen, then swaps to enabled **`✓ Complete $0 Sale →`** while blocking `DIY Stand Time` and `Donations` from mixing onto Fleet tickets. If a Fleet customer is subsequently removed from a Fleet-discounted cart, Warp-Speed automatically clears `Shop / Fleet Use - 100%` (`None / Clear All`) back to full retail price—and hides `Shop / Fleet Use - 100%` in native discount dropdowns whenever no `Internal Fleet` customer is attached.
 
-### Instant Collapse Fallback & Chrome Toolbar Operating Modes (`Full Mode` / `Safe Mode` / `Off`)
+### Instant Collapse Fallback & Browser Toolbar Operating Modes (`Full Mode` / `Safe Mode` / `Off`)
 - **Simplified Expanded Cart Rows (Full Mode):** Clicking an item in the cart hides clutter fields (`Employee` across all items and `Tax` / `Tax Class` on Tiles 1–5) via CSS while preserving default form values on save. Clicking an expanded item's description link again saves and collapses the row.
-- **Chrome Toolbar Mode Switcher (`popup.html`):** Clicking the **MOVE Warp-Speed** icon in Chrome's browser toolbar lets staff switch anytime between:
+- **Browser Toolbar Mode Switcher (`popup.html`):** Clicking the **MOVE Warp-Speed** icon in Chrome or Firefox's browser toolbar lets staff switch anytime between:
   1. **Full Mode (Default):** Standard 5-tile menu with quick price presets, `Customer / ZIP`, and 1-click \$0 checkouts.
   2. **Safe Mode (Backup):** Basic 5-tile menu and header-bar `Customer / ZIP` only. Disables cart-table scraping, `tr.edit_row` field hiding, payment locks, and custom-price timers if Full Mode isn't working properly.
   3. **Off (Standard):** Turns off MOVE Warp-Speed and shows the standard Lightspeed register (exposing Lightspeed's native `Settings -> Custom Menus` toolbar dropdowns if configured).
@@ -57,32 +57,42 @@ Every register transaction has a Customer attached—with zero exceptions:
 
 ---
 
-## 2. Installation & Updating (Chrome Web Store & Developer Mode)
+## 2. Installation & Updating (Chrome Web Store, Firefox Add-ons & Developer Mode)
 
-### Option A: Official Chrome Web Store Install *(Recommended for Shop Counter PCs)*
-MOVE publishes **MOVE Warp-Speed Register** as an official **`Unlisted`** Chrome Web Store extension under publisher **`MOVE Santa Barbara County`**—eliminating Chrome's *"Disable developer mode extensions"* startup warning and pushing future updates to all shop PCs automatically in the background.
+Installing **MOVE Warp-Speed Register** in **both Google Chrome and Mozilla Firefox** on every shop counter PC ensures staff always get the 5-tile register and universal `Customer / ZIP` gate regardless of which browser they open.
 
-1. **Standardize the Counter Browser on Google Chrome:**
-   - On the shop PC, open **Google Chrome** (Warp-Speed runs in Chrome, not Firefox or Edge; unpin Firefox/Edge from the counter taskbar and set Chrome's startup page to `https://us.merchantos.com/register.php`).
-2. **If Upgrading From an Earlier Unpacked Developer Mode Copy:**
+### Option A: Official Chrome Web Store Install *(Google Chrome)*
+MOVE publishes **MOVE Warp-Speed Register** on the Chrome Web Store under publisher **`MOVE Santa Barbara County`**—eliminating Chrome's *"Disable developer mode extensions"* startup warning and pushing future updates automatically in the background.
+
+1. **If Upgrading From an Earlier Unpacked Developer Mode Copy:**
    - Navigate to `chrome://extensions`, click **Remove** on the unpacked `MOVE Warp-Speed Register` card, and toggle **Developer mode** (top-right) **OFF**.
-3. **Install & Pin From Chrome Web Store:**
-   - Open MOVE's internal `Unlisted` Chrome Web Store link (shared in MOVE's internal POS setup doc / `tech@movesbcounty.org`) and click **Add to Chrome** → **Add extension**.
+2. **Install & Pin From Chrome Web Store:**
+   - Open MOVE's Chrome Web Store listing link and click **Add to Chrome** → **Add extension**.
    - Click the puzzle-piece **Extensions** icon in Chrome's top-right toolbar and click **Pin** next to **MOVE Warp-Speed Register**.
-4. **Automatic Updates & Maintainer Release Flow:**
-   - Shop PCs receive new versions automatically from the Chrome Web Store—no USB drives or manual reloads required.
-   - To publish a new release: bump `"version"` in `manifest.json` and `config.js`, commit, and push a matching `v*` tag (`git tag -a v1.3.x -m "..." && git push origin main --tags`). GitHub Actions runs the full validation/test suite and publishes `move-warp-speed-v1.3.x.zip` under [GitHub Releases](https://github.com/movesbcounty/warp-speed/releases), ready to upload in the Chrome Web Store Developer Dashboard (`Package -> Upload new package`).
 
-### Option B: Local Developer Mode (`Load unpacked`) *(For Development, Pre-Release QA & Offline Backup)*
-Keep and use `Load unpacked` when developing new features, adapting this repository for another community bike shop's Lightspeed catalog, or sideloading an emergency offline backup from a [GitHub Release `.zip`](https://github.com/movesbcounty/warp-speed/releases):
+### Option B: Official Mozilla Add-ons (`AMO`) Install *(Mozilla Firefox 140+ / ESR 140+)*
+MOVE also packages a native Firefox Manifest V3 build (`warp-speed@movesbcounty.org`) for **Mozilla Add-ons (`addons.mozilla.org`)**, giving existing Firefox shop workstations full feature parity and automatic background updates.
 
-1. Clone or extract the repository into a permanent local folder outside `Downloads`:
-   - **Windows:** Right-click the `.zip` and click **Extract All...** into `C:\MOVE\bici-quick-tile-extension` *(never point Chrome inside `Downloads` or an unextracted `.zip` preview)*, or run `git clone https://github.com/movesbcounty/warp-speed.git C:\MOVE\bici-quick-tile-extension`.
-   - **macOS / Linux:** `git clone https://github.com/movesbcounty/warp-speed.git`
-2. Open Google Chrome → `chrome://extensions` → toggle **Developer mode** (top-right) **ON**.
-3. Click **Load unpacked** and select the folder directly containing `manifest.json`.
-4. Click the puzzle-piece **Extensions** icon in Chrome's toolbar and **Pin** **MOVE Warp-Speed Register**.
-5. After pulling local code changes, click **Reload** (`⟳`) on the extension card in `chrome://extensions` and refresh any open `register.php` tab.
+1. Open **Mozilla Firefox** (version `140.0` or newer) on the shop PC and navigate to MOVE's **Mozilla Add-ons (`addons.mozilla.org`)** listing page.
+2. Click **Add to Firefox** → **Add**.
+3. Click the puzzle-piece **Extensions** icon in Firefox's top-right toolbar, click the gear icon next to **MOVE Warp-Speed Register**, and check **Pin to Toolbar**.
+
+### Automatic Updates & Maintainer Release Flow (Chrome + Firefox)
+- Shop PCs receive new versions automatically from the Chrome Web Store and Mozilla Add-ons—no USB drives or manual reloads required.
+- To publish a new release: bump `"version"` in `manifest.json` and `config.js`, commit, and push a matching `v*` tag (`git tag -a v1.3.x -m "..." && git push origin main --tags`). GitHub Actions runs the full validation/test suite and publishes **both** store packages under [GitHub Releases](https://github.com/movesbcounty/warp-speed/releases):
+  - `move-warp-speed-v1.3.x.zip` → Upload in the **Chrome Web Store Developer Dashboard** (`Package -> Upload new package`).
+  - `move-warp-speed-firefox-v1.3.x.zip` → Upload in the **Mozilla Add-on Developer Hub** (`https://addons.mozilla.org/developers/` -> `Upload New Version`).
+
+### Option C: Local Developer Mode (`Load unpacked` / `about:debugging`) *(For Development, Pre-Release QA & Offline Backup)*
+Keep and use local developer loading when developing new features, adapting this repository for another community bike shop's Lightspeed catalog, or sideloading an emergency offline backup:
+
+- **Google Chrome (`chrome://extensions`):**
+  1. Clone or extract the repository into a permanent local folder outside `Downloads` (e.g., `C:\MOVE\bici-quick-tile-extension` on Windows, or `git clone https://github.com/movesbcounty/warp-speed.git`).
+  2. Open `chrome://extensions` → toggle **Developer mode** (top-right) **ON** → click **Load unpacked** and select the repository root folder containing `manifest.json`.
+  3. After local edits, click **Reload** (`⟳`) on the extension card and refresh `register.php`.
+- **Mozilla Firefox (`about:debugging`):**
+  1. Run `python3 scripts/build_firefox_package.py` to stage the unpacked Firefox Manifest V3 directory at `dist/firefox/` (alongside `dist/move-warp-speed-firefox-v<version>.zip`).
+  2. Open Firefox → navigate to `about:debugging#/runtime/this-firefox` → click **Load Temporary Add-on...** → select `dist/firefox/manifest.json`. *(Note: Firefox temporary add-ons unload when Firefox closes; install from `addons.mozilla.org` for permanent counter deployment).*
 
 ---
 
@@ -110,15 +120,15 @@ All required BackOffice settings are codified in [`config.js`](config.js) under 
 
 ## 4. Architecture & Developer Customization Guide
 
-The extension requires **no bundler, transpiler, or npm dependencies**. Chrome Manifest V3 loads four focused scripts in order inside `globalThis.BiciWarpSpeed`:
+The extension requires **no bundler, transpiler, or npm dependencies**. Chrome and Firefox Manifest V3 load four focused scripts in order inside `globalThis.BiciWarpSpeed`:
 
 | File | Responsibility |
 | :--- | :--- |
-| [`manifest.json`](manifest.json) | Chrome Manifest V3 entry point (`storage` permission, browser toolbar `action` popup, `document_start` CSS + `document_end` JS on `https://*.merchantos.com/register.php*`). |
-| [`popup.html`](popup.html) / [`popup.js`](popup.js) / [`popup.css`](popup.css) | Host-page-independent Chrome toolbar popup for switching between **Full Mode**, **Safe Mode**, and **Off**. |
+| [`manifest.json`](manifest.json) | Root Chrome Manifest V3 entry point (`storage` permission, browser toolbar `action` popup, `document_start` CSS + `document_end` JS on `https://*.merchantos.com/register.php*`). [`scripts/build_firefox_package.py`](scripts/build_firefox_package.py) derives the Mozilla AMO Manifest V3 with `browser_specific_settings.gecko`. |
+| [`popup.html`](popup.html) / [`popup.js`](popup.js) / [`popup.css`](popup.css) | Host-page-independent browser toolbar popup (`browser.storage.local` / `chrome.storage.local`) for switching between **Full Mode**, **Safe Mode**, and **Off**. |
 | [`config.js`](config.js) | **Single source of truth.** Defines version, branding, timing/TTL constants, shop location rules, Discount IDs, Walk-In ZIP & Fleet Customer profiles, duration bars, all 5 tile menus, and automatically derived lookup maps (`BiciWarpSpeed.DERIVED`). |
 | [`core.js`](core.js) | Pure, stateless logic with **zero DOM dependencies**: HTML escaping, currency/duration formatting, price & keystroke sanitization, Walk-In ZIP & `Fleet - *` header parsing, expiring token serialization, and the universal payment-gate/banner state machine (`evaluatePaymentGate`). |
-| [`lightspeed-adapter.js`](lightspeed-adapter.js) | Isolates all Lightspeed `register.php` DOM selectors, main-world bridges, cart scraping, inline row editor field hiding, and 8-second TTL cross-page automations behind `safeRun()` error boundaries. |
+| [`lightspeed-adapter.js`](lightspeed-adapter.js) | Isolates all Lightspeed `register.php` DOM selectors, main-world bridges (Firefox Xray `window.wrappedJSObject` + Chromium DOM `onclick` bridge, and Firefox `content.fetch` + standard `window.fetch`), cart scraping, inline row editor field hiding, and 8-second TTL cross-page automations behind `safeRun()` error boundaries. |
 | [`content.js`](content.js) | Mounts the persistent Warp-Speed shell at the top of the main register column (above `Search Customers`), renders `#bici-qt-body` and the right-sidebar \$0/Fleet action slot, runs GPU FLIP transitions, and manages the `MutationObserver` (ignoring self-mutations). |
 | [`styles.css`](styles.css) | Scoped styles for `#bici-quick-tile-root`, the right-sidebar `Customer / ZIP` + \$0/Fleet checkout stack, attention shake, Lightspeed-matched dark hover popovers, and cart-editor field hiding. |
 
@@ -135,11 +145,11 @@ py -3 tests\run_tests.py
 ```
 
 What `./tests/run_tests.sh` executes:
-1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` & `config.js` version parity (`v1.3.5`), asset existence, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports, and zero leaked test hooks.
-2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 484 assertions directly in `jsc` or `Node.js` covering 5-tile / 22-SKU catalog integrity, Option 2 `Custom Menus` parity, Walk-In ZIP & `Fleet - *` parsing, \$50 Referral Bike tag-price/subsidy note formatting, 8-second TTL token expiration, and the universal Customer/Fleet payment-gate truth table.
+1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` & `config.js` version parity (`v1.3.6`), Firefox AMO Manifest V3 generation, asset existence, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports, and zero leaked test hooks.
+2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 484+ assertions directly in `jsc` or `Node.js` covering 5-tile / 22-SKU catalog integrity, Option 2 `Custom Menus` parity, Walk-In ZIP & `Fleet - *` parsing, \$50 Referral Bike tag-price/subsidy note formatting, 8-second TTL token expiration, Firefox `wrappedJSObject` / `content.fetch` / `browser.storage` adapter bridges, and the universal Customer/Fleet payment-gate truth table.
 3. **Headless Chrome DOM Integration Suite ([`tests/register_harness.html`](tests/register_harness.html), [`tests/popup_harness.html`](tests/popup_harness.html)):** Runs 15 end-to-end scenarios against mock `register.php` and toolbar popup DOMs.
 4. **Manual Counter QA Runbook ([`MANUAL_TEST_SUITE.md`](MANUAL_TEST_SUITE.md)):** Step-by-step 13-test live-register validation checklist (`Cancel Sale`-safe) for verifying builds before shop deployment.
-5. **Chrome Web Store Bundle Builder & GitHub Releases CI ([`scripts/build_cws_package.py`](scripts/build_cws_package.py), [`.github/workflows/release.yml`](.github/workflows/release.yml)):** Run `python3 scripts/build_cws_package.py` locally—or push a `v*` tag to GitHub so GitHub Actions runs the full test suite and attaches `move-warp-speed-v<version>.zip` directly to **GitHub Releases** for Chrome Web Store upload.
+5. **Store Bundle Builders & GitHub Releases CI ([`scripts/build_cws_package.py`](scripts/build_cws_package.py), [`scripts/build_firefox_package.py`](scripts/build_firefox_package.py), [`.github/workflows/release.yml`](.github/workflows/release.yml)):** Run `python3 scripts/build_cws_package.py` and `python3 scripts/build_firefox_package.py` locally—or push a `v*` tag to GitHub so GitHub Actions runs the full test suite and attaches both `move-warp-speed-v<version>.zip` (Chrome Web Store) and `move-warp-speed-firefox-v<version>.zip` (Mozilla Add-ons) directly to **GitHub Releases**.
 
 ---
 
@@ -147,13 +157,13 @@ What `./tests/run_tests.sh` executes:
 
 | Symptom | Cause & Resolution |
 | :--- | :--- |
-| Warp-Speed tiles do not appear at morning shop open | Verify the register was opened in **Google Chrome** (not Firefox or Edge) under the shop Chrome profile, and install from the **Chrome Web Store** (Option A) rather than Developer Mode so Chrome's startup popup never disables the extension. |
+| Warp-Speed tiles do not appear at morning shop open | Install **MOVE Warp-Speed Register** from the official store in **both Chrome** (Chrome Web Store) and **Firefox** (`addons.mozilla.org`), and verify the toolbar icon is set to **Full Mode** (not `Off`). |
 | Associate cashier cannot edit `Price` on Used Bikes, Used Parts, or Custom Labor | In Lightspeed BackOffice (`Settings -> Employee Roles -> Associate`), check **Sales - Change Prices** (leave `Settings - Pricing` unchecked), click Save, and have the cashier sign out and back into Lightspeed once. |
 | Adding a second Used Bike or Custom Repair Labor merges onto the first line instead of creating a new line | In Lightspeed BackOffice (`Settings -> General Options -> Register Settings`), check **Create separate sale lines when adding units of the same item** and click Save. |
 | `Card` and `Other payments` are dimmed and show a header message when clicked | Working as designed when `NO CUSTOMER SELECTED` is active. Click **`Customer / ZIP`** above `Card` (or search/attach a customer or `Fleet - <School>` in the top bar) to unlock payment. |
-| Code edits do not appear on `register.php` | Open `chrome://extensions`, click **Reload** on the MOVE Warp-Speed card, and refresh the `register.php` tab. |
+| Code edits do not appear on `register.php` | In Chrome, open `chrome://extensions` and click **Reload**; in Firefox, re-run `python3 scripts/build_firefox_package.py`, click **Reload** in `about:debugging#/runtime/this-firefox`, and refresh `register.php`. |
 | Need immediate access to native Lightspeed `Misc.` or `Labor` buttons | Click the dark **chevron collapse button** in the top-right corner of the Warp-Speed header bar to collapse the overlay and restore all native controls. |
-| If a Lightspeed update breaks Full Mode cart or sidebar behavior | Click the pinned **MOVE Warp-Speed** icon in Chrome's browser toolbar and select **Safe Mode** (or **Off**). The open `register.php` tab reloads automatically. |
+| If a Lightspeed update breaks Full Mode cart or sidebar behavior | Click the pinned **MOVE Warp-Speed** icon in Chrome or Firefox's browser toolbar and select **Safe Mode** (or **Off**). The open `register.php` tab reloads automatically. |
 
 ---
 

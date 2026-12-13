@@ -130,6 +130,68 @@ def run_unit_and_syntax_checks() -> None:
 
     print("[OK] All 5 extension JS modules parsed and initialized cleanly.")
 
+    fx_bridge_check = (
+        "const calls = []; "
+        "let contentFetchCount = 0; "
+        "let winFetchCount = 0; "
+        "let changedListener = null; "
+        "const memSession = {}; "
+        "globalThis.sessionStorage = { getItem: (k) => memSession[k] || null, setItem: (k, v) => { memSession[k] = String(v); }, removeItem: (k) => { delete memSession[k]; } }; "
+        "globalThis.DOMParser = function() { this.parseFromString = () => ({ getElementById: () => null }); }; "
+        "globalThis.location = { pathname: '/register.php', href: '', replace: () => {} }; "
+        "globalThis.window = globalThis; "
+        "globalThis.window.fetch = () => { winFetchCount++; return Promise.resolve({ ok: true, text: () => Promise.resolve('') }); }; "
+        "globalThis.content = { fetch: () => { contentFetchCount++; return Promise.resolve({ ok: false }); } }; "
+        "globalThis.window.wrappedJSObject = { merchantos: { register: { addMultipleUserItems: (id, qty) => calls.push(id + ':' + qty) } } }; "
+        "globalThis.document = { getElementById: () => null, querySelectorAll: () => [], addEventListener: () => {} }; "
+        "globalThis.browser = { storage: { local: { get: () => Promise.resolve({ bici_operating_mode: 'safe' }) }, onChanged: { addListener: (fn) => { changedListener = fn; } } } }; "
+    )
+    fx_assertions = (
+        "const { Adapter } = globalThis.BiciWarpSpeed; "
+        "if (!Adapter.addSkuToRegister('210000008163', 3, false)) throw new Error('Firefox wrappedJSObject addSkuToRegister returned false'); "
+        "if (calls.length !== 1 || calls[0] !== '7856:3') throw new Error('Expected wrappedJSObject call 7856:3, got ' + JSON.stringify(calls)); "
+        "let resolvedMode = null; "
+        "Adapter.readOperatingMode((m) => { resolvedMode = m; }); "
+        "let changedMode = null; "
+        "Adapter.onOperatingModeChanged((m) => { changedMode = m; }); "
+        "if (typeof changedListener !== 'function') throw new Error('browser.storage.onChanged listener not registered'); "
+        "changedListener({ bici_operating_mode: { newValue: 'off' } }, 'local'); "
+        "if (changedMode !== 'off') throw new Error('Expected changedMode off, got ' + changedMode); "
+        "Adapter.applyFleetDiscountInBackground().then(() => { "
+        "  if (resolvedMode !== 'safe') { print('[FX_ERR] Expected browser.storage.local mode safe, got ' + resolvedMode); } "
+        "  else if (contentFetchCount < 1 || winFetchCount !== 0) { print('[FX_ERR] Expected Firefox content.fetch preference: ' + contentFetchCount + '/' + winFetchCount); } "
+        "  else { print('[FX_OK]'); } "
+        "});"
+    )
+    if kind == "jsc":
+        res_fx = subprocess.run(
+            [
+                binary,
+                "-e",
+                "globalThis.print = globalThis.print || console.log; " + fx_bridge_check,
+                str(REPO_ROOT / "config.js"),
+                str(REPO_ROOT / "core.js"),
+                str(REPO_ROOT / "lightspeed-adapter.js"),
+                "-e",
+                fx_assertions,
+            ],
+            capture_output=True,
+            text=True,
+        )
+    else:
+        node_fx_script = (
+            "globalThis.print = console.log; "
+            + fx_bridge_check
+            + f"require({json.dumps(str(REPO_ROOT / 'config.js'))});"
+            + f"require({json.dumps(str(REPO_ROOT / 'core.js'))});"
+            + f"require({json.dumps(str(REPO_ROOT / 'lightspeed-adapter.js'))});"
+            + fx_assertions
+        )
+        res_fx = subprocess.run([binary, "-e", node_fx_script], capture_output=True, text=True)
+    if res_fx.returncode != 0 or "[FX_OK]" not in res_fx.stdout or "[FX_ERR]" in res_fx.stdout:
+        fail(f"Firefox WebExtensions adapter unit check failed:\n{res_fx.stdout}{res_fx.stderr}")
+    print("[OK] Firefox MV3 adapter bridges (wrappedJSObject, content.fetch, browser.storage) verified.")
+
 
 def verify_scenario_telemetry(mode: str, data: dict) -> None:
     def check(cond: bool, msg: str) -> None:
