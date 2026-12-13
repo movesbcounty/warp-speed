@@ -62,18 +62,18 @@ Every register transaction has a Customer attached—with zero exceptions:
 Installing **MOVE Warp-Speed Register** in **both Google Chrome and Mozilla Firefox** on every shop counter PC ensures staff always get the 5-tile register and universal `Customer / ZIP` gate regardless of which browser they open.
 
 ### Option A: Official Chrome Web Store Install *(Google Chrome)*
-MOVE publishes **MOVE Warp-Speed Register** on the Chrome Web Store under publisher **`MOVE Santa Barbara County`**—eliminating Chrome's *"Disable developer mode extensions"* startup warning and pushing future updates automatically in the background.
+MOVE publishes **MOVE Warp-Speed Register** publicly on the **Chrome Web Store** under publisher **`MOVE Santa Barbara County`**—eliminating Chrome's *"Disable developer mode extensions"* startup warning and pushing future updates automatically in the background.
 
 1. **If Upgrading From an Earlier Unpacked Developer Mode Copy:**
    - Navigate to `chrome://extensions`, click **Remove** on the unpacked `MOVE Warp-Speed Register` card, and toggle **Developer mode** (top-right) **OFF**.
 2. **Install & Pin From Chrome Web Store:**
-   - Open MOVE's Chrome Web Store listing link and click **Add to Chrome** → **Add extension**.
+   - Open https://chromewebstore.google.com, search for **"MOVE Warp-Speed Register"** (or open MOVE's direct store link), and click **Add to Chrome** → **Add extension**.
    - Click the puzzle-piece **Extensions** icon in Chrome's top-right toolbar and click **Pin** next to **MOVE Warp-Speed Register**.
 
 ### Option B: Official Mozilla Add-ons (`AMO`) Install *(Mozilla Firefox 140+ / ESR 140+)*
-MOVE also packages a native Firefox Manifest V3 build (`warp-speed@movesbcounty.org`) for **Mozilla Add-ons (`addons.mozilla.org`)**, giving existing Firefox shop workstations full feature parity and automatic background updates.
+MOVE also publishes a native Firefox Manifest V3 build (`warp-speed@movesbcounty.org`) publicly on **Mozilla Add-ons (`addons.mozilla.org`)**, giving existing Firefox shop workstations full feature parity and automatic background updates.
 
-1. Open **Mozilla Firefox** (version `140.0` or newer) on the shop PC and navigate to MOVE's **Mozilla Add-ons (`addons.mozilla.org`)** listing page.
+1. Open **Mozilla Firefox** (version `140.0` or newer) on the shop PC, visit https://addons.mozilla.org, and search for **"MOVE Warp-Speed Register"** (or open MOVE's direct add-on link).
 2. Click **Add to Firefox** → **Add**.
 3. Click the puzzle-piece **Extensions** icon in Firefox's top-right toolbar, click the gear icon next to **MOVE Warp-Speed Register**, and check **Pin to Toolbar**.
 

@@ -14,7 +14,7 @@
    * **Bici Centro SBCC:** Open Mon–Thu `10:00 AM – 2:00 PM` during school semesters *(Closed Fri–Sun and after 2:00 PM)*
    * **Tip:** If testing while Santa Barbara and Santa Maria are open (e.g., Thu after `2:00 PM` or Fri afternoon), switch your Lightspeed session to **`Bici Centro SBCC -> Register 1`** first.
 2. **End Every Test With `Cancel Sale` (Zero QBO / Shogo Footprint):** Tests **1–12** verify every UI flow, discount, and guardrail **without** clicking `Finish Sale`, leaving zero test receipts in Lightspeed or QuickBooks. Only run optional **Test 13** if you specifically want to verify final receipt completion on a \$0 ticket.
-3. **Reload Extension Before Starting:** Open `chrome://extensions`, confirm **MOVE Warp-Speed Register** shows version **`1.3.3`**, click **Reload (`⟳`)**, refresh `register.php`, confirm the toolbar icon is set to **`Full Mode`**, and confirm the cart is empty (`NO CUSTOMER SELECTED`, **\$0.00** Total).
+3. **Reload Extension Before Starting:** In Chrome (`chrome://extensions`) or Firefox (`about:addons` / `about:debugging#/runtime/this-firefox`), confirm **MOVE Warp-Speed Register** shows version **`1.3.6`** (reload if testing a local unpacked build), refresh `register.php`, confirm the toolbar icon is set to **`Full Mode`**, and confirm the cart is empty (`NO CUSTOMER SELECTED`, **\$0.00** Total).
 
 ---
 
@@ -72,6 +72,7 @@
      * Confirm **`Employee`** and **`Tax Class`** fields are hidden while `Price`, `Qty`, `Discount`, and `Note` remain visible.
      * Open the row's **`Discount`** dropdown: confirm **`Shop / Fleet Use - 100%`** is hidden (because no Fleet customer is attached).
      * Click the blue **`Used Bike - Refurbished Adult`** link again → confirm the row saves and collapses cleanly.
+  6. [ ] **Community Referral Bike (\$50 Co-Pay):** Click **`Community Referral Bike`** → click **\$175** (or type `162.50` and press `Enter`) as the bike's original hang-tag price → confirm the cart row rings at **\$50.00** (`Tax = Yes`), collapses automatically, and records `Original Tag: $175.00 | Referral Subsidy: $125.00` inside the row's `Note`.
 
 ---
 
@@ -81,7 +82,7 @@
   1. [ ] Click **`Customer / ZIP`** in the right sidebar.
   2. [ ] Confirm the picker displays:
      * Subheader hint reading *"For named customers or specific school fleets (e.g., Fleet - Adams School), use Search Customers below."*
-     * **`South County`** (`93013` through `93117` in ascending numerical order), **`North County & Santa Ynez Valley`** (`93427` through `93463` ascending), **`Outside Santa Barbara County`** (`00000`), and **`Internal Program Fleets`** (**`Education Fleet`** & **`CWA Trishaws`**).
+     * **`South County`** (`93013` through `93117` in ascending numerical order), **`North County & Santa Ynez Valley`** (`93427` through `93463` ascending), **`Outside Santa Barbara County`** (`00000`), and **`Internal Shop & Program Bikes`** (**`Shop Floor Bike`**, **`Education Fleet`**, & **`CWA Trishaws`**).
   3. [ ] Click **`93101`** → confirm the panel returns to the 5-tile Home screen, the Customer bar shows **`WALK-IN ZIP 93101 ANONYMOUS ZIP`**, the right-sidebar button turns into a disabled green **`✓ ZIP 93101`** badge (hovering it shows *"ZIP 93101 attached to sale."*), **`Card`** and **`Other payments`** unlock, and **no** \$0 button appears above `Card`.
   4. [ ] Click **`Cancel Sale`** (and confirm) to clear the cart and customer.
 
@@ -117,7 +118,7 @@
 ### Test 7: Internal Fleet Happy Path & Zero-Flash Background Discount
 * **Setup:** Fresh empty cart (`NO CUSTOMER SELECTED`).
 * **Steps & Expected Results:**
-  1. [ ] Click **`Customer / ZIP`** → under **`Internal Program Fleets`**, click **`Education Fleet`**.
+  1. [ ] Click **`Customer / ZIP`** → under **`Internal Shop & Program Bikes`**, click **`Education Fleet`** (or **`Shop Floor Bike`**).
   2. [ ] **Empty Fleet Cart Check:** Confirm the Customer bar reads **`FLEET - EDUCATION INTERNAL FLEET`**, the sidebar badge reads **`✓ Fleet: Education`**, **✓ Complete \$0 Sale →** is visible in a **disabled (dimmed)** state, and `Card` / `Other payments` are locked. Click the disabled **✓ Complete \$0 Sale →** button → confirm checkout is blocked and header toast prompts *"Add parts (and optional repair labor) to this Internal Fleet ticket first."*
   3. [ ] **Parts + Repair Labor Allowed Together:** Add **`Service & Repair Labor` → `20 Min` → `Acoustic Bike Labor`** (\$20.00) and **`New Parts` → `New Tube 26x1.95-2.125 Schrader`** (\$5.98). Confirm **no** conflict alert appears and the right-sidebar button changes to enabled amber **Apply 100% Fleet (\$0)**.
   4. [ ] **Zero-Flash Background Apply:** Click **Apply 100% Fleet (\$0)**:
@@ -172,11 +173,11 @@
 * **Steps & Expected Results:**
   1. [ ] **`Esc` Key Navigation:** Click **`Used Parts`** → click **`Small / Bin Hardware`** (Price Prompt opens) → press **`Esc`** (returns to `Used Parts` submenu) → press **`Esc`** again (returns to 5-tile Home). Open **`Used Parts`**, click inside Lightspeed's `Search Customers` input box, and press **`Esc`** → confirm the `Used Parts` submenu stays open while typing in a native Lightspeed input. Click Back (`←`).
   2. [ ] **1-Click Collapse Bar (`^`):** Click the dark **chevron (`^`)** in the top-right corner of Warp-Speed → confirm Warp-Speed collapses into a single thin top bar, native `Misc.` / `Labor` / `Stand Time` reappear, the right-sidebar `Customer / ZIP` stack hides, and native `Card` unlocks. Click anywhere on the collapsed Warp-Speed bar to expand back to Full Mode.
-  3. [ ] **Toolbar `Safe Mode`:** Click the pinned **MOVE Warp-Speed** icon in Chrome's browser toolbar → select **`Safe Mode`**. Confirm `register.php` reloads automatically with:
+  3. [ ] **Toolbar `Safe Mode`:** Click the pinned **MOVE Warp-Speed** icon in Chrome or Firefox's browser toolbar → select **`Safe Mode`**. Confirm `register.php` reloads automatically with:
      * Yellow **`SAFE MODE`** pill and amber **`Customer / ZIP`** button in the Warp-Speed header bar.
      * Stock right sidebar untouched (no injected buttons or payment locks).
      * Click header **`Customer / ZIP`** → **`93101`** → confirm `WALK-IN ZIP 93101` attaches cleanly and header button updates to green **`✓ ZIP 93101`**. Click `Remove` on the Customer bar.
-  4. [ ] **Toolbar `Off` → Restore `Full Mode`:** Click the Chrome toolbar icon → select **`Off`** → confirm 100% stock Lightspeed `register.php` with zero Warp-Speed DOM elements. Click the Chrome toolbar icon → select **`Full Mode`** → confirm clean return to Full Mode.
+  4. [ ] **Toolbar `Off` → Restore `Full Mode`:** Click the browser toolbar icon → select **`Off`** → confirm 100% stock Lightspeed `register.php` with zero Warp-Speed DOM elements. Click the browser toolbar icon → select **`Full Mode`** → confirm clean return to Full Mode.
 
 ---
 
