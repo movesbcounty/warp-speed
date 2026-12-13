@@ -41,7 +41,7 @@ Every register transaction has a Customer attached—with zero exceptions:
 - **Chrome Toolbar Mode Switcher (`popup.html`):** Clicking the **MOVE Warp-Speed** icon in Chrome's browser toolbar lets staff switch anytime between:
   1. **Full Mode (Default):** Standard 5-tile menu with quick price presets, `Customer / ZIP`, and 1-click \$0 checkouts.
   2. **Safe Mode (Backup):** Basic 5-tile menu and header-bar `Customer / ZIP` only. Disables cart-table scraping, `tr.edit_row` field hiding, payment locks, and custom-price timers if Full Mode isn't working properly.
-  3. **Off (Standard):** Turns off MOVE Warp-Speed and shows the standard Lightspeed register (compatible with the optional 5-dropdown native `Settings -> Custom Menus` backup staged in `../option2-native-custom-menus/`).
+  3. **Off (Standard):** Turns off MOVE Warp-Speed and shows the standard Lightspeed register (exposing Lightspeed's native `Settings -> Custom Menus` toolbar dropdowns if configured).
 - **1-Click Header Collapse:** Clicking the top-right chevron button collapses Warp-Speed into a thin bar, restores native toolbar buttons, and unlocks native payment controls immediately.
 
 ### How to Complete \$0 Checkouts, Custom Prices & Customer/ZIPs in Safe Mode (or Off Mode)
@@ -57,23 +57,32 @@ Every register transaction has a Customer attached—with zero exceptions:
 
 ---
 
-## 2. Installation & Updating (Windows Shop PCs & macOS)
+## 2. Installation & Updating (Chrome Web Store & Developer Mode)
 
-### Installing on a Windows Counter PC (Santa Barbara & Santa Maria)
-1. Create a permanent local folder outside `Downloads`—for example, `C:\MOVE\bici-quick-tile-extension`.
-   - **If installing from a GitHub `.zip` download:** Right-click the `.zip` file and click **Extract All...** into `C:\MOVE\bici-quick-tile-extension` first. *(Never point Chrome at `Downloads` or inside Windows Explorer's unextracted `.zip` preview.)*
-   - **If installing with Git for Windows:** Run `git clone <repo-url> C:\MOVE\bici-quick-tile-extension`.
-2. Open Google Chrome on the counter PC and navigate to `chrome://extensions`.
-3. Enable **Developer mode** (toggle in the top-right corner).
-4. Click **Load unpacked** and select `C:\MOVE\bici-quick-tile-extension` (the folder directly containing `manifest.json`).
-5. **Pin the Toolbar Icon:** Click the puzzle-piece **Extensions** icon in Chrome's top-right toolbar and click the **Pin** icon next to **MOVE Warp-Speed Register**.
-6. **Updating later:** Pull or copy updated files into `C:\MOVE\bici-quick-tile-extension`, click **Reload** (`⟳`) on the MOVE Warp-Speed card in `chrome://extensions`, and refresh the `register.php` tab.
+### Option A: Official Chrome Web Store Install *(Recommended for Shop Counter PCs)*
+MOVE publishes **MOVE Warp-Speed Register** as an official **`Unlisted`** Chrome Web Store extension under publisher **`MOVE Santa Barbara County`**—eliminating Chrome's *"Disable developer mode extensions"* startup warning and pushing future updates to all shop PCs automatically in the background.
 
-### Installing on macOS / Linux
-1. Clone or unzip this repository into a permanent folder.
-2. Open Google Chrome → `chrome://extensions` → enable **Developer mode** → click **Load unpacked** and select `bici-quick-tile-extension/`.
-3. Click the puzzle-piece **Extensions** icon in Chrome's toolbar and **Pin** **MOVE Warp-Speed Register**.
-4. After pulling updates, click **Reload** in `chrome://extensions` and refresh any open `register.php` tab.
+1. **Standardize the Counter Browser on Google Chrome:**
+   - On the shop PC, open **Google Chrome** (Warp-Speed runs in Chrome, not Firefox or Edge; unpin Firefox/Edge from the counter taskbar and set Chrome's startup page to `https://us.merchantos.com/register.php`).
+2. **If Upgrading From an Earlier Unpacked Developer Mode Copy:**
+   - Navigate to `chrome://extensions`, click **Remove** on the unpacked `MOVE Warp-Speed Register` card, and toggle **Developer mode** (top-right) **OFF**.
+3. **Install & Pin From Chrome Web Store:**
+   - Open MOVE's internal `Unlisted` Chrome Web Store link (shared in MOVE's internal POS setup doc / `tech@movesbcounty.org`) and click **Add to Chrome** → **Add extension**.
+   - Click the puzzle-piece **Extensions** icon in Chrome's top-right toolbar and click **Pin** next to **MOVE Warp-Speed Register**.
+4. **Automatic Updates & Maintainer Release Flow:**
+   - Shop PCs receive new versions automatically from the Chrome Web Store—no USB drives or manual reloads required.
+   - To publish a new release: bump `"version"` in `manifest.json` and `config.js`, commit, and push a matching `v*` tag (`git tag -a v1.3.x -m "..." && git push origin main --tags`). GitHub Actions runs the full validation/test suite and publishes `move-warp-speed-v1.3.x.zip` under [GitHub Releases](https://github.com/movesbcounty/warp-speed/releases), ready to upload in the Chrome Web Store Developer Dashboard (`Package -> Upload new package`).
+
+### Option B: Local Developer Mode (`Load unpacked`) *(For Development, Pre-Release QA & Offline Backup)*
+Keep and use `Load unpacked` when developing new features, adapting this repository for another community bike shop's Lightspeed catalog, or sideloading an emergency offline backup from a [GitHub Release `.zip`](https://github.com/movesbcounty/warp-speed/releases):
+
+1. Clone or extract the repository into a permanent local folder outside `Downloads`:
+   - **Windows:** Right-click the `.zip` and click **Extract All...** into `C:\MOVE\bici-quick-tile-extension` *(never point Chrome inside `Downloads` or an unextracted `.zip` preview)*, or run `git clone https://github.com/movesbcounty/warp-speed.git C:\MOVE\bici-quick-tile-extension`.
+   - **macOS / Linux:** `git clone https://github.com/movesbcounty/warp-speed.git`
+2. Open Google Chrome → `chrome://extensions` → toggle **Developer mode** (top-right) **ON**.
+3. Click **Load unpacked** and select the folder directly containing `manifest.json`.
+4. Click the puzzle-piece **Extensions** icon in Chrome's toolbar and **Pin** **MOVE Warp-Speed Register**.
+5. After pulling local code changes, click **Reload** (`⟳`) on the extension card in `chrome://extensions` and refresh any open `register.php` tab.
 
 ---
 
@@ -93,6 +102,9 @@ All required BackOffice settings are codified in [`config.js`](config.js) under 
 5. **Customer Types & Quick-Picker Profiles (`Customers -> Customers` & `Customer Types`):**
    - **`Anonymous ZIP` (`Customer Type ID: 12`):** 18 profiles named `Walk-In, ZIP <zip>` (`Customer ID`s `8828`–`8845`).
    - **`Internal Fleet` (`Customer Type ID: 13`):** Internal shop & program profiles named `Fleet - <Name>` (`Fleet - Shop Floor Bikes` `ID: 8856`, `Fleet - Education` `ID: 8850`, `Fleet - CWA Trishaws` `ID: 8851`, plus specific school profiles such as `Fleet - Adams School` added as needed).
+6. **Employee Roles (`Settings -> Employee Roles -> Associate`) & Optional Native `Custom Menus`:**
+   - Enable **`Sales - Change Prices`** (keeping `Settings - Pricing` unchecked) on the `Associate` role so non-admin cashiers can enter custom prompt prices on \$0.00 Used Bike, Used Part, Labor, and Donation SKUs (cashiers must log out and back in once after changing role permissions).
+   - Once all locations run Warp-Speed, wire the 5 matching submenus under `Settings -> Custom Menus` onto **`Register: Sale Tab`** (hidden automatically in Full Mode; active in Off Mode) and **`Work Order`** (`1. Labor`, `4. Used Parts`, `5. New Parts`) so multi-day `Service -> Work Orders` tickets use the same structured SKUs.
 
 ---
 
@@ -135,6 +147,8 @@ What `./tests/run_tests.sh` executes:
 
 | Symptom | Cause & Resolution |
 | :--- | :--- |
+| Warp-Speed tiles do not appear at morning shop open | Verify the register was opened in **Google Chrome** (not Firefox or Edge) under the shop Chrome profile, and install from the **Chrome Web Store** (Option A) rather than Developer Mode so Chrome's startup popup never disables the extension. |
+| Associate cashier cannot edit `Price` on Used Bikes, Used Parts, or Custom Labor | In Lightspeed BackOffice (`Settings -> Employee Roles -> Associate`), check **Sales - Change Prices** (leave `Settings - Pricing` unchecked), click Save, and have the cashier sign out and back into Lightspeed once. |
 | Adding a second Used Bike or Custom Repair Labor merges onto the first line instead of creating a new line | In Lightspeed BackOffice (`Settings -> General Options -> Register Settings`), check **Create separate sale lines when adding units of the same item** and click Save. |
 | `Card` and `Other payments` are dimmed and show a header message when clicked | Working as designed when `NO CUSTOMER SELECTED` is active. Click **`Customer / ZIP`** above `Card` (or search/attach a customer or `Fleet - <School>` in the top bar) to unlock payment. |
 | Code edits do not appear on `register.php` | Open `chrome://extensions`, click **Reload** on the MOVE Warp-Speed card, and refresh the `register.php` tab. |
