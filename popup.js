@@ -118,30 +118,51 @@
 
   function renderModeCards() {
     const listEl = document.getElementById("bici-popup-modes-list");
-    if (!listEl) return;
+    if (!listEl || typeof listEl.replaceChildren !== "function" || typeof document.createElement !== "function") {
+      return;
+    }
 
-    listEl.innerHTML = CONFIG.operatingModes.options
-      .map((opt) => {
-        const selected = opt.id === activeMode;
-        return `
-          <button
-            type="button"
-            class="bici-popup-mode-card${selected ? " is-selected" : ""}"
-            role="radio"
-            aria-checked="${selected}"
-            data-mode="${Core.escapeHtml(opt.id)}"
-          >
-            <span class="bici-popup-radio-dot" aria-hidden="true"></span>
-            <span class="bici-popup-mode-body">
-              <span class="bici-popup-mode-head">
-                <span class="bici-popup-mode-title">${Core.escapeHtml(opt.title)}</span>
-                <span class="bici-popup-mode-pill">${Core.escapeHtml(opt.badge)}</span>
-              </span>
-              <span class="bici-popup-mode-desc">${Core.escapeHtml(opt.description)}</span>
-            </span>
-          </button>`;
-      })
-      .join("");
+    const cards = CONFIG.operatingModes.options.map((opt) => {
+      const selected = opt.id === activeMode;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "bici-popup-mode-card" + (selected ? " is-selected" : "");
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-checked", String(selected));
+      btn.setAttribute("data-mode", String(opt.id));
+
+      const dot = document.createElement("span");
+      dot.className = "bici-popup-radio-dot";
+      dot.setAttribute("aria-hidden", "true");
+
+      const body = document.createElement("span");
+      body.className = "bici-popup-mode-body";
+
+      const head = document.createElement("span");
+      head.className = "bici-popup-mode-head";
+
+      const title = document.createElement("span");
+      title.className = "bici-popup-mode-title";
+      title.textContent = String(opt.title || "");
+
+      const pill = document.createElement("span");
+      pill.className = "bici-popup-mode-pill";
+      pill.textContent = String(opt.badge || "");
+
+      const desc = document.createElement("span");
+      desc.className = "bici-popup-mode-desc";
+      desc.textContent = String(opt.description || "");
+
+      head.appendChild(title);
+      head.appendChild(pill);
+      body.appendChild(head);
+      body.appendChild(desc);
+      btn.appendChild(dot);
+      btn.appendChild(body);
+      return btn;
+    });
+
+    listEl.replaceChildren(...cards);
   }
 
   function showSavedStatus(modeId) {

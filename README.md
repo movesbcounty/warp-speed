@@ -70,10 +70,10 @@ MOVE publishes **MOVE Warp-Speed Register** publicly on the **Chrome Web Store**
    - Open https://chromewebstore.google.com, search for **"MOVE Warp-Speed Register"** (or open MOVE's direct store link), and click **Add to Chrome** → **Add extension**.
    - Click the puzzle-piece **Extensions** icon in Chrome's top-right toolbar and click **Pin** next to **MOVE Warp-Speed Register**.
 
-### Option B: Official Mozilla Add-ons (`AMO`) Install *(Mozilla Firefox 140+ / ESR 140+)*
+### Option B: Official Mozilla Add-ons (`AMO`) Install *(Mozilla Firefox 142+)*
 MOVE also publishes a native Firefox Manifest V3 build (`warp-speed@movesbcounty.org`) publicly on **Mozilla Add-ons (`addons.mozilla.org`)**, giving existing Firefox shop workstations full feature parity and automatic background updates.
 
-1. Open **Mozilla Firefox** (version `140.0` or newer) on the shop PC, visit https://addons.mozilla.org, and search for **"MOVE Warp-Speed Register"** (or open MOVE's direct add-on link).
+1. Open **Mozilla Firefox** (version `142.0` or newer) on the shop PC, visit https://addons.mozilla.org, and search for **"MOVE Warp-Speed Register"** (or open MOVE's direct add-on link).
 2. Click **Add to Firefox** → **Add**.
 3. Click the puzzle-piece **Extensions** icon in Firefox's top-right toolbar, click the gear icon next to **MOVE Warp-Speed Register**, and check **Pin to Toolbar**.
 
@@ -145,7 +145,7 @@ py -3 tests\run_tests.py
 ```
 
 What `./tests/run_tests.sh` executes:
-1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` & `config.js` version parity (`v1.3.6`), Firefox AMO Manifest V3 generation, asset existence, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports, and zero leaked test hooks.
+1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` & `config.js` version parity (`v1.3.7`), Firefox AMO Manifest V3 generation (and zero `innerHTML` / `outerHTML` / `insertAdjacentHTML` sinks), asset existence, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports, and zero leaked test hooks.
 2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 484+ assertions directly in `jsc` or `Node.js` covering 5-tile / 22-SKU catalog integrity, Option 2 `Custom Menus` parity, Walk-In ZIP & `Fleet - *` parsing, \$50 Referral Bike tag-price/subsidy note formatting, 8-second TTL token expiration, Firefox `wrappedJSObject` / `content.fetch` / `browser.storage` adapter bridges, and the universal Customer/Fleet payment-gate truth table.
 3. **Headless Chrome DOM Integration Suite ([`tests/register_harness.html`](tests/register_harness.html), [`tests/popup_harness.html`](tests/popup_harness.html)):** Runs 15 end-to-end scenarios against mock `register.php` and toolbar popup DOMs.
 4. **Manual Counter QA Runbook ([`MANUAL_TEST_SUITE.md`](MANUAL_TEST_SUITE.md)):** Step-by-step 13-test live-register validation checklist (`Cancel Sale`-safe) for verifying builds before shop deployment.

@@ -76,6 +76,31 @@
     return operatingMode === "safe";
   }
 
+  /**
+   * Parses escaped template markup via `DOMParser` into an inert document, strips executable tags
+   * and inline event/javascript attributes as defense-in-depth, and replaces `targetEl`'s children
+   * without touching `innerHTML` (satisfying Mozilla AMO's `no-unsanitized` security linter).
+   */
+  function replaceWithTrustedHtml(targetEl, htmlStr) {
+    if (!targetEl || typeof targetEl.replaceChildren !== "function") return;
+    if (!htmlStr) {
+      targetEl.replaceChildren();
+      return;
+    }
+    const doc = new DOMParser().parseFromString(String(htmlStr), "text/html");
+    doc.body.querySelectorAll("script, iframe, object, embed").forEach((el) => el.remove());
+    doc.body.querySelectorAll("*").forEach((el) => {
+      Array.from(el.attributes).forEach((attr) => {
+        const nameLower = attr.name.toLowerCase();
+        if (nameLower.startsWith("on") || /^\s*javascript:/i.test(attr.value || "")) {
+          el.removeAttribute(attr.name);
+        }
+      });
+    });
+    const nodes = Array.from(doc.body.childNodes).map((node) => document.adoptNode(node));
+    targetEl.replaceChildren(...nodes);
+  }
+
   function setCollapsedState(nextCollapsed) {
     isCollapsed = Boolean(nextCollapsed);
     Adapter.writeCollapsedState(isCollapsed);
@@ -547,11 +572,11 @@
       toggleBtn.classList.toggle("is-collapsed", isCollapsed);
       toggleBtn.setAttribute("data-bici-tooltip", collapseTooltip);
       toggleBtn.setAttribute("aria-label", collapseTooltip);
-      toggleBtn.innerHTML = isCollapsed ? CHEVRON_DOWN_SVG : CHEVRON_UP_SVG;
+      replaceWithTrustedHtml(toggleBtn, isCollapsed ? CHEVRON_DOWN_SVG : CHEVRON_UP_SVG);
     }
 
     if (bodyEl) {
-      bodyEl.innerHTML = buildPanelBodyHtml();
+      replaceWithTrustedHtml(bodyEl, buildPanelBodyHtml());
     }
 
     syncAllRegisterEnhancements();
@@ -918,6 +943,7 @@
 
           if (gate.bannerMode === "clearingFleetDiscount") {
             statusBox.classList.remove("is-conflict");
+            delete statusBox.dataset.biciAlertSig;
             const nextText = CONFIG.messages.clearingFleetStatusText;
             if (statusBox.textContent !== nextText) statusBox.textContent = nextText;
             statusBox.style.display = "block";
@@ -928,14 +954,20 @@
             const nextHtml = `⛔ <strong>Price Required:</strong> Click <strong>${Core.escapeHtml(
               cart.unpricedPromptItemName
             )}</strong> in cart to enter a price.`;
-            if (statusBox.innerHTML !== nextHtml) statusBox.innerHTML = nextHtml;
+            if (statusBox.dataset.biciAlertSig !== nextHtml) {
+              statusBox.dataset.biciAlertSig = nextHtml;
+              replaceWithTrustedHtml(statusBox, nextHtml);
+            }
             statusBox.style.display = "block";
             zeroBtn.style.display = "none";
             finishAnchor.style.display = "none";
           } else if (gate.bannerMode === "fleetIncompatibleItemConflict") {
             statusBox.classList.add("is-conflict");
             const nextHtml = CONFIG.messages.fleetConflictAlertHtml;
-            if (statusBox.innerHTML !== nextHtml) statusBox.innerHTML = nextHtml;
+            if (statusBox.dataset.biciAlertSig !== nextHtml) {
+              statusBox.dataset.biciAlertSig = nextHtml;
+              replaceWithTrustedHtml(statusBox, nextHtml);
+            }
             statusBox.style.display = "block";
             zeroBtn.style.display = "none";
             finishAnchor.style.display = "none";
@@ -1032,9 +1064,13 @@
       tip.id = Adapter.CUSTOM_TOOLTIP_ID;
       tip.className = "bici-ls-tooltip";
       tip.setAttribute("role", "tooltip");
-      tip.innerHTML =
-        '<div class="bici-ls-tooltip-caret" id="bici-custom-tooltip-caret"></div>' +
-        '<span id="bici-custom-tooltip-text"></span>';
+      const caret = document.createElement("div");
+      caret.className = "bici-ls-tooltip-caret";
+      caret.id = "bici-custom-tooltip-caret";
+      const textSpan = document.createElement("span");
+      textSpan.id = "bici-custom-tooltip-text";
+      tip.appendChild(caret);
+      tip.appendChild(textSpan);
       document.body.appendChild(tip);
     }
     return tip;
@@ -1430,7 +1466,9 @@
 
     const panel = document.createElement("section");
     panel.id = Adapter.PANEL_ROOT_ID;
-    panel.innerHTML = `
+    replaceWithTrustedHtml(
+      panel,
+      `
       <div class="bici-qt-header">
         <div class="bici-qt-brand">
           <span class="bici-qt-badge">${Core.escapeHtml(CONFIG.branding.badgeLabel)}</span>
@@ -1455,7 +1493,8 @@
         </div>
       </div>
       <div id="bici-qt-body"></div>
-    `;
+    `
+    );
 
     mountTarget.parent.insertBefore(panel, mountTarget.beforeNode || null);
     bindDelegatedPanelEvents(panel);

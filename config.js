@@ -18,7 +18,7 @@
   const namespace = (root.BiciWarpSpeed = root.BiciWarpSpeed || {});
 
   const CONFIG = {
-    version: "1.3.6",
+    version: "1.3.7",
 
     branding: {
       badgeLabel: "MOVE Warp-Speed v1.3",

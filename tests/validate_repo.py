@@ -170,6 +170,10 @@ def validate_hygiene_and_portability(js_paths: list[Path]) -> None:
     runtime_banned = [
         (r"window\.__", "Ad-hoc window.__ global or test hook in production code"),
         (r"[.#]mock-", "Test-harness mock selector in production code"),
+        (
+            r"\.(?:innerHTML|outerHTML|insertAdjacentHTML)\b",
+            "Direct innerHTML/outerHTML/insertAdjacentHTML sink (triggers Mozilla AMO linter warning)",
+        ),
     ]
     for file_path in runtime_only_files:
         content = file_path.read_text(encoding="utf-8")
@@ -223,7 +227,7 @@ def validate_firefox_manifest_generation() -> None:
     gecko = (fx_manifest.get("browser_specific_settings") or {}).get("gecko") or {}
     if gecko.get("id") != "warp-speed@movesbcounty.org":
         fail(f"Unexpected Firefox gecko.id: {gecko.get('id')!r}")
-    if gecko.get("strict_min_version") != "140.0":
+    if gecko.get("strict_min_version") != "142.0":
         fail(f"Unexpected Firefox strict_min_version: {gecko.get('strict_min_version')!r}")
     if gecko.get("data_collection_permissions") != {"required": ["none"]}:
         fail(f"Unexpected Firefox data_collection_permissions: {gecko.get('data_collection_permissions')!r}")

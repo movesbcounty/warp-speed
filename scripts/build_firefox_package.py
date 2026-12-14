@@ -5,7 +5,7 @@
 Keeps the root `manifest.json` Chrome-clean (avoiding Chrome's unrecognized-key warning on
 `browser_specific_settings`) while injecting Mozilla's required Gecko Manifest V3 metadata:
   - `browser_specific_settings.gecko.id = "warp-speed@movesbcounty.org"`
-  - `browser_specific_settings.gecko.strict_min_version = "140.0"` (Firefox Desktop / ESR 140+)
+  - `browser_specific_settings.gecko.strict_min_version = "142.0"` (Firefox 142+ required for data_collection_permissions)
   - `browser_specific_settings.gecko.data_collection_permissions = {"required": ["none"]}`
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ from pathlib import Path
 from build_cws_package import DIST_DIR, REPO_ROOT, collect_runtime_files
 
 FIREFOX_ADDON_ID = "warp-speed@movesbcounty.org"
-FIREFOX_MIN_VERSION = "140.0"
+FIREFOX_MIN_VERSION = "142.0"
 
 
 def build_firefox_manifest_bytes() -> bytes:
