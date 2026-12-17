@@ -122,16 +122,43 @@
     };
   }
 
+  function sanitizeNoteInput(rawNote, maxLength) {
+    const cap = typeof maxLength === "number" && maxLength > 0 ? maxLength : 140;
+    return String(rawNote || "")
+      .replace(/[\r\n\t]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, cap);
+  }
+
   /**
    * Validates and resolves a price-prompt submission:
-   *   - Standard prompt items (`fixedSalePrice` unset): charges the entered amount with an empty note.
+   *   - Standard prompt items (`fixedSalePrice` unset): charges the entered amount, optionally attaching a
+   *     sanitized description/note (`noteOptions = { rawNote, required, minLength, maxLength }`).
    *   - Fixed co-pay referral items (`fixedSalePrice > 0`, e.g., $50): requires the entered original tag value
    *     to be >= `fixedSalePrice`, charges `fixedSalePrice`, and builds a standardized line note
    *     (`Original Tag: $175.00 | Referral Subsidy: $125.00`).
    */
-  function resolvePromptSubmission(rawValue, maxDollars, fixedSalePrice) {
+  function resolvePromptSubmission(rawValue, maxDollars, fixedSalePrice, noteOptions) {
     const hasFixedPrice =
       typeof fixedSalePrice === "number" && Number.isFinite(fixedSalePrice) && fixedSalePrice > 0;
+
+    let cleanedNote = "";
+    if (noteOptions && typeof noteOptions === "object") {
+      cleanedNote = sanitizeNoteInput(noteOptions.rawNote, noteOptions.maxLength);
+      if (noteOptions.required) {
+        const minLen = typeof noteOptions.minLength === "number" && noteOptions.minLength > 0 ? noteOptions.minLength : 3;
+        if (cleanedNote.length < minLen || !/[A-Za-z0-9]/.test(cleanedNote)) {
+          return {
+            valid: false,
+            salePriceStr: null,
+            noteStr: "",
+            errorMessage: `Enter a short item description (at least ${minLen} characters) before adding to sale.`
+          };
+        }
+      }
+    }
+
     const parsed = parseValidCustomPrice(rawValue, maxDollars);
     if (!parsed.valid) {
       return {
@@ -147,7 +174,7 @@
       return {
         valid: true,
         salePriceStr: parsed.formatted,
-        noteStr: "",
+        noteStr: cleanedNote,
         errorMessage: ""
       };
     }

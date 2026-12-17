@@ -422,22 +422,54 @@
         typeof activePromptItem.fixedSalePrice === "number" &&
         Number.isFinite(activePromptItem.fixedSalePrice) &&
         activePromptItem.fixedSalePrice > 0;
+      const presetsList = Array.isArray(activePromptItem.presets) ? activePromptItem.presets : [];
+      const hasPresets = presetsList.length > 0;
+      const noteSpec = activePromptItem.notePrompt || null;
+      const noteRequired = Boolean(noteSpec && noteSpec.required);
+
       const fixedLabel = hasFixedSalePrice ? Core.formatCurrency(activePromptItem.fixedSalePrice) : "";
       const promptHeading = hasFixedSalePrice
         ? `${activePromptItem.name} (${fixedLabel} Co-Pay) — Select or Enter Original Tag Price`
-        : `${activePromptItem.name} — Enter or Select Price`;
+        : noteRequired
+        ? `${activePromptItem.name} — Enter Item Description & Price`
+        : noteSpec
+        ? `${activePromptItem.name} — Enter Price & Optional Description`
+        : hasPresets
+        ? `${activePromptItem.name} — Enter or Select Price`
+        : `${activePromptItem.name} — Enter Price`;
       const submitBtnLabel = hasFixedSalePrice ? `Ring at ${fixedLabel} ↵` : "Add to Sale ↵";
       const inputPlaceholder = hasFixedSalePrice ? "Original tag $" : "0.00";
       const defaultErrorText = hasFixedSalePrice
         ? `Enter a valid original tag price of at least ${fixedLabel}.`
+        : noteRequired
+        ? "Enter a short item description and a dollar amount greater than $0."
         : "Enter a valid dollar amount greater than $0.";
 
-      const presetsHtml = (activePromptItem.presets || [])
+      const presetsHtml = presetsList
         .map(
           (amt) =>
             `<button type="button" class="bici-price-preset-btn" data-preset-price="${Core.escapeHtml(amt)}">$${Core.escapeHtml(amt)}</button>`
         )
         .join("");
+
+      const priceFieldHtml = `
+        <label class="bici-price-input-wrap" for="bici-qt-custom-price-input">
+          <span class="bici-price-currency">$</span>
+          <input type="text" inputmode="decimal" id="bici-qt-custom-price-input" placeholder="${Core.escapeHtml(inputPlaceholder)}" autocomplete="off" />
+        </label>`;
+
+      const noteMaxLen = noteSpec && noteSpec.maxLength ? Number(noteSpec.maxLength) || 140 : 140;
+      const noteFieldHtml = noteSpec
+        ? `<label class="bici-note-input-wrap${noteRequired ? " is-required" : ""}" for="bici-qt-custom-note-input">
+             <input type="text" id="bici-qt-custom-note-input" maxlength="${Core.escapeHtml(noteMaxLen)}" placeholder="${Core.escapeHtml(
+               noteSpec.placeholder || (noteRequired ? "Item description (required)" : "Description / note (optional)")
+             )}" autocomplete="off" />
+           </label>`
+        : "";
+
+      const orderedInputsHtml = noteRequired
+        ? `${noteFieldHtml}${priceFieldHtml}`
+        : `${priceFieldHtml}${noteFieldHtml}`;
 
       const backTitle = `Back to ${menu.title}`;
       return `
@@ -451,10 +483,7 @@
           <div class="bici-price-prompt-box">
             ${presetsHtml ? `<div class="bici-price-preset-row">${presetsHtml}</div>` : ""}
             <form class="bici-price-custom-row" id="bici-qt-price-form">
-              <label class="bici-price-input-wrap" for="bici-qt-custom-price-input">
-                <span class="bici-price-currency">$</span>
-                <input type="text" inputmode="decimal" id="bici-qt-custom-price-input" placeholder="${Core.escapeHtml(inputPlaceholder)}" autocomplete="off" />
-              </label>
+              ${orderedInputsHtml}
               <button type="submit" class="bici-price-submit-btn" id="bici-qt-price-submit-btn">${Core.escapeHtml(submitBtnLabel)}</button>
             </form>
             <div class="bici-price-error" id="bici-qt-price-error" style="display:none;">${Core.escapeHtml(defaultErrorText)}</div>
@@ -487,7 +516,7 @@
       }
 
       return `
-        <button type="button" class="bici-qt-item-btn" data-sku="${Core.escapeHtml(item.systemId)}" data-timed="${item.timed ? "1" : "0"}" data-prompt="${item.promptPrice ? "1" : "0"}">
+        <button type="button" class="bici-qt-item-btn${item.isFallbackItem ? " bici-qt-item-fallback" : ""}" data-sku="${Core.escapeHtml(item.systemId)}" data-timed="${item.timed ? "1" : "0"}" data-prompt="${item.promptPrice ? "1" : "0"}">
           <div class="bici-qt-item-name">${Core.escapeHtml(displayName)}</div>
           <div class="bici-qt-item-meta">
             <span class="bici-qt-price${item.promptPrice ? " bici-qt-price-prompt" : ""}">${Core.escapeHtml(displayPrice)}</span>
@@ -582,7 +611,11 @@
     syncAllRegisterEnhancements();
     applyPendingFlipTransition(container);
 
-    const focusInput = container.querySelector("#bici-qt-custom-price-input");
+    const focusInput =
+      activePromptItem && activePromptItem.notePrompt && activePromptItem.notePrompt.required
+        ? container.querySelector("#bici-qt-custom-note-input") ||
+          container.querySelector("#bici-qt-custom-price-input")
+        : container.querySelector("#bici-qt-custom-price-input");
     if (focusInput) {
       requestAnimationFrame(() => focusInput.focus());
     }
@@ -693,10 +726,22 @@
 
   function handleCustomPriceSubmission(container, rawValue) {
     if (!activePromptItem) return false;
+    const noteInp = container.querySelector("#bici-qt-custom-note-input");
+    const noteSpec = activePromptItem.notePrompt || null;
+    const noteOptions = noteSpec
+      ? {
+          rawNote: noteInp ? noteInp.value : "",
+          required: Boolean(noteSpec.required),
+          minLength: noteSpec.minLength,
+          maxLength: noteSpec.maxLength
+        }
+      : undefined;
+
     const resolved = Core.resolvePromptSubmission(
       rawValue,
       CONFIG.limitsAndTiming.maxCustomPriceDollars,
-      activePromptItem.fixedSalePrice
+      activePromptItem.fixedSalePrice,
+      noteOptions
     );
     if (!resolved.valid) {
       const errEl = container.querySelector("#bici-qt-price-error");
@@ -704,8 +749,12 @@
         errEl.textContent = resolved.errorMessage;
         errEl.style.display = "block";
       }
-      const inp = container.querySelector("#bici-qt-custom-price-input");
-      if (inp) inp.focus();
+      const priceInp = container.querySelector("#bici-qt-custom-price-input");
+      if (noteSpec && noteSpec.required && noteInp && (noteInp.value || "").trim().length < (noteSpec.minLength || 3)) {
+        noteInp.focus();
+      } else if (priceInp) {
+        priceInp.focus();
+      }
       return false;
     }
 
@@ -1391,12 +1440,44 @@
         if (sanitized !== inp.value) inp.value = sanitized;
         const errEl = container.querySelector("#bici-qt-price-error");
         if (errEl) errEl.style.display = "none";
+      } else if (inp && inp.id === "bici-qt-custom-note-input") {
+        const errEl = container.querySelector("#bici-qt-price-error");
+        if (errEl) errEl.style.display = "none";
       }
     });
 
     container.addEventListener("keydown", (e) => {
       const inp = e.target;
-      if (!inp || inp.id !== "bici-qt-custom-price-input") return;
+      if (!inp) return;
+
+      if (inp.id === "bici-qt-custom-note-input") {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          closeActivePromptToSubmenu(container);
+          return;
+        }
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.stopPropagation();
+          const priceInp = container.querySelector("#bici-qt-custom-price-input");
+          const minLen =
+            activePromptItem && activePromptItem.notePrompt && activePromptItem.notePrompt.minLength
+              ? activePromptItem.notePrompt.minLength
+              : 3;
+          const req = Boolean(
+            activePromptItem && activePromptItem.notePrompt && activePromptItem.notePrompt.required
+          );
+          if (req && (inp.value || "").trim().length >= minLen && priceInp && !(priceInp.value || "").trim()) {
+            priceInp.focus();
+            return;
+          }
+          handleCustomPriceSubmission(container, priceInp ? priceInp.value : "");
+        }
+        return;
+      }
+
+      if (inp.id !== "bici-qt-custom-price-input") return;
 
       if (e.key === "Enter") {
         e.preventDefault();

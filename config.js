@@ -5,7 +5,7 @@
  *   1. Extension version, UI branding, and operational timing/validation constants.
  *   2. Shop location rules, tax-offset discount IDs, and 100% internal fleet write-off discount ID.
  *   3. Universal Customer / ZIP quick-picker profiles (18 Walk-In ZIPs + 3 Internal Shop & Program Fleets).
- *   4. All 5 category tiles, duration selector bars, and 22 catalog items (System IDs, Item IDs, prices, presets).
+ *   4. All 5 category tiles, duration selector bars, and 24 catalog items (System IDs, Item IDs, prices, presets).
  *   5. Lightspeed Retail (R-Series) BackOffice reference configuration for provisioning or auditing an account.
  *
  * To adapt this extension for another community bike shop on Lightspeed R-Series, update ONLY this file.
@@ -18,7 +18,7 @@
   const namespace = (root.BiciWarpSpeed = root.BiciWarpSpeed || {});
 
   const CONFIG = {
-    version: "1.3.7",
+    version: "1.3.8",
 
     branding: {
       badgeLabel: "MOVE Warp-Speed v1.3",
@@ -487,6 +487,24 @@
             taxable: true,
             taxClassId: "1",
             category: "Used Parts and Accessories"
+          },
+          {
+            name: "Used Accessories & Misc",
+            lsDescription: "Used Part - Accessories & Misc",
+            sku: "USED-ACCESSORIES-MISC",
+            systemId: "210000008229",
+            itemId: "7922",
+            unitPrice: 0.0,
+            promptPrice: true,
+            presets: [],
+            notePrompt: {
+              required: false,
+              maxLength: 140,
+              placeholder: "Description / note (optional, e.g., panniers, rear rack)"
+            },
+            taxable: true,
+            taxClassId: "1",
+            category: "Used Parts and Accessories"
           }
         ]
       },
@@ -570,6 +588,26 @@
             systemId: "210000000745",
             itemId: null,
             unitPrice: 3.0,
+            taxable: true,
+            taxClassId: "1",
+            category: "New Parts & Accessories"
+          },
+          {
+            name: "Unlisted / No-Barcode New Part",
+            lsDescription: "New Part - Unlisted / Barcode Issue",
+            sku: "NEW-PART-UNLISTED",
+            systemId: "210000008230",
+            itemId: "7923",
+            unitPrice: 0.0,
+            promptPrice: true,
+            presets: [],
+            isFallbackItem: true,
+            notePrompt: {
+              required: true,
+              minLength: 3,
+              maxLength: 140,
+              placeholder: "Item description (required, e.g., Bell youth helmet)"
+            },
             taxable: true,
             taxClassId: "1",
             category: "New Parts & Accessories"
@@ -675,7 +713,8 @@
               "210000008173",
               "210000008174",
               "210000008175",
-              "210000008176"
+              "210000008176",
+              "210000008229"
             ]
           },
           {
@@ -690,7 +729,8 @@
               "210000000108",
               "210000000736",
               "210000000013",
-              "210000000745"
+              "210000000745",
+              "210000008230"
             ]
           }
         ]

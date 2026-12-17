@@ -223,19 +223,37 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["toastSurvivedRender"] is True, "Toast survived tile navigation renderPanel()")
         check(data["usedBikesSubmenuTitle"] == "Used Bikes", "Used Bikes title unified")
         check(data["sanitizedPriceVal"] == "48.50", "Price input sanitized")
-        check(len(data["savedLines"]) == 4, "4 custom-price lines saved (including $50 Community Referral Bike)")
+        check(len(data["savedLines"]) == 6, "6 custom-price lines saved (including Referral Bike, Used Accessories & Misc, and Unlisted New Part)")
         check(
             all(x["employeeHidden"] and x["employeeValue"] == "1" for x in data["savedLines"]),
             "Employee hidden & value preserved",
         )
         check(data["referralBelowFloorBlocked"] is True, "Referral bike rejects tag value below $50 floor")
         check(
-            data["rowPrices"] == {"77701": "$35.00", "77702": "$48.50", "77703": "$175.00", "77704": "$50.00"},
-            "Exact custom & $50 referral co-pay prices saved",
+            data["usedMiscPresetCount"] == 0 and data["unlistedPresetCount"] == 0,
+            "Streamlined Option A renders 0 preset buttons on Used Accessories & Misc and Unlisted New Part",
         )
         check(
-            data["savedLines"][3]["savedNote"] == "Original Tag: $162.50 | Referral Subsidy: $112.50",
-            "Community Referral Bike writes standardized Original Tag & Referral Subsidy note",
+            data["unlistedBtnHasFallbackStyle"] is True and data["unlistedMissingNoteBlocked"] is True,
+            "Unlisted New Part renders fallback badge style and blocks submission when required description is missing",
+        )
+        check(
+            data["rowPrices"]
+            == {
+                "77701": "$35.00",
+                "77702": "$48.50",
+                "77703": "$175.00",
+                "77704": "$50.00",
+                "77705": "$28.00",
+                "77707": "$19.99",
+            },
+            "Exact custom, $50 referral co-pay, Used Accessories & Misc, and Unlisted New Part prices saved",
+        )
+        check(
+            data["savedLines"][3]["savedNote"] == "Original Tag: $162.50 | Referral Subsidy: $112.50"
+            and data["savedLines"][4]["savedNote"] == "Ortlieb pannier"
+            and data["savedLines"][5]["savedNote"] == "Bell youth helmet",
+            "Referral subsidy note, optional Used Accessories note, and required Unlisted New Part description saved",
         )
         check(
             data["zipGateOpened"] and data["zipGateClosedAfterPick"] and data["selectZipDisabledAfterPick"],

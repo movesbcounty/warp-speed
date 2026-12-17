@@ -66,21 +66,26 @@
       if (item.promptPrice) {
         promptItems++;
         assertEqual(item.unitPrice, 0, `Prompt item ${item.name} has $0 default price`);
-        assert(Array.isArray(item.presets) && item.presets.length >= 4, `Prompt item ${item.name} has presets`);
-        for (let i = 0; i < item.presets.length; i++) {
-          assert(item.presets[i] > 0, `Positive preset on ${item.name}`);
-          if (i > 0) {
-            assert(item.presets[i] > item.presets[i - 1], `Ascending presets on ${item.name}`);
+        assert(Array.isArray(item.presets), `Prompt item ${item.name} has presets array`);
+        if (item.notePrompt) {
+          assertEqual(item.presets.length, 0, `Note-prompt item ${item.name} uses streamlined Option A (0 presets)`);
+        } else {
+          assert(item.presets.length >= 4, `Prompt item ${item.name} has presets`);
+          for (let i = 0; i < item.presets.length; i++) {
+            assert(item.presets[i] > 0, `Positive preset on ${item.name}`);
+            if (i > 0) {
+              assert(item.presets[i] > item.presets[i - 1], `Ascending presets on ${item.name}`);
+            }
           }
         }
       }
     });
   });
 
-  assertEqual(totalItems, 22, "Total 22 items across 5 tiles (15 custom Non-Inventory + 7 retail staples)");
-  assertEqual(mappedCustomItems, 15, "15 custom Non-Inventory SKUs mapped to internal Item IDs");
-  assertEqual(promptItems, 11, "11 custom-price prompt items");
-  assertEqual(Object.keys(DERIVED.systemIdToItemId).length, 15, "Derived systemIdToItemId map has 15 entries");
+  assertEqual(totalItems, 24, "Total 24 items across 5 tiles (17 custom Non-Inventory + 7 retail staples)");
+  assertEqual(mappedCustomItems, 17, "17 custom Non-Inventory SKUs mapped to internal Item IDs");
+  assertEqual(promptItems, 13, "13 custom-price prompt items");
+  assertEqual(Object.keys(DERIVED.systemIdToItemId).length, 17, "Derived systemIdToItemId map has 17 entries");
   assertEqual(DERIVED.allowedWalkInZips.length, 18, "Derived allowedWalkInZips has all 18 configured ZIPs");
   assertEqual(Object.keys(DERIVED.zipToCustomerId).length, 18, "All 18 Walk-In ZIPs mapped to direct Lightspeed customerIds");
   assertEqual(DERIVED.zipToCustomerId["93101"], "8828", "93101 mapped to Customer ID 8828");
@@ -116,7 +121,7 @@
     },
     "CWA Trishaws quick-picker entry mapped to Customer ID 8851"
   );
-  assertEqual(DERIVED.promptPriceSpecs.length, 11, "Derived promptPriceSpecs covers all 11 promptPrice SKUs");
+  assertEqual(DERIVED.promptPriceSpecs.length, 13, "Derived promptPriceSpecs covers all 13 promptPrice SKUs");
   assert(
     DERIVED.fleetConflictDescriptions.includes("cash / register donation") &&
       DERIVED.fleetConflictDescriptions.includes("diy stand time - 30 min") &&
@@ -164,7 +169,7 @@
     );
     option2ItemCount += sub.buttonSystemIds.length;
   });
-  assertEqual(option2ItemCount, 22, "Option 2 covers all 22 active SKUs");
+  assertEqual(option2ItemCount, 24, "Option 2 covers all 24 active SKUs");
 
   // Check unique 5-digit ZIPs
   const allZips = CONFIG.zipCapture.southCounty.items
@@ -258,6 +263,72 @@
     Core.resolvePromptSubmission("0", 25000, 50.0).valid,
     false,
     "Referral Bike ($50 co-pay) rejects $0 tag value"
+  );
+
+  // 3C. Streamlined Option A Optional & Required Note Prompts (`resolvePromptSubmission` with `noteOptions`)
+  assertEqual(
+    Core.resolvePromptSubmission("28", 25000, undefined, { rawNote: "", required: false, maxLength: 140 }),
+    { valid: true, salePriceStr: "28.00", noteStr: "", errorMessage: "" },
+    "Used Accessories & Misc allows empty optional note"
+  );
+  assertEqual(
+    Core.resolvePromptSubmission("28.5", 25000, undefined, {
+      rawNote: "  Ortlieb   rear panniers \n ",
+      required: false,
+      maxLength: 140
+    }),
+    { valid: true, salePriceStr: "28.50", noteStr: "Ortlieb rear panniers", errorMessage: "" },
+    "Used Accessories & Misc sanitizes and trims optional note"
+  );
+  assertEqual(
+    Core.resolvePromptSubmission("19.99", 25000, undefined, {
+      rawNote: "  ",
+      required: true,
+      minLength: 3,
+      maxLength: 140
+    }).valid,
+    false,
+    "Unlisted New Part rejects blank required description"
+  );
+  assertEqual(
+    Core.resolvePromptSubmission("19.99", 25000, undefined, {
+      rawNote: "ab",
+      required: true,
+      minLength: 3,
+      maxLength: 140
+    }).valid,
+    false,
+    "Unlisted New Part rejects < 3-char required description"
+  );
+  assertEqual(
+    Core.resolvePromptSubmission("19.99", 25000, undefined, {
+      rawNote: "---",
+      required: true,
+      minLength: 3,
+      maxLength: 140
+    }).valid,
+    false,
+    "Unlisted New Part rejects punctuation-only description"
+  );
+  assertEqual(
+    Core.resolvePromptSubmission("0", 25000, undefined, {
+      rawNote: "Bell youth helmet",
+      required: true,
+      minLength: 3,
+      maxLength: 140
+    }).valid,
+    false,
+    "Unlisted New Part still rejects $0.00 price when description is valid"
+  );
+  assertEqual(
+    Core.resolvePromptSubmission("19.99", 25000, undefined, {
+      rawNote: "Bell youth helmet",
+      required: true,
+      minLength: 3,
+      maxLength: 140
+    }),
+    { valid: true, salePriceStr: "19.99", noteStr: "Bell youth helmet", errorMessage: "" },
+    "Unlisted New Part resolves exact price and required item description"
   );
 
   // 4. Customer / ZIP & Internal Fleet Parsing + Location Group Ordering
