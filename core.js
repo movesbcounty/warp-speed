@@ -381,6 +381,31 @@
   }
 
   /**
+   * Returns the logical display sort rank for a Lightspeed discount `<option>` so Warp-Speed
+   * replaces Lightspeed's raw ASCII sort (`10%`, `100%`, `25%`, `50%`, `75%`, `Exact Amount`, `Staff`)
+   * with: `None / Clear All` (0) -> `Community Access 25%..100%` -> `Staff / Volunteer - 50%` ->
+   * `10% off Promotion` -> `Exact Amount - Tax Discount` -> any unconfigured custom rule (500) ->
+   * `Shop / Fleet Use - 100%` (900).
+   */
+  function getDiscountOptionSortRank(optValue, optText, rankById, rankByName) {
+    const val = String(optValue === null || optValue === undefined ? "" : optValue).trim();
+    const txt = String(optText || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+    if (val === "" || val === "0" || txt === "none" || txt.startsWith("none / clear")) {
+      return 0;
+    }
+    if (rankById && Object.prototype.hasOwnProperty.call(rankById, val)) {
+      return rankById[val];
+    }
+    if (rankByName && Object.prototype.hasOwnProperty.call(rankByName, txt)) {
+      return rankByName[txt];
+    }
+    return 500;
+  }
+
+  /**
    * Extracts a 5-digit Walk-In ZIP from Lightspeed's attached-customer header text
    * (matching both live `WALK-IN ZIP 93101 ANONYMOUS ZIP` without comma and `Walk-In, ZIP 93101`),
    * or returns `""` when a named or Fleet customer is attached.
@@ -647,6 +672,7 @@
     resolvePromptSubmission,
     parseValidZipCode,
     getOrderedZipGroups,
+    getDiscountOptionSortRank,
     extractWalkInZipFromCustomerText,
     extractFleetNameFromCustomerText,
     formatSidebarCustomerButtonLabel,

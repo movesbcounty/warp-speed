@@ -118,10 +118,21 @@
         <button data-automation="customAddItemButton" id="giftCardCustomBtn" type="button">Shop Gift Cert</button>
         <button id="discountButton" type="button">Apply Discount</button>
         <select id="inline-discount-select">
+          <option value="0">None / Clear All</option>
+          <option value="10">10% off Promotion</option>
+          <option value="15">Community Access - 100%</option>
+          <option value="23">Community Access - 25%</option>
+          <option value="16">Community Access - 50%</option>
+          <option value="22">Community Access - 75%</option>
           <option value="13">Exact Amount - Tax Discount (SB)</option>
           <option value="20">Exact Amount - Tax Discount (SM)</option>
-          <option value="15">Community Access - 100%</option>
           <option value="19">Shop / Fleet Use - 100%</option>
+          <option value="4">Staff / Volunteer - 50%</option>
+        </select>
+        <select id="mock-employee-filter-select" name="employee_filter" style="display:none;">
+          <option value="13">Employee 13</option>
+          <option value="4">Employee 4</option>
+          <option value="1">Employee 1</option>
         </select>
       </div>
       <table class="mock-cart">
@@ -764,7 +775,28 @@
       telemetry.sbDiscountHiddenInSM = Boolean(opt13 && opt13.hidden && opt13.disabled);
       telemetry.smDiscountVisibleInSM = Boolean(opt20 && !opt20.hidden && !opt20.disabled);
       telemetry.fleetDiscountHiddenWithoutFleetCust = Boolean(opt19 && opt19.hidden && opt19.disabled);
-      finishTelemetry();
+      telemetry.sortedDiscountValues = Array.from(sel.options).map((o) => o.value);
+      const empFilterSel = document.getElementById("mock-employee-filter-select");
+      telemetry.nonDiscountSelectPreserved =
+        Boolean(empFilterSel) &&
+        JSON.stringify(Array.from(empFilterSel.options).map((o) => o.value)) === JSON.stringify(["13", "4", "1"]) &&
+        Array.from(empFilterSel.options).every((o) => !o.hidden && !o.disabled);
+
+      const preselectedDiscSel = document.createElement("select");
+      preselectedDiscSel.name = "discount_id";
+      preselectedDiscSel.innerHTML =
+        '<option value="0">None / Clear All</option>' +
+        '<option value="15">Community Access - 100%</option>' +
+        '<option value="16" selected>Community Access - 50%</option>' +
+        '<option value="23">Community Access - 25%</option>';
+      document.querySelector(".mock-ls-bar").appendChild(preselectedDiscSel);
+      setTimeout(() => {
+        telemetry.preselectedDiscountPreservedAfterSort =
+          preselectedDiscSel.value === "16" &&
+          JSON.stringify(Array.from(preselectedDiscSel.options).map((o) => o.value)) ===
+            JSON.stringify(["0", "23", "16", "15"]);
+        finishTelemetry();
+      }, 40);
     } else if (testMode === "fleet_discount_loop") {
       // Attach `Education Fleet` via Customer / ZIP + add $5.98 retail tube
       document.getElementById("bici-sidebar-select-zip-btn").click();

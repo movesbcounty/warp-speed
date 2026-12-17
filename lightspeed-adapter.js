@@ -139,11 +139,55 @@
     return headerSlice.includes(keyword);
   }
 
+  function isDiscountSelectElement(sel) {
+    if (!sel || sel.tagName !== "SELECT") return false;
+    const ident = ((sel.id || "") + " " + (sel.name || "") + " " + (sel.className || "")).toLowerCase();
+    if (ident.includes("discount")) return true;
+    const knownLabels = DERIVED.discountKnownLabels || [];
+    return Array.from(sel.options || []).some((opt) => {
+      const txt = (opt.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+      return Boolean(txt && knownLabels.some((lbl) => txt === lbl || txt.includes(lbl)));
+    });
+  }
+
+  function sortDiscountSelectOptions(sel) {
+    if (!sel || (typeof document !== "undefined" && document.activeElement === sel)) return;
+    const options = Array.from(sel.options || []);
+    if (options.length <= 2) return;
+
+    const ranked = options.map((opt, idx) => ({
+      opt,
+      idx,
+      rank: Core.getDiscountOptionSortRank(
+        opt.value,
+        opt.textContent,
+        DERIVED.discountRankById,
+        DERIVED.discountRankByName
+      )
+    }));
+    ranked.sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.idx - b.idx));
+
+    const alreadySorted = ranked.every((entry, idx) => entry.opt === options[idx]);
+    if (alreadySorted) return;
+
+    const hadSelection = sel.selectedIndex >= 0;
+    const prevValue = sel.value;
+    ranked.forEach((entry) => {
+      sel.appendChild(entry.opt);
+    });
+    if (hadSelection && sel.value !== prevValue) {
+      sel.value = prevValue;
+    }
+  }
+
   /**
-   * Filters context-specific `<select>` discount options:
+   * Filters and logically orders Lightspeed discount `<select>` dropdowns:
    *   1. Hides Santa Maria exact-tax discount (ID 20) in South County and SB exact-tax discount (ID 13) in Santa Maria.
    *   2. Hides `Shop / Fleet Use - 100%` (ID 19) unless an `Internal Fleet` customer is attached (or panel is collapsed),
    *      and tracks manual selection/clearing of ID 19 so orphaned Fleet discounts can never carry onto walk-in sales.
+   *   3. Reorders `<option>` elements out of Lightspeed's raw ASCII sort (`10%`, `100%`, `25%`, `50%`, `75%`) into
+   *      `None / Clear All` -> `Community Access 25%..100%` -> `Staff / Volunteer 50%` -> `10% off Promotion` ->
+   *      `Exact Amount - Tax Discount` -> `Shop / Fleet Use - 100%`.
    */
   function filterLocationSpecificTaxDiscounts(isCollapsed) {
     const isNorth = isNorthCountyActiveShop();
@@ -176,7 +220,7 @@
     const hideFleetDiscount = !allowFleetDiscount;
 
     document.querySelectorAll("select").forEach((sel) => {
-      if (sel.closest(`#${PANEL_ROOT_ID}`)) return;
+      if (sel.closest(`#${PANEL_ROOT_ID}`) || !isDiscountSelectElement(sel)) return;
 
       if (!sel.dataset.biciFleetTrackWired) {
         const hasFleetOption = Array.from(sel.options || []).some((o) => o.value === fleetId);
@@ -208,6 +252,10 @@
           opt.style.display = hideFleetDiscount ? "none" : "";
         }
       });
+
+      if (!isCollapsed) {
+        sortDiscountSelectOptions(sel);
+      }
     });
   }
 

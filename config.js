@@ -18,7 +18,7 @@
   const namespace = (root.BiciWarpSpeed = root.BiciWarpSpeed || {});
 
   const CONFIG = {
-    version: "1.3.10",
+    version: "1.3.11",
 
     branding: {
       badgeLabel: "MOVE Warp-Speed v1.3",
@@ -663,16 +663,18 @@
         { taxClassId: "1", name: "Item", notes: "Taxable retail parts, used bikes, and used parts (with per-item tax unchecked on donations)." },
         { taxClassId: "4", name: "Labor", notes: "0% non-taxable bicycle repair labor and DIY stand time per CA CDTFA Reg. 1546." }
       ],
+      // Ordered in exact register dropdown display priority (None/Clear All is always pinned at rank 0,
+      // and Shop / Fleet Use - 100% is pinned at the bottom when an Internal Fleet customer is attached).
       discounts: [
-        { discountId: "19", name: "Shop / Fleet Use - 100%", percent: 100.0, requireCustomer: false, scope: "all" },
+        { discountId: "23", name: "Community Access - 25%", percent: 25.0, requireCustomer: false, scope: "all" },
+        { discountId: "16", name: "Community Access - 50%", percent: 50.0, requireCustomer: false, scope: "all" },
+        { discountId: "22", name: "Community Access - 75%", percent: 75.0, requireCustomer: false, scope: "all" },
+        { discountId: "15", name: "Community Access - 100%", percent: 100.0, requireCustomer: false, scope: "all" },
+        { discountId: "4", name: "Staff / Volunteer - 50%", percent: 50.0, requireCustomer: false, scope: "all" },
+        { discountId: "10", name: "10% off Promotion", percent: 10.0, requireCustomer: false, scope: "all" },
         { discountId: "13", name: "Exact Amount - Tax Discount (SB)", percent: 8.47, requireCustomer: false, scope: ["1", "3"] },
         { discountId: "20", name: "Exact Amount - Tax Discount (SM)", percent: 8.04, requireCustomer: false, scope: ["2"] },
-        { discountId: "15", name: "Community Access - 100%", percent: 100.0, requireCustomer: false, scope: "all" },
-        { discountId: "22", name: "Community Access - 75%", percent: 75.0, requireCustomer: false, scope: "all" },
-        { discountId: "16", name: "Community Access - 50%", percent: 50.0, requireCustomer: false, scope: "all" },
-        { discountId: "23", name: "Community Access - 25%", percent: 25.0, requireCustomer: false, scope: "all" },
-        { discountId: "4", name: "Staff / Volunteer - 50%", percent: 50.0, requireCustomer: false, scope: "all" },
-        { discountId: "10", name: "10% off Promotion", percent: 10.0, requireCustomer: false, scope: "all" }
+        { discountId: "19", name: "Shop / Fleet Use - 100%", percent: 100.0, requireCustomer: false, scope: "all" }
       ],
       walkInCustomerType: {
         name: "Anonymous ZIP",
@@ -764,6 +766,9 @@
     const zipToCustomerId = {};
     const fleetByKey = {};
     const legacyCustomButtonLabels = [];
+    const discountRankById = {};
+    const discountRankByName = {};
+    const discountKnownLabels = ["none / clear all"];
 
     const pushUniqueLower = (arr, str) => {
       if (!str) return;
@@ -772,6 +777,26 @@
         arr.push(lower);
       }
     };
+
+    if (cfg.locationRules && cfg.locationRules.clearAllDiscountsId !== undefined) {
+      discountRankById[String(cfg.locationRules.clearAllDiscountsId)] = 0;
+    }
+    if (cfg.backOfficeReference && Array.isArray(cfg.backOfficeReference.discounts)) {
+      cfg.backOfficeReference.discounts.forEach((d, idx) => {
+        if (!d) return;
+        const isFleet =
+          cfg.locationRules && String(d.discountId) === String(cfg.locationRules.fleetWriteoffDiscountId);
+        const rank = isFleet ? 900 : idx + 1;
+        if (d.discountId !== undefined && d.discountId !== null) {
+          discountRankById[String(d.discountId)] = rank;
+        }
+        if (d.name) {
+          const lower = String(d.name).trim().toLowerCase();
+          discountRankByName[lower] = rank;
+          pushUniqueLower(discountKnownLabels, lower);
+        }
+      });
+    }
 
     if (cfg.legacyButtons && Array.isArray(cfg.legacyButtons.customButtonLabels)) {
       cfg.legacyButtons.customButtonLabels.forEach((lbl) => pushUniqueLower(legacyCustomButtonLabels, lbl));
@@ -874,6 +899,9 @@
       zipToCustomerId,
       fleetByKey,
       legacyCustomButtonLabels,
+      discountRankById,
+      discountRankByName,
+      discountKnownLabels,
       fleetConflictDescriptions,
       newPartsDescriptions,
       hideTaxDescriptions,

@@ -322,6 +322,12 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             and data["fleetDiscountHiddenWithoutFleetCust"] is True,
             "Location-specific tax discounts and Shop / Fleet Use - 100% hidden + disabled when not applicable",
         )
+        check(
+            data["sortedDiscountValues"] == ["0", "23", "16", "22", "15", "4", "10", "13", "20", "19"]
+            and data["nonDiscountSelectPreserved"] is True
+            and data["preselectedDiscountPreservedAfterSort"] is True,
+            "Discount dropdown options sorted logically (preserving selected value) without touching non-discount selects",
+        )
     elif mode == "fleet_discount_loop":
         check(
             data["fleetDiscountVisibleWhenFleetAttached"] is True,

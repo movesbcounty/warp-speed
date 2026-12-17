@@ -155,6 +155,49 @@
     "9 active BackOffice discounts (4-step Community Access ladder + Staff/Volunteer 50%)"
   );
   assertEqual(
+    CONFIG.backOfficeReference.discounts.map((d) => d.discountId),
+    ["23", "16", "22", "15", "4", "10", "13", "20", "19"],
+    "CONFIG.backOfficeReference.discounts ordered in logical register dropdown priority"
+  );
+
+  // Verify exact register dropdown sorting from Lightspeed's raw ASCII order
+  const scrambledAsciiOptions = [
+    { value: "0", text: "None / Clear All" },
+    { value: "10", text: "10% off Promotion" },
+    { value: "15", text: "Community Access - 100%" },
+    { value: "23", text: "Community Access - 25%" },
+    { value: "16", text: "Community Access - 50%" },
+    { value: "22", text: "Community Access - 75%" },
+    { value: "13", text: "Exact Amount - Tax Discount (SB)" },
+    { value: "20", text: "Exact Amount - Tax Discount (SM)" },
+    { value: "19", text: "Shop / Fleet Use - 100%" },
+    { value: "4", text: "Staff / Volunteer - 50%" },
+    { value: "99", text: "Summer Camp Partner - 15%" }
+  ];
+  const sortedOptionValues = scrambledAsciiOptions
+    .map((o, idx) => ({
+      value: o.value,
+      idx,
+      rank: Core.getDiscountOptionSortRank(
+        o.value,
+        o.text,
+        DERIVED.discountRankById,
+        DERIVED.discountRankByName
+      )
+    }))
+    .sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.idx - b.idx))
+    .map((x) => x.value);
+  assertEqual(
+    sortedOptionValues,
+    ["0", "23", "16", "22", "15", "4", "10", "13", "20", "99", "19"],
+    "Sorts Lightspeed ASCII discount options into None -> 25%..100% -> Staff 50% -> 10% Promo -> Exact Tax -> unknown -> Fleet 100%"
+  );
+  assertEqual(
+    Core.getDiscountOptionSortRank("unknown_id", "Community Access - 25%", {}, DERIVED.discountRankByName),
+    1,
+    "Falls back to normalized discount name rank when option value ID is unmapped"
+  );
+  assertEqual(
     CONFIG.backOfficeReference.internalFleetCustomerType.customerTypeId,
     "13",
     "Internal Fleet Customer Type ID 13 recorded in BackOffice reference"

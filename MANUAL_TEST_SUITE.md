@@ -1,7 +1,7 @@
-# MOVE Warp-Speed (`v1.3.10`) — Manual QA & Pilot Readiness Test Suite
+# MOVE Warp-Speed (`v1.3.11`) — Manual QA & Pilot Readiness Test Suite
 
 **Target System:** Lightspeed Retail (R-Series) Register (`https://us.merchantos.com/register.php`) in **Google Chrome** or **Mozilla Firefox (142+)**  
-**Extension Build:** `MOVE Warp-Speed v1.3.10`  
+**Extension Build:** `MOVE Warp-Speed v1.3.11`  
 **Estimated Run Time:** approx. 12–15 minutes
 
 ---
@@ -14,7 +14,7 @@
    * **Bici Centro SBCC:** Open Mon–Thu `10:00 AM – 2:00 PM` during school semesters *(Closed Fri–Sun and after 2:00 PM)*
    * **Tip:** If testing while Santa Barbara and Santa Maria are open (e.g., Thu after `2:00 PM` or Fri afternoon), switch your Lightspeed session to **`Bici Centro SBCC -> Register 1`** first.
 2. **End Every Test With `Cancel Sale` (Zero QBO / Shogo Footprint):** Tests **1–12** verify every UI flow, discount, and guardrail **without** clicking `Finish Sale`, leaving zero test receipts in Lightspeed or QuickBooks. Only run optional **Test 13** if you specifically want to verify final receipt completion on a \$0 ticket.
-3. **Reload Extension Before Starting:** In Chrome (`chrome://extensions`) or Firefox (`about:addons` / `about:debugging#/runtime/this-firefox`), confirm **MOVE Warp-Speed Register** shows version **`1.3.10`** (reload if testing a local unpacked build), refresh `register.php`, confirm the toolbar icon is set to **`Full Mode`**, and confirm the cart is empty (`NO CUSTOMER SELECTED`, **\$0.00** Total).
+3. **Reload Extension Before Starting:** In Chrome (`chrome://extensions`) or Firefox (`about:addons` / `about:debugging#/runtime/this-firefox`), confirm **MOVE Warp-Speed Register** shows version **`1.3.11`** (reload if testing a local unpacked build), refresh `register.php`, confirm the toolbar icon is set to **`Full Mode`**, and confirm the cart is empty (`NO CUSTOMER SELECTED`, **\$0.00** Total).
 
 ---
 
@@ -70,7 +70,7 @@
   4. [ ] Confirm Lightspeed creates a **second separate `Qty = 1` line** at **\$225.50** rather than merging onto the \$175.00 bike.
   5. [ ] Click the blue **`Used Bike - Refurbished Adult`** link in the cart to expand its inline editor:
      * Confirm **`Employee`** and **`Tax Class`** fields are hidden while `Price`, `Qty`, `Discount`, and `Note` remain visible.
-     * Open the row's **`Discount`** dropdown: confirm **`Shop / Fleet Use - 100%`** is hidden (because no Fleet customer is attached).
+     * Open the row's **`Discount`** dropdown: confirm options appear in logical order (`None / Clear All` → `Community Access - 25%` → `50%` → `75%` → `100%` → `Staff / Volunteer - 50%` → `10% off Promotion` → `Exact Amount - Tax Discount`) and **`Shop / Fleet Use - 100%`** is hidden (because no Fleet customer is attached).
      * Click the blue **`Used Bike - Refurbished Adult`** link again → confirm the row saves and collapses cleanly.
   6. [ ] **Community Referral Bike (\$50 Co-Pay):** Click **`Community Referral Bike`** → click **\$175** (or type `162.50` and press `Enter`) as the bike's original hang-tag price → confirm the cart row rings at **\$50.00** (`Tax = Yes`), collapses automatically, and records `Original Tag: $175.00 | Referral Subsidy: $125.00` inside the row's `Note`.
 

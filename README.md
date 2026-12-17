@@ -37,7 +37,7 @@ Every register transaction has a Customer attached—with zero exceptions:
 - **Internal Shop & Program Fleet Tickets (`Fleet - Shop Floor Bikes`, `Fleet - Education`, `Fleet - CWA Trishaws`, `Fleet - <School>`):** Attach the Fleet customer first (showing **`✓ Complete $0 Sale →`** in a disabled state while the cart is empty), then scan/add the **parts** and optional **repair labor** (`Tile 1`) delivered to that sales-floor bike or program fleet (subtracting retail shelf `QOH` and providing Back Office an itemized Lightspeed value sheet). In the rightmost payment column above `Card`, Warp-Speed renders **`Apply 100% Fleet ($0)`** to apply `Discount ID: 19` (`Shop / Fleet Use - 100%`) in the background via `fetch` without flashing Lightspeed's `Apply Discount` screen, then swaps to enabled **`✓ Complete $0 Sale →`** while blocking `DIY Stand Time` and `Donations` from mixing onto Fleet tickets. If a Fleet customer is subsequently removed from a Fleet-discounted cart, Warp-Speed automatically clears `Shop / Fleet Use - 100%` (`None / Clear All`) back to full retail price—and hides `Shop / Fleet Use - 100%` in native discount dropdowns whenever no `Internal Fleet` customer is attached.
 
 ### Instant Collapse Fallback & Browser Toolbar Operating Modes (`Full Mode` / `Safe Mode` / `Off`)
-- **Simplified Expanded Cart Rows (Full Mode):** Clicking an item in the cart hides clutter fields (`Employee` across all items and `Tax` / `Tax Class` on Tiles 1–5) via CSS while preserving default form values on save. Clicking an expanded item's description link again saves and collapses the row.
+- **Simplified Expanded Cart Rows & Logical Discount Ordering (Full Mode):** Clicking an item in the cart hides clutter fields (`Employee` across all items and `Tax` / `Tax Class` on Tiles 1–5) via CSS while preserving default form values on save, and reorders Lightspeed's discount dropdowns out of raw ASCII sort into logical priority (`None / Clear All` → `Community Access 25% → 50% → 75% → 100%` → `Staff / Volunteer - 50%` → `10% off Promotion` → `Exact Amount - Tax Discount` → `Shop / Fleet Use - 100%`). Clicking an expanded item's description link again saves and collapses the row.
 - **Browser Toolbar Mode Switcher (`popup.html`):** Clicking the **MOVE Warp-Speed** icon in Chrome or Firefox's browser toolbar lets staff switch anytime between:
   1. **Full Mode (Default):** Standard 5-tile menu with quick price presets, `Customer / ZIP`, and 1-click \$0 checkouts.
   2. **Safe Mode (Backup):** Basic 5-tile menu and header-bar `Customer / ZIP` only. Disables cart-table scraping, `tr.edit_row` field hiding, payment locks, and custom-price timers if Full Mode isn't working properly.
@@ -145,7 +145,7 @@ py -3 tests\run_tests.py
 ```
 
 What `./tests/run_tests.sh` executes:
-1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json`, `config.js`, and documentation version parity (`v1.3.10`), Firefox AMO Manifest V3 generation (and zero `innerHTML` / `outerHTML` / `insertAdjacentHTML` sinks), asset existence, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports or unused `CONFIG` keys (`limitsAndTiming`, `messages`, `storageKeys`), and zero leaked test hooks.
+1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json`, `config.js`, and documentation version parity (`v1.3.11`), Firefox AMO Manifest V3 generation (and zero `innerHTML` / `outerHTML` / `insertAdjacentHTML` sinks), asset existence, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports or unused `CONFIG` keys (`limitsAndTiming`, `messages`, `storageKeys`), and zero leaked test hooks.
 2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 500+ assertions directly in `jsc` or `Node.js` covering 5-tile / 24-SKU catalog integrity, Option 2 `Custom Menus` parity, Walk-In ZIP & `Fleet - *` parsing, \$50 Referral Bike tag-price/subsidy note formatting, optional & required item-note prompt validation, 8-second TTL token expiration, Firefox `wrappedJSObject` / `content.fetch` / `browser.storage` adapter bridges, and the universal Customer/Fleet payment-gate truth table.
 3. **Headless Chrome DOM Integration Suite ([`tests/register_harness.html`](tests/register_harness.html), [`tests/popup_harness.html`](tests/popup_harness.html)):** Runs 15 end-to-end scenarios against mock `register.php` and toolbar popup DOMs.
 4. **Manual Counter QA Runbook ([`MANUAL_TEST_SUITE.md`](MANUAL_TEST_SUITE.md)):** Step-by-step 13-test live-register validation checklist (`Cancel Sale`-safe) for verifying builds before shop deployment.
@@ -191,19 +191,19 @@ What `./tests/run_tests.sh` executes:
 | **4: Used Parts** | `Accessories & Misc` | `Used Part - Accessories & Misc` | `USED-ACCESSORIES-MISC` | Prompt *(+ Opt. Note)* | `Item` (`1`) | `210000008229` | `7922` |
 | **5: New Parts** | `Unlisted / No-Barcode Item` | `New Part - Unlisted / Barcode Issue` | `NEW-PART-UNLISTED` | Prompt *(+ Req. Note)* | `Item` (`1`) | `210000008230` | `7923` |
 
-### Active Discount Rules (9 Rules)
+### Active Discount Rules (9 Rules — Displayed in Logical Dropdown Order)
 
-| Discount Name | ID | Rate | Location Visibility |
-| :--- | :-: | :-: | :--- |
-| `Shop / Fleet Use - 100%` | `19` | 100% | All locations (1-click on `Internal Fleet` tickets; hidden on non-Fleet sales & auto-cleared if Fleet customer removed) |
-| `Exact Amount - Tax Discount (SB)` | `13` | 8.47% | Santa Barbara & SBCC only (hidden in Santa Maria) |
-| `Exact Amount - Tax Discount (SM)` | `20` | 8.04% | Santa Maria only (hidden in SB & SBCC) |
-| `Community Access - 100%` | `15` | 100% | All locations (community subsidies, referrals & free safety gear) |
-| `Community Access - 75%` | `22` | 75% | All locations (sliding-scale subsidy) |
-| `Community Access - 50%` | `16` | 50% | All locations (sliding-scale subsidy) |
-| `Community Access - 25%` | `23` | 25% | All locations (sliding-scale subsidy) |
-| `Staff / Volunteer - 50%` | `4` | 50% | All locations |
-| `10% off Promotion` | `10` | 10% | All locations |
+| Order | Discount Name | ID | Rate | Location Visibility |
+| :-: | :--- | :-: | :-: | :--- |
+| **1** | `Community Access - 25%` | `23` | 25% | All locations (sliding-scale subsidy) |
+| **2** | `Community Access - 50%` | `16` | 50% | All locations (sliding-scale subsidy) |
+| **3** | `Community Access - 75%` | `22` | 75% | All locations (sliding-scale subsidy) |
+| **4** | `Community Access - 100%` | `15` | 100% | All locations (community subsidies, referrals & free safety gear) |
+| **5** | `Staff / Volunteer - 50%` | `4` | 50% | All locations |
+| **6** | `10% off Promotion` | `10` | 10% | All locations |
+| **7** | `Exact Amount - Tax Discount (SB)` | `13` | 8.47% | Santa Barbara & SBCC only (hidden in Santa Maria) |
+| **8** | `Exact Amount - Tax Discount (SM)` | `20` | 8.04% | Santa Maria only (hidden in SB & SBCC) |
+| **9** | `Shop / Fleet Use - 100%` | `19` | 100% | All locations (1-click on `Internal Fleet` tickets; hidden on non-Fleet sales & auto-cleared if Fleet customer removed) |
 
 ### Active Retail Staples in Tile 5 (`New Parts` — 7 Items)
 
