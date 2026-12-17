@@ -63,6 +63,20 @@
         seenItemIds[item.itemId] = true;
       }
 
+      if (key === "bikes" || key === "usedParts" || key === "newParts") {
+        assert(
+          !/^(?:Used|New)\s+/i.test(item.name) && !/\bNew Part$/i.test(item.name),
+          `Button label '${item.name}' in ${key} omits redundant Used/New prefix (tile header provides category context)`
+        );
+      }
+      if (key === "bikes") {
+        assert(/^Used Bike - /.test(item.lsDescription), `Used Bikes item ${item.sku} keeps 'Used Bike - ' in cart`);
+      } else if (key === "usedParts") {
+        assert(/^Used Part - /.test(item.lsDescription), `Used Parts item ${item.sku} keeps 'Used Part - ' in cart`);
+      } else if (key === "newParts" && item.isFallbackItem) {
+        assert(/^New Part - /.test(item.lsDescription), `Fallback new part ${item.sku} keeps 'New Part - ' in cart`);
+      }
+
       if (item.promptPrice) {
         promptItems++;
         assertEqual(item.unitPrice, 0, `Prompt item ${item.name} has $0 default price`);
@@ -83,6 +97,11 @@
   });
 
   assertEqual(totalItems, 24, "Total 24 items across 5 tiles (17 custom Non-Inventory + 7 retail staples)");
+  assertEqual(
+    DERIVED.itemBySystemId["210000000745"].unitPrice,
+    4.0,
+    "Brake Housing (per ft) badge price synced to $4.00 Lightspeed catalog price"
+  );
   assertEqual(mappedCustomItems, 17, "17 custom Non-Inventory SKUs mapped to internal Item IDs");
   assertEqual(promptItems, 13, "13 custom-price prompt items");
   assertEqual(Object.keys(DERIVED.systemIdToItemId).length, 17, "Derived systemIdToItemId map has 17 entries");
@@ -152,6 +171,110 @@
   assertEqual(Core.normalizeOperatingMode("full"), "full", "Normalizes full -> full");
   assertEqual(Core.normalizeOperatingMode("unknown"), "full", "Defaults unknown mode -> full");
   assertEqual(Core.normalizeOperatingMode(null), "full", "Defaults null mode -> full");
+
+  // 1C. Shared Cross-Browser Operating-Mode Storage Engine (`Core.readStoredOperatingMode` / `write` / `subscribe`)
+  (function testOperatingModeStorageBackends() {
+    const key = CONFIG.storageKeys.operatingMode;
+
+    // (a) Chrome callback backend
+    const chromeData = { [key]: "SAFE" };
+    let chromeChangeHandler = null;
+    const chromeEnv = {
+      chrome: {
+        storage: {
+          local: {
+            get: (keys, cb) => cb({ [keys[0]]: chromeData[keys[0]] }),
+            set: (obj, cb) => {
+              Object.assign(chromeData, obj);
+              if (cb) cb();
+            }
+          },
+          onChanged: {
+            addListener: (fn) => {
+              chromeChangeHandler = fn;
+            }
+          }
+        }
+      }
+    };
+    let readChromeVal = null;
+    Core.readStoredOperatingMode(key, "full", (val) => {
+      readChromeVal = val;
+    }, chromeEnv);
+    assertEqual(readChromeVal, "safe", "readStoredOperatingMode normalizes chrome.storage.local callback value");
+
+    let savedChromeVal = null;
+    Core.writeStoredOperatingMode(key, "OFF", (saved) => {
+      savedChromeVal = saved;
+    }, chromeEnv);
+    assertEqual(savedChromeVal, "off", "writeStoredOperatingMode normalizes & persists to chrome.storage.local");
+    assertEqual(chromeData[key], "off", "chrome.storage.local backing map updated to off");
+
+    let observedChromeMode = null;
+    Core.subscribeOperatingModeChanges(key, (m) => {
+      observedChromeMode = m;
+    }, chromeEnv);
+    chromeChangeHandler({ [key]: { newValue: "SAFE" } }, "sync");
+    assertEqual(observedChromeMode, null, "Ignores non-local storage area changes");
+    chromeChangeHandler({ [key]: { newValue: "SAFE" } }, "local");
+    assertEqual(observedChromeMode, "safe", "Notifies normalized mode on local area change");
+
+    // (b) Firefox Promise backend (synchronous thenable stub for deterministic CLI assertion)
+    const fxData = { [key]: "off" };
+    const syncThenable = (val) => ({
+      then: (onOk) => {
+        onOk(val);
+      }
+    });
+    const fxEnv = {
+      browser: {
+        storage: {
+          local: {
+            get: (keys) => syncThenable({ [keys[0]]: fxData[keys[0]] }),
+            set: (obj) => {
+              Object.assign(fxData, obj);
+              return syncThenable(undefined);
+            }
+          }
+        }
+      }
+    };
+    let readFxVal = null;
+    Core.readStoredOperatingMode(key, "full", (val) => {
+      readFxVal = val;
+    }, fxEnv);
+    assertEqual(readFxVal, "off", "readStoredOperatingMode reads Firefox browser.storage.local Promise");
+    Core.writeStoredOperatingMode(key, "safe", () => {}, fxEnv);
+    assertEqual(fxData[key], "safe", "writeStoredOperatingMode writes Firefox browser.storage.local Promise");
+
+    // (c) localStorage fallback + window storage event listener
+    const lsData = {};
+    let winStorageHandler = null;
+    const localEnv = {
+      localStorage: {
+        getItem: (k) => (Object.prototype.hasOwnProperty.call(lsData, k) ? lsData[k] : null),
+        setItem: (k, v) => {
+          lsData[k] = String(v);
+        }
+      },
+      addEventListener: (evName, fn) => {
+        if (evName === "storage") winStorageHandler = fn;
+      }
+    };
+    let defaultFallbackVal = null;
+    Core.readStoredOperatingMode(key, "full", (val) => {
+      defaultFallbackVal = val;
+    }, localEnv);
+    assertEqual(defaultFallbackVal, "full", "Falls back to defaultMode when localStorage key is unset");
+    Core.writeStoredOperatingMode(key, "safe", () => {}, localEnv);
+    assertEqual(lsData[key], "safe", "Writes to localStorage when WebExtensions storage is absent");
+    let observedWinStorage = null;
+    Core.subscribeOperatingModeChanges(key, (m) => {
+      observedWinStorage = m;
+    }, localEnv);
+    winStorageHandler({ key, newValue: "off" });
+    assertEqual(observedWinStorage, "off", "Receives window storage event fallback updates");
+  })();
 
   const cm = CONFIG.backOfficeReference.customMenus;
   assertEqual(cm.status, "staged_not_installed", "Option 2 Custom Menus marked staged_not_installed");
@@ -389,9 +512,17 @@
     "Extracts title-cased Education from live Lightspeed uppercase header"
   );
   assertEqual(
-    Core.extractFleetNameFromCustomerText("FLEET - CWA TRISHAWS INTERNAL FLEET"),
+    Core.extractFleetNameFromCustomerText(
+      "FLEET - CWA TRISHAWS INTERNAL FLEET",
+      CONFIG.zipCapture.preservedAcronyms
+    ),
     "CWA Trishaws",
-    "Preserves CWA acronym while title-casing Trishaws"
+    "Preserves CWA acronym from CONFIG.zipCapture.preservedAcronyms while title-casing Trishaws"
+  );
+  assertEqual(
+    Core.extractFleetNameFromCustomerText("FLEET - CWA TRISHAWS INTERNAL FLEET"),
+    "Cwa Trishaws",
+    "Without preservedAcronyms parameter, title-cases cleanly without duplicating shop acronym list in core.js"
   );
   assertEqual(
     Core.extractFleetNameFromCustomerText("FLEET - ADAMS SCHOOL INTERNAL FLEET"),
@@ -415,7 +546,10 @@
     "Preserves SMBSD school-district acronym while title-casing Youth Bikes"
   );
   assertEqual(
-    Core.extractFleetNameFromCustomerText("Fleet - SYV High School Attached Remove"),
+    Core.extractFleetNameFromCustomerText(
+      "Fleet - SYV High School Attached Remove",
+      CONFIG.zipCapture.preservedAcronyms
+    ),
     "SYV High School",
     "Strips trailing Attached/Remove tokens on Fleet customer header"
   );

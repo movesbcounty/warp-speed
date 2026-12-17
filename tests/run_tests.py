@@ -234,6 +234,11 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             "Streamlined Option A renders 0 preset buttons on Used Accessories & Misc and Unlisted New Part",
         )
         check(
+            data["usedMiscPromptHeading"] == "Used Parts: Accessories & Misc — Enter Price & Optional Description"
+            and data["unlistedPromptHeading"] == "New Parts: Unlisted / No-Barcode Item — Enter Item Description & Price",
+            "Price Prompt headers prefix category title so Used/New context stays clear without redundant button prefixes",
+        )
+        check(
             data["unlistedBtnHasFallbackStyle"] is True and data["unlistedMissingNoteBlocked"] is True,
             "Unlisted New Part renders fallback badge style and blocks submission when required description is missing",
         )

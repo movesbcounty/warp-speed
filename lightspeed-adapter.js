@@ -238,21 +238,30 @@
     }
   }
 
+  function normalizeControlText(el) {
+    if (!el) return "";
+    return (el.textContent || el.value || "").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+
+  function findScopedSearchButton(scope) {
+    if (!scope) return null;
+    const buttons = scope.querySelectorAll("button, input[type='submit']");
+    for (const b of buttons) {
+      if (normalizeControlText(b) === "search") {
+        return b;
+      }
+    }
+    return null;
+  }
+
   function findRegisterSearchControls() {
     const input =
       document.getElementById("add_search_item_text") ||
       document.querySelector('input[placeholder="Item"]') ||
       document.querySelector("#item_search");
-    let searchBtn = document.getElementById("registerItemSearch");
-    if (!searchBtn && input && input.parentElement) {
-      const buttons = input.parentElement.querySelectorAll("button, input[type='submit']");
-      for (const b of buttons) {
-        if ((b.textContent || b.value || "").trim().toLowerCase() === "search") {
-          searchBtn = b;
-          break;
-        }
-      }
-    }
+    const searchBtn =
+      document.getElementById("registerItemSearch") ||
+      (input ? findScopedSearchButton(input.parentElement) : null);
     return { input, searchBtn };
   }
 
@@ -314,19 +323,10 @@
           !el.closest(`#${PANEL_ROOT_ID}`) &&
           (el.getAttribute("placeholder") || "").toLowerCase().includes("customer")
       );
-    let searchBtn =
+    const searchBtn =
       document.querySelector("#searchCustomerButton") ||
-      document.querySelector('button[data-test="register-customer-search-button"]');
-    if (!searchBtn && input && input.closest("form, div")) {
-      const parent = input.closest("form, div");
-      const btns = parent.querySelectorAll("button, input[type='submit']");
-      for (const b of btns) {
-        if ((b.textContent || b.value || "").trim().toLowerCase() === "search") {
-          searchBtn = b;
-          break;
-        }
-      }
-    }
+      document.querySelector('button[data-test="register-customer-search-button"]') ||
+      (input ? findScopedSearchButton(input.closest("form, div")) : null);
     return { input, searchBtn };
   }
 
@@ -521,7 +521,7 @@
       Array.from(
         scope.querySelectorAll("button, input[type='submit'], input[type='button'], a.button, a[onclick]")
       ).find((b) => {
-        const t = (b.textContent || b.value || "").trim().toLowerCase();
+        const t = normalizeControlText(b);
         return t === "save" || t === "done" || t === "ok";
       }) ||
       null
@@ -572,7 +572,7 @@
       if (!isCartItemTitleLink(descLink)) return;
 
       descLink.dataset.biciCollapseWired = "1";
-      descLink.title = "Click to expand or collapse item details";
+      descLink.title = CONFIG.messages.cartRowToggleTooltip;
       descLink.addEventListener(
         "click",
         (e) => {
@@ -1055,7 +1055,7 @@
 
   function isOtherPaymentsElement(btn) {
     if (!btn) return false;
-    const rawText = (btn.textContent || btn.value || "").replace(/\s+/g, " ").trim().toLowerCase();
+    const rawText = normalizeControlText(btn);
     const id = (btn.id || "").toLowerCase();
     const onclickAttr = (btn.getAttribute("onclick") || "").toLowerCase();
     const hrefAttr = (btn.getAttribute("href") || "").toLowerCase();
@@ -1079,7 +1079,7 @@
     const { input } = findRegisterSearchControls();
     if (!input) return false;
 
-    const rawText = (btn.textContent || btn.value || "").replace(/\s+/g, " ").trim().toLowerCase();
+    const rawText = normalizeControlText(btn);
     if (PAYMENT_EXCLUDED_BUTTON_TEXTS.includes(rawText)) return false;
 
     const id = (btn.id || "").toLowerCase();
@@ -1145,128 +1145,52 @@
     );
   }
 
-  function hasBrowserStorageLocal() {
-    return Boolean(
-      typeof browser !== "undefined" &&
-        browser &&
-        browser.storage &&
-        browser.storage.local &&
-        typeof browser.storage.local.get === "function"
-    );
-  }
-
-  function hasChromeStorageLocal() {
-    return Boolean(
-      typeof chrome !== "undefined" &&
-        chrome &&
-        chrome.storage &&
-        chrome.storage.local &&
-        typeof chrome.storage.local.get === "function"
-    );
-  }
-
   function readOperatingMode(callback) {
-    const key = CONFIG.storageKeys.operatingMode;
-    if (hasBrowserStorageLocal()) {
-      try {
-        const maybePromise = browser.storage.local.get([key]);
-        if (maybePromise && typeof maybePromise.then === "function") {
-          maybePromise.then(
-            (res) => {
-              const raw = res && Object.prototype.hasOwnProperty.call(res, key) ? res[key] : null;
-              callback(Core.normalizeOperatingMode(raw));
-            },
-            () => {
-              callback(CONFIG.operatingModes.defaultMode);
-            }
-          );
-          return;
-        }
-      } catch (_err) {
-        // Fall through to chrome.storage / localStorage fallback
-      }
-    }
-    if (hasChromeStorageLocal()) {
-      try {
-        chrome.storage.local.get([key], (res) => {
-          const raw = res && Object.prototype.hasOwnProperty.call(res, key) ? res[key] : null;
-          callback(Core.normalizeOperatingMode(raw));
-        });
-        return;
-      } catch (_err) {
-        // Fall through to localStorage fallback
-      }
-    }
-    try {
-      callback(Core.normalizeOperatingMode(localStorage.getItem(key)));
-    } catch (_err) {
-      callback(CONFIG.operatingModes.defaultMode);
-    }
+    Core.readStoredOperatingMode(
+      CONFIG.storageKeys.operatingMode,
+      CONFIG.operatingModes.defaultMode,
+      callback
+    );
   }
 
   function onOperatingModeChanged(onNewMode) {
-    const key = CONFIG.storageKeys.operatingMode;
-    const storageNamespace =
-      (typeof browser !== "undefined" && browser && browser.storage) ||
-      (typeof chrome !== "undefined" && chrome && chrome.storage) ||
-      null;
-    if (
-      storageNamespace &&
-      storageNamespace.onChanged &&
-      typeof storageNamespace.onChanged.addListener === "function"
-    ) {
-      storageNamespace.onChanged.addListener((changes, areaName) => {
-        if (areaName !== "local" || !changes || !changes[key]) return;
-        onNewMode(Core.normalizeOperatingMode(changes[key].newValue));
-      });
+    Core.subscribeOperatingModeChanges(CONFIG.storageKeys.operatingMode, onNewMode);
+  }
+
+  function readSessionFlag(storageKey) {
+    try {
+      return sessionStorage.getItem(storageKey) === "1";
+    } catch (_err) {
+      return false;
     }
-    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-      window.addEventListener("storage", (ev) => {
-        if (ev && ev.key === key) {
-          onNewMode(Core.normalizeOperatingMode(ev.newValue));
-        }
-      });
+  }
+
+  function writeSessionFlag(storageKey, enabled) {
+    try {
+      if (enabled) {
+        sessionStorage.setItem(storageKey, "1");
+      } else {
+        sessionStorage.removeItem(storageKey);
+      }
+    } catch (_err) {
+      // Ignore storage access errors in restricted contexts
     }
   }
 
   function readCollapsedState() {
-    try {
-      return sessionStorage.getItem(CONFIG.storageKeys.panelCollapsed) === "1";
-    } catch (_err) {
-      return false;
-    }
+    return readSessionFlag(CONFIG.storageKeys.panelCollapsed);
   }
 
   function writeCollapsedState(collapsed) {
-    try {
-      if (collapsed) {
-        sessionStorage.setItem(CONFIG.storageKeys.panelCollapsed, "1");
-      } else {
-        sessionStorage.removeItem(CONFIG.storageKeys.panelCollapsed);
-      }
-    } catch (_err) {
-      // Ignore storage access errors in restricted contexts
-    }
+    writeSessionFlag(CONFIG.storageKeys.panelCollapsed, collapsed);
   }
 
   function markFleetDiscountActive(active) {
-    try {
-      if (active) {
-        sessionStorage.setItem(CONFIG.storageKeys.fleetDiscountActiveOnCart, "1");
-      } else {
-        sessionStorage.removeItem(CONFIG.storageKeys.fleetDiscountActiveOnCart);
-      }
-    } catch (_err) {
-      // Ignore storage access errors in restricted contexts
-    }
+    writeSessionFlag(CONFIG.storageKeys.fleetDiscountActiveOnCart, active);
   }
 
   function isFleetDiscountMarkedActive() {
-    try {
-      return sessionStorage.getItem(CONFIG.storageKeys.fleetDiscountActiveOnCart) === "1";
-    } catch (_err) {
-      return false;
-    }
+    return readSessionFlag(CONFIG.storageKeys.fleetDiscountActiveOnCart);
   }
 
   function clearFleetDiscountActiveFlag() {
@@ -1274,15 +1198,16 @@
   }
 
   function syncAttachedFleetSessionFlag(isFleetCustomer) {
-    try {
-      if (isFleetCustomer) {
-        sessionStorage.setItem(CONFIG.storageKeys.attachedFleetCustomer, "1");
-      } else {
-        sessionStorage.removeItem(CONFIG.storageKeys.attachedFleetCustomer);
-      }
-    } catch (_err) {
-      // Ignore storage access errors in restricted contexts
-    }
+    writeSessionFlag(CONFIG.storageKeys.attachedFleetCustomer, isFleetCustomer);
+  }
+
+  function findDiscountApplyButton(formScope, rootDoc) {
+    const docScope = rootDoc || formScope;
+    return (
+      (docScope && docScope.querySelector('button[data-dd-action-name="discount_listing.apply_discount"]')) ||
+      (formScope && formScope.querySelector('button[type="submit"], input[type="submit"]')) ||
+      null
+    );
   }
 
   function handleCrossPageAutomations() {
@@ -1306,11 +1231,7 @@
         });
         discountSelect.value = targetDiscountId;
         discountSelect.dispatchEvent(new Event("change", { bubbles: true }));
-        const applyBtn =
-          document.querySelector('button[data-dd-action-name="discount_listing.apply_discount"]') ||
-          (discountSelect.closest("form")
-            ? discountSelect.closest("form").querySelector('button[type="submit"], input[type="submit"]')
-            : null);
+        const applyBtn = findDiscountApplyButton(discountSelect.closest("form"), document);
         if (applyBtn) {
           applyBtn.click();
         }
@@ -1321,7 +1242,7 @@
     const finishBtn = Array.from(
       document.querySelectorAll("button, input[type='submit'], input[type='button'], a.button")
     ).find((el) => {
-      const txt = (el.textContent || el.value || "").trim().toLowerCase();
+      const txt = normalizeControlText(el);
       const idStr = ((el.id || "") + " " + (el.getAttribute("data-dd-action-name") || "")).toLowerCase();
       return (
         txt === "finish sale" ||
@@ -1421,9 +1342,7 @@
           params.set(selectEl.name || "transaction_discount_select", targetId);
         }
 
-        const applyBtn =
-          form.querySelector('button[data-dd-action-name="discount_listing.apply_discount"]') ||
-          form.querySelector('button[type="submit"], input[type="submit"]');
+        const applyBtn = findDiscountApplyButton(form, doc);
         if (applyBtn && applyBtn.name) {
           params.append(applyBtn.name, applyBtn.value || "");
         }
@@ -1472,10 +1391,9 @@
 
   function navigateToCompleteZeroDollarSale() {
     setExpiringSessionAction(CONFIG.storageKeys.autoFinishZeroSale);
-    const otherPaymentsBtn = Array.from(document.querySelectorAll("button, a")).find((el) => {
-      const txt = (el.textContent || "").trim().toLowerCase();
-      return txt === "other payments" || txt.includes("other payment");
-    });
+    const otherPaymentsBtn = Array.from(
+      document.querySelectorAll("button, a, input[type='button'], input[type='submit']")
+    ).find((el) => isOtherPaymentsElement(el));
     if (otherPaymentsBtn) {
       otherPaymentsBtn.click();
     } else {

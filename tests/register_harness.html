@@ -570,6 +570,7 @@
               document.querySelector("#bici-qt-back-btn").click();
               document.querySelector('.bici-qt-tile[data-menu="usedParts"]').click();
               document.querySelector('.bici-qt-item-btn[data-sku="210000008229"]').click();
+              telemetry.usedMiscPromptHeading = document.querySelector(".bici-qt-submenu-title").textContent.trim();
               telemetry.usedMiscPresetCount = document.querySelectorAll(".bici-price-preset-btn").length;
               const usedMiscPrice = document.getElementById("bici-qt-custom-price-input");
               const usedMiscNote = document.getElementById("bici-qt-custom-note-input");
@@ -590,6 +591,7 @@
                   unlistedBtn && unlistedBtn.classList.contains("bici-qt-item-fallback")
                 );
                 unlistedBtn.click();
+                telemetry.unlistedPromptHeading = document.querySelector(".bici-qt-submenu-title").textContent.trim();
                 telemetry.unlistedPresetCount = document.querySelectorAll(".bici-price-preset-btn").length;
 
                 const unlPrice = document.getElementById("bici-qt-custom-price-input");

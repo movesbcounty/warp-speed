@@ -7,6 +7,7 @@
  *   - Custom price sanitization, keystroke filtering, and range validation
  *   - 5-digit Walk-In ZIP & Internal Fleet Customer parsing, validation, and location-aware group ordering
  *   - Expiring cross-page token serialization (`createExpiringToken`, `isExpiringTokenFresh`)
+ *   - Shared cross-browser operating-mode storage engine (`readStoredOperatingMode`, `writeStoredOperatingMode`, `subscribeOperatingModeChanges`)
  *   - Universal Customer / Fleet payment lock & $0 checkout banner state machine (`evaluatePaymentGate`)
  *
  * Runs identically inside Chrome's content-script runtime and standalone CLI unit tests (`jsc`).
@@ -32,6 +33,168 @@
       .trim()
       .toLowerCase();
     return VALID_OPERATING_MODES.includes(cleaned) ? cleaned : "full";
+  }
+
+  /**
+   * Resolves the active WebExtensions / localStorage backend (`browser.storage.local` Promise API ->
+   * `chrome.storage.local` callback API -> `localStorage` fallback). When `envRoot` is explicitly
+   * supplied (e.g., isolated CLI unit tests), inspects `envRoot` hermetically without global bleed.
+   */
+  function resolveOperatingModeBackend(envRoot) {
+    const explicit = Boolean(envRoot);
+    const browserApi = explicit
+      ? envRoot.browser
+      : (root && root.browser) || (typeof browser !== "undefined" ? browser : null);
+    if (
+      browserApi &&
+      browserApi.storage &&
+      browserApi.storage.local &&
+      typeof browserApi.storage.local.get === "function"
+    ) {
+      return { kind: "browser", area: browserApi.storage.local, events: browserApi.storage };
+    }
+    const chromeApi = explicit
+      ? envRoot.chrome
+      : (root && root.chrome) || (typeof chrome !== "undefined" ? chrome : null);
+    if (
+      chromeApi &&
+      chromeApi.storage &&
+      chromeApi.storage.local &&
+      typeof chromeApi.storage.local.get === "function"
+    ) {
+      return { kind: "chrome", area: chromeApi.storage.local, events: chromeApi.storage };
+    }
+    const ls = explicit
+      ? envRoot.localStorage
+      : (root && root.localStorage) || (typeof localStorage !== "undefined" ? localStorage : null);
+    return { kind: "local", area: ls, events: null };
+  }
+
+  function readStoredOperatingMode(storageKey, defaultMode, callback, envRoot) {
+    const fallback = normalizeOperatingMode(defaultMode);
+    const done = (raw) => {
+      if (typeof callback === "function") {
+        callback(raw === null || raw === undefined ? fallback : normalizeOperatingMode(raw));
+      }
+    };
+    const backend = resolveOperatingModeBackend(envRoot);
+    if (backend.kind === "browser") {
+      try {
+        const maybePromise = backend.area.get([storageKey]);
+        if (maybePromise && typeof maybePromise.then === "function") {
+          maybePromise.then(
+            (res) => {
+              const raw =
+                res && Object.prototype.hasOwnProperty.call(res, storageKey) ? res[storageKey] : null;
+              done(raw);
+            },
+            () => done(null)
+          );
+          return;
+        }
+      } catch (_err) {
+        // Fall through to localStorage fallback
+      }
+    } else if (backend.kind === "chrome") {
+      try {
+        backend.area.get([storageKey], (res) => {
+          const raw =
+            res && Object.prototype.hasOwnProperty.call(res, storageKey) ? res[storageKey] : null;
+          done(raw);
+        });
+        return;
+      } catch (_err) {
+        // Fall through to localStorage fallback
+      }
+    }
+    try {
+      const ls =
+        backend.kind === "local"
+          ? backend.area
+          : envRoot
+          ? envRoot.localStorage
+          : (root && root.localStorage) || (typeof localStorage !== "undefined" ? localStorage : null);
+      done(ls && typeof ls.getItem === "function" ? ls.getItem(storageKey) : null);
+    } catch (_err) {
+      done(null);
+    }
+  }
+
+  function writeStoredOperatingMode(storageKey, nextMode, callback, envRoot) {
+    const normalized = normalizeOperatingMode(nextMode);
+    const finish = () => {
+      if (typeof callback === "function") callback(normalized);
+    };
+    const backend = resolveOperatingModeBackend(envRoot);
+    if (backend.kind === "browser" && typeof backend.area.set === "function") {
+      try {
+        const maybePromise = backend.area.set({ [storageKey]: normalized });
+        if (maybePromise && typeof maybePromise.then === "function") {
+          maybePromise.then(finish, finish);
+          return;
+        }
+      } catch (_err) {
+        // Fall through to localStorage fallback
+      }
+    } else if (backend.kind === "chrome" && typeof backend.area.set === "function") {
+      try {
+        backend.area.set({ [storageKey]: normalized }, finish);
+        return;
+      } catch (_err) {
+        // Fall through to localStorage fallback
+      }
+    }
+    try {
+      const ls =
+        backend.kind === "local"
+          ? backend.area
+          : envRoot
+          ? envRoot.localStorage
+          : (root && root.localStorage) || (typeof localStorage !== "undefined" ? localStorage : null);
+      if (ls && typeof ls.setItem === "function") {
+        ls.setItem(storageKey, normalized);
+      }
+    } catch (_err) {
+      // Ignore restricted storage errors
+    }
+    finish();
+  }
+
+  function subscribeOperatingModeChanges(storageKey, onNewMode, envRoot) {
+    if (typeof onNewMode !== "function") return;
+    const explicit = Boolean(envRoot);
+    const backend = resolveOperatingModeBackend(envRoot);
+    const storageEvents =
+      backend.events ||
+      (explicit
+        ? (envRoot.browser && envRoot.browser.storage) || (envRoot.chrome && envRoot.chrome.storage) || null
+        : (root && root.browser && root.browser.storage) ||
+          (typeof browser !== "undefined" && browser && browser.storage) ||
+          (root && root.chrome && root.chrome.storage) ||
+          (typeof chrome !== "undefined" && chrome && chrome.storage) ||
+          null);
+    if (
+      storageEvents &&
+      storageEvents.onChanged &&
+      typeof storageEvents.onChanged.addListener === "function"
+    ) {
+      storageEvents.onChanged.addListener((changes, areaName) => {
+        if (areaName !== "local" || !changes || !changes[storageKey]) return;
+        onNewMode(normalizeOperatingMode(changes[storageKey].newValue));
+      });
+    }
+    const eventTarget = explicit
+      ? envRoot
+      : typeof window !== "undefined"
+      ? window
+      : root;
+    if (eventTarget && typeof eventTarget.addEventListener === "function") {
+      eventTarget.addEventListener("storage", (ev) => {
+        if (ev && ev.key === storageKey) {
+          onNewMode(normalizeOperatingMode(ev.newValue));
+        }
+      });
+    }
   }
 
   function escapeHtml(value) {
@@ -227,25 +390,11 @@
     return m ? m[1] : "";
   }
 
-  const DEFAULT_PRESERVED_ACRONYMS = [
-    "CWA",
-    "SYV",
-    "SBCC",
-    "USD",
-    "SBUSD",
-    "GUSD",
-    "CUSD",
-    "SMBSD",
-    "LUSD",
-    "UCSB",
-    "YMCA",
-    "CHS"
-  ];
-
   /**
    * Extracts an Internal Fleet name from Lightspeed's attached-customer header text
    * (e.g., `FLEET - EDUCATION INTERNAL FLEET`, `Fleet - CWA Trishaws`, `Fleet - Adams School`),
    * returning e.g. `"Education"`, `"CWA Trishaws"`, `"Adams School"`, or `""` when not a Fleet customer.
+   * Acronym preservation is driven by `CONFIG.zipCapture.preservedAcronyms` (single source of truth).
    */
   function extractFleetNameFromCustomerText(text, preservedAcronyms) {
     const normalized = String(text || "").replace(/\s+/g, " ").trim();
@@ -254,7 +403,7 @@
     );
     if (m && m[1].trim()) {
       const rawName = m[1].trim();
-      const acronyms = Array.isArray(preservedAcronyms) ? preservedAcronyms : DEFAULT_PRESERVED_ACRONYMS;
+      const acronyms = Array.isArray(preservedAcronyms) ? preservedAcronyms : [];
       // Convert ALL-CAPS Lightspeed header strings (e.g. "EDUCATION", "ADAMS SCHOOL") into clean title case while preserving acronyms
       if (rawName === rawName.toUpperCase() && rawName.length > 3) {
         return rawName
@@ -486,6 +635,9 @@
 
   namespace.Core = {
     normalizeOperatingMode,
+    readStoredOperatingMode,
+    writeStoredOperatingMode,
+    subscribeOperatingModeChanges,
     escapeHtml,
     formatCurrency,
     formatSelectedDuration,

@@ -26,7 +26,7 @@ def fail(msg: str) -> None:
     sys.exit(1)
 
 
-def validate_manifest_and_version() -> list[Path]:
+def validate_manifest_and_version() -> tuple[list[Path], str]:
     manifest_path = REPO_ROOT / "manifest.json"
     if not manifest_path.exists():
         fail("manifest.json is missing")
@@ -97,7 +97,7 @@ def validate_manifest_and_version() -> list[Path]:
         fail("Duplicate lightspeed-config.json still present; config.js must remain single source of truth")
 
     print(f"[OK] manifest.json & config.js version parity verified (v{manifest_version})")
-    return js_paths
+    return js_paths, manifest_version
 
 
 def validate_css_and_selectors(js_paths: list[Path]) -> None:
@@ -138,7 +138,7 @@ def validate_css_and_selectors(js_paths: list[Path]) -> None:
     print(f"[OK] styles.css & popup.css validated ({open_braces} rule blocks, {len(css_classes)} active .bici-* classes, 0 orphaned)")
 
 
-def validate_hygiene_and_portability(js_paths: list[Path]) -> None:
+def validate_hygiene_and_portability(js_paths: list[Path], manifest_version: str) -> None:
     banned_patterns = [
         (r"/Users/", "Hardcoded local macOS /Users/ path"),
         (r"\blynneal\b", "Hardcoded staff first name"),
@@ -183,12 +183,20 @@ def validate_hygiene_and_portability(js_paths: list[Path]) -> None:
         if file_path.name != "config.js" and "187892" in content:
             fail(f"Tenant account ID leaked outside config.js in {file_path.relative_to(REPO_ROOT)}")
 
-    readme_path = REPO_ROOT / "README.md"
-    if readme_path.exists():
-        readme_no_fences = re.sub(r"```.*?```", "", readme_path.read_text(encoding="utf-8"), flags=re.DOTALL)
-        for code_span in re.findall(r"`[^`\n]+`", readme_no_fences):
+    for md_path in sorted(REPO_ROOT.glob("*.md")):
+        md_raw = md_path.read_text(encoding="utf-8")
+        if f"v{manifest_version}" not in md_raw:
+            fail(f"{md_path.name} does not reference current release v{manifest_version} (doc version drift)")
+        md_no_fences = re.sub(r"```.*?```", "", md_raw, flags=re.DOTALL)
+        for code_span in re.findall(r"`[^`\n]+`", md_no_fences):
             if r"\$" in code_span:
-                fail(f"Backslash-escaped dollar found inside inline backticks in README.md: {code_span}")
+                fail(f"Backslash-escaped dollar found inside inline backticks in {md_path.name}: {code_span}")
+        md_prose = re.sub(r"`[^`\n]+`", "", md_no_fences)
+        for line_no, line in enumerate(md_prose.splitlines(), start=1):
+            if line.lstrip().startswith("|") and re.search(r"<br\s*/?>", line, flags=re.IGNORECASE):
+                fail(f"<br> tag inside Markdown table in {md_path.name}:{line_no}")
+            if re.search(r"(?<!~)~(?=\d|\\?\$)", line):
+                fail(f"Bare '~' approximation tilde (GFM strikethrough risk) in {md_path.name}:{line_no}")
 
     print(f"[OK] Portability & hygiene scan passed across {len(files_to_scan)} files")
 
@@ -213,6 +221,27 @@ def validate_module_exports_used(js_paths: list[Path]) -> None:
     print("[OK] Zero dead module exports in Core and Adapter")
 
 
+def validate_config_keys_used(js_paths: list[Path]) -> None:
+    by_name = {p.name: p.read_text(encoding="utf-8") for p in js_paths}
+    config_src = by_name.get("config.js", "")
+    other_than_config = "\n".join(txt for name, txt in by_name.items() if name != "config.js")
+
+    checked_total = 0
+    for section in ("limitsAndTiming", "messages", "storageKeys"):
+        m = re.search(rf"\b{section}:\s*\{{([^}}]+)\}}", config_src, flags=re.DOTALL)
+        if not m:
+            fail(f"Could not parse CONFIG.{section} block in config.js")
+        keys = re.findall(r"^\s*([a-zA-Z0-9_]+)\s*:", m.group(1), flags=re.MULTILINE)
+        if not keys:
+            fail(f"No keys found in CONFIG.{section}")
+        unused = [k for k in keys if not re.search(rf"\b{re.escape(k)}\b", other_than_config)]
+        if unused:
+            fail(f"Unused/dead keys in CONFIG.{section}: {unused}")
+        checked_total += len(keys)
+
+    print(f"[OK] All {checked_total} CONFIG.limitsAndTiming / messages / storageKeys entries actively referenced")
+
+
 def validate_firefox_manifest_generation() -> None:
     scripts_dir = REPO_ROOT / "scripts"
     if str(scripts_dir) not in sys.path:
@@ -235,11 +264,12 @@ def validate_firefox_manifest_generation() -> None:
 
 
 def main() -> None:
-    js_paths = validate_manifest_and_version()
+    js_paths, manifest_version = validate_manifest_and_version()
     validate_firefox_manifest_generation()
     validate_css_and_selectors(js_paths)
     validate_module_exports_used(js_paths)
-    validate_hygiene_and_portability(js_paths)
+    validate_config_keys_used(js_paths)
+    validate_hygiene_and_portability(js_paths, manifest_version)
     print("[PASS] Static repository validation succeeded.")
 
 

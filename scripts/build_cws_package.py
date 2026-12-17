@@ -15,6 +15,17 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DIST_DIR = REPO_ROOT / "dist"
+DETERMINISTIC_ZIP_TIMESTAMP = (2026, 12, 9, 0, 0, 0)
+
+
+def write_deterministic_zip(out_zip: Path, entries: list[tuple[str, bytes]]) -> None:
+    out_zip.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        for rel_posix, payload in entries:
+            info = zipfile.ZipInfo(rel_posix, date_time=DETERMINISTIC_ZIP_TIMESTAMP)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            zf.writestr(info, payload)
 
 
 def collect_runtime_files() -> tuple[str, list[Path]]:
@@ -55,20 +66,13 @@ def collect_runtime_files() -> tuple[str, list[Path]]:
 def main() -> None:
     subprocess.run([sys.executable, str(REPO_ROOT / "tests" / "validate_repo.py")], check=True)
     version, files = collect_runtime_files()
-    DIST_DIR.mkdir(parents=True, exist_ok=True)
     out_zip = DIST_DIR / f"move-warp-speed-v{version}.zip"
-
-    with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-        for path in files:
-            rel_posix = path.relative_to(REPO_ROOT).as_posix()
-            info = zipfile.ZipInfo(rel_posix, date_time=(2026, 12, 9, 0, 0, 0))
-            info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o644 << 16
-            zf.writestr(info, path.read_bytes())
+    entries = [(path.relative_to(REPO_ROOT).as_posix(), path.read_bytes()) for path in files]
+    write_deterministic_zip(out_zip, entries)
 
     print(f"[PASS] Built Chrome Web Store bundle: {out_zip} ({out_zip.stat().st_size:,} bytes, {len(files)} files)")
-    for path in files:
-        print(f"   - {path.relative_to(REPO_ROOT).as_posix()}")
+    for rel_posix, _ in entries:
+        print(f"   - {rel_posix}")
 
 
 if __name__ == "__main__":

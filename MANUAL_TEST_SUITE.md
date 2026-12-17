@@ -1,8 +1,8 @@
-# MOVE Warp-Speed (`v1.3.9`) — Manual QA & Pilot Readiness Test Suite
+# MOVE Warp-Speed (`v1.3.10`) — Manual QA & Pilot Readiness Test Suite
 
 **Target System:** Lightspeed Retail (R-Series) Register (`https://us.merchantos.com/register.php`) in **Google Chrome** or **Mozilla Firefox (142+)**  
-**Extension Build:** `MOVE Warp-Speed v1.3.9`  
-**Estimated Run Time:** ~12–15 minutes
+**Extension Build:** `MOVE Warp-Speed v1.3.10`  
+**Estimated Run Time:** approx. 12–15 minutes
 
 ---
 
@@ -14,7 +14,7 @@
    * **Bici Centro SBCC:** Open Mon–Thu `10:00 AM – 2:00 PM` during school semesters *(Closed Fri–Sun and after 2:00 PM)*
    * **Tip:** If testing while Santa Barbara and Santa Maria are open (e.g., Thu after `2:00 PM` or Fri afternoon), switch your Lightspeed session to **`Bici Centro SBCC -> Register 1`** first.
 2. **End Every Test With `Cancel Sale` (Zero QBO / Shogo Footprint):** Tests **1–12** verify every UI flow, discount, and guardrail **without** clicking `Finish Sale`, leaving zero test receipts in Lightspeed or QuickBooks. Only run optional **Test 13** if you specifically want to verify final receipt completion on a \$0 ticket.
-3. **Reload Extension Before Starting:** In Chrome (`chrome://extensions`) or Firefox (`about:addons` / `about:debugging#/runtime/this-firefox`), confirm **MOVE Warp-Speed Register** shows version **`1.3.9`** (reload if testing a local unpacked build), refresh `register.php`, confirm the toolbar icon is set to **`Full Mode`**, and confirm the cart is empty (`NO CUSTOMER SELECTED`, **\$0.00** Total).
+3. **Reload Extension Before Starting:** In Chrome (`chrome://extensions`) or Firefox (`about:addons` / `about:debugging#/runtime/this-firefox`), confirm **MOVE Warp-Speed Register** shows version **`1.3.10`** (reload if testing a local unpacked build), refresh `register.php`, confirm the toolbar icon is set to **`Full Mode`**, and confirm the cart is empty (`NO CUSTOMER SELECTED`, **\$0.00** Total).
 
 ---
 
@@ -56,7 +56,7 @@
   1. [ ] Click **`Service & Repair Labor`** → click **`20 Min`** on the segmented duration bar → click **Acoustic Bike Labor — 20 Min (\$60/hr)**.
   2. [ ] Confirm **1 collapsed row** appears in the cart with `Qty = 2`, a blue **`× 10m = 20 mins`** badge next to `Qty`, `Tax = No` (**\$0.00** tax), **Subtotal = \$20.00**, and the duration bar resets back to **`10 Min`**.
   3. [ ] Change `Qty` in the cart row from `2` to `3` and press `Tab`/`Enter` → confirm the blue badge updates live to **`× 10m = 30 mins`** (\$30.00).
-  4. [ ] Click the Back arrow (`←`) → click **`New Parts`** → click **`New Tube 26x1.95-2.125 Schrader`** (\$5.98).
+  4. [ ] Click the Back arrow (`←`) → click **`New Parts`** → click **`Tube 26x1.95-2.125 Schrader`** (\$5.98).
   5. [ ] Check the right-sidebar Totals: confirm sales tax applies **only** to the \$5.98 tube (\$0.55 tax in SB = \$36.53 Total), leaving the \$30.00 labor untaxed.
 
 ---
@@ -120,7 +120,7 @@
 * **Steps & Expected Results:**
   1. [ ] Click **`Customer / ZIP`** → under **`Internal Shop & Program Bikes`**, click **`Education Fleet`** (or **`Shop Floor Bike`**).
   2. [ ] **Empty Fleet Cart Check:** Confirm the Customer bar reads **`FLEET - EDUCATION INTERNAL FLEET`**, the sidebar badge reads **`✓ Fleet: Education`**, **✓ Complete \$0 Sale →** is visible in a **disabled (dimmed)** state, and `Card` / `Other payments` are locked. Click the disabled **✓ Complete \$0 Sale →** button → confirm checkout is blocked and header toast prompts *"Add parts (and optional repair labor) to this Internal Fleet ticket first."*
-  3. [ ] **Parts + Repair Labor Allowed Together:** Add **`Service & Repair Labor` → `20 Min` → `Acoustic Bike Labor`** (\$20.00) and **`New Parts` → `New Tube 26x1.95-2.125 Schrader`** (\$5.98). Confirm **no** conflict alert appears and the right-sidebar button changes to enabled amber **Apply 100% Fleet (\$0)**.
+  3. [ ] **Parts + Repair Labor Allowed Together:** Add **`Service & Repair Labor` → `20 Min` → `Acoustic Bike Labor`** (\$20.00) and **`New Parts` → `Tube 26x1.95-2.125 Schrader`** (\$5.98). Confirm **no** conflict alert appears and the right-sidebar button changes to enabled amber **Apply 100% Fleet (\$0)**.
   4. [ ] **Zero-Flash Background Apply:** Click **Apply 100% Fleet (\$0)**:
      * Confirm the button immediately reads **`Applying 100%…`** (`disabled`).
      * Confirm the browser **never flashes to the white `Apply Discount to all Sale Lines` screen**—`register.php` refreshes directly in-place with **Total \$0.00** (**Discounts -\$25.98**, **Tax \$0.00**).
@@ -185,6 +185,6 @@
 > **Note:** Clicking `Finish Sale` creates a real \$0.00 completed sale receipt in Lightspeed (though \$0.00 net revenue/tax has zero dollar impact on QuickBooks). Skip this test if you want zero test receipts in `Reports -> Totals`.
 
 * **Steps & Expected Results:**
-  1. [ ] In `Full Mode` on a closed shop register, click **`Customer / ZIP`** → **`Education Fleet`**, add **`New Tube 26x1.95-2.125 Schrader`** (\$5.98), and click **Apply 100% Fleet (\$0)**.
+  1. [ ] In `Full Mode` on a closed shop register, click **`Customer / ZIP`** → **`Education Fleet`**, add **`Tube 26x1.95-2.125 Schrader`** (\$5.98), and click **Apply 100% Fleet (\$0)**.
   2. [ ] Once green **✓ Complete \$0 Sale →** appears above dimmed `Card`, click **✓ Complete \$0 Sale →**.
   3. [ ] Confirm Lightspeed navigates to the Payment screen (**Total \$0.00 / Balance \$0.00**), automatically clicks **`Finish Sale`** within 1 second, and lands on the completed receipt screen showing `Fleet - Education`, the \$5.98 tube discounted 100% via `Shop / Fleet Use - 100%`, and **\$0.00 Total**.

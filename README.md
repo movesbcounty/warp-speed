@@ -21,8 +21,8 @@
 ### The 5 Register Tiles
 - **Service & Repair Labor:** Select a duration (`10 Min` default up to `1.5 Hours`) and click **Acoustic Bike Labor** (\$60/hr = \$10 per 10m) or **E-Bike / Cargo Bike Labor** (\$90/hr = \$15 per 10m) to add the exact block count in one click, or choose **Custom Repair Labor** (`$____`).
 - **DIY Stand Time & Donations:** Defaults to `1 Hour` (\$10 = `2 × 30m` blocks) for **DIY Stand Time**, plus a \$5 donation button and a custom-amount **Cash / Register Donation** prompt.
-- **Used Bikes & Used Parts:** Opens an in-place price prompt (`$____`) with common dollar presets and a sanitized numeric input—writing the custom price directly into Lightspeed's cart line and collapsing the editor automatically. Includes **`Community Referral Bike`** (\$50 Co-Pay, logging `Original Tag` & `Referral Subsidy` in the line `Note`) and **`Used Accessories & Misc`** (mandatory price entry + optional description note for panniers, racks, baskets, bags, or oddball items).
-- **New Parts:** 1-click access to high-frequency counter staples (tubes, patch kits, U-locks, retail lights, cables, housing), plus an **`Unlisted / No-Barcode New Part`** exception button (requiring a short item description + exact price so barcode/catalog misses stay properly taxed in `New Parts & Accessories` and generate an actionable fix list). Barcoded helmets, lights, locks, and parts can be scanned or searched normally at any time.
+- **Used Bikes & Used Parts:** Opens an in-place price prompt (`$____`) prefixed with the active category (`Used Bikes: ...` / `Used Parts: ...`), common dollar presets, and a sanitized numeric input—writing the custom price directly into Lightspeed's cart line (`Used Bike - ...` / `Used Part - ...`) and collapsing the editor automatically. Includes **`Community Referral Bike`** (\$50 Co-Pay, logging `Original Tag` & `Referral Subsidy` in the line `Note`) and **`Accessories & Misc`** (mandatory price entry + optional description note for panniers, racks, baskets, bags, or oddball items).
+- **New Parts:** 1-click access to high-frequency counter staples (tubes, patch kits, U-locks, retail lights, cables, housing), plus an **`Unlisted / No-Barcode Item`** exception button (requiring a short item description + exact price so barcode/catalog misses stay properly taxed as `New Part - Unlisted / Barcode Issue` in `New Parts & Accessories` and generate an actionable fix list). Barcoded helmets, lights, locks, and parts can be scanned or searched normally at any time.
 
 ### Universal Customer Rule (`Customer / ZIP` — Walk-In ZIPs, Named Customers & Internal Fleets)
 Every register transaction has a Customer attached—with zero exceptions:
@@ -145,7 +145,7 @@ py -3 tests\run_tests.py
 ```
 
 What `./tests/run_tests.sh` executes:
-1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json` & `config.js` version parity (`v1.3.9`), Firefox AMO Manifest V3 generation (and zero `innerHTML` / `outerHTML` / `insertAdjacentHTML` sinks), asset existence, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports, and zero leaked test hooks.
+1. **Static Repository Validator ([`tests/validate_repo.py`](tests/validate_repo.py)):** Verifies `manifest.json`, `config.js`, and documentation version parity (`v1.3.10`), Firefox AMO Manifest V3 generation (and zero `innerHTML` / `outerHTML` / `insertAdjacentHTML` sinks), asset existence, balanced braces and zero orphaned `.bici-*` selectors across `styles.css` and `popup.css`, zero dead module exports or unused `CONFIG` keys (`limitsAndTiming`, `messages`, `storageKeys`), and zero leaked test hooks.
 2. **CLI Unit Tests ([`tests/unit_tests.js`](tests/unit_tests.js)):** Runs 500+ assertions directly in `jsc` or `Node.js` covering 5-tile / 24-SKU catalog integrity, Option 2 `Custom Menus` parity, Walk-In ZIP & `Fleet - *` parsing, \$50 Referral Bike tag-price/subsidy note formatting, optional & required item-note prompt validation, 8-second TTL token expiration, Firefox `wrappedJSObject` / `content.fetch` / `browser.storage` adapter bridges, and the universal Customer/Fleet payment-gate truth table.
 3. **Headless Chrome DOM Integration Suite ([`tests/register_harness.html`](tests/register_harness.html), [`tests/popup_harness.html`](tests/popup_harness.html)):** Runs 15 end-to-end scenarios against mock `register.php` and toolbar popup DOMs.
 4. **Manual Counter QA Runbook ([`MANUAL_TEST_SUITE.md`](MANUAL_TEST_SUITE.md)):** Step-by-step 13-test live-register validation checklist (`Cancel Sale`-safe) for verifying builds before shop deployment.
@@ -183,13 +183,13 @@ What `./tests/run_tests.sh` executes:
 | **3: Used Bikes** | `Refurbished Youth Bike` | `Used Bike - Refurbished Youth` | `BIKE-USED-YOUTH` | Prompt | `Item` (`1`) | `210000008170` | `7863` |
 | **3: Used Bikes** | `As-Is Project Bike` | `Used Bike - As-Is Project` | `BIKE-AS-IS` | Prompt | `Item` (`1`) | `210000008171` | `7864` |
 | **3: Used Bikes** | `Community Referral Bike` | `Used Bike - Community Referral` | `BIKE-COMMUNITY-REFERRAL` | \$50 Co-Pay *(Tag Prompt)* | `Item` (`1`) | `210000008225` | `7918` |
-| **4: Used Parts** | `Used Wheels, Tires & Tubes` | `Used Part - Wheels, Tires & Tubes` | `USED-WHEELS-TIRES` | Prompt | `Item` (`1`) | `210000008172` | `7865` |
-| **4: Used Parts** | `Used Drivetrain & Brakes` | `Used Part - Drivetrain & Brakes` | `USED-DRIVETRAIN-BRAKES` | Prompt | `Item` (`1`) | `210000008173` | `7866` |
-| **4: Used Parts** | `Used Cockpit & Seating` | `Used Part - Cockpit & Seating` | `USED-COCKPIT-SEATING` | Prompt | `Item` (`1`) | `210000008174` | `7867` |
-| **4: Used Parts** | `Used Frames & Forks` | `Used Part - Frames & Forks` | `USED-FRAMES-FORKS` | Prompt | `Item` (`1`) | `210000008175` | `7868` |
+| **4: Used Parts** | `Wheels, Tires & Tubes` | `Used Part - Wheels, Tires & Tubes` | `USED-WHEELS-TIRES` | Prompt | `Item` (`1`) | `210000008172` | `7865` |
+| **4: Used Parts** | `Drivetrain & Brakes` | `Used Part - Drivetrain & Brakes` | `USED-DRIVETRAIN-BRAKES` | Prompt | `Item` (`1`) | `210000008173` | `7866` |
+| **4: Used Parts** | `Cockpit & Seating` | `Used Part - Cockpit & Seating` | `USED-COCKPIT-SEATING` | Prompt | `Item` (`1`) | `210000008174` | `7867` |
+| **4: Used Parts** | `Frames & Forks` | `Used Part - Frames & Forks` | `USED-FRAMES-FORKS` | Prompt | `Item` (`1`) | `210000008175` | `7868` |
 | **4: Used Parts** | `Small / Bin Hardware` | `Used Part - Small / Bin Hardware` | `USED-SMALL-BIN` | Prompt | `Item` (`1`) | `210000008176` | `7869` |
-| **4: Used Parts** | `Used Accessories & Misc` | `Used Part - Accessories & Misc` | `USED-ACCESSORIES-MISC` | Prompt *(+ Opt. Note)* | `Item` (`1`) | `210000008229` | `7922` |
-| **5: New Parts** | `Unlisted / No-Barcode New Part` | `New Part - Unlisted / Barcode Issue` | `NEW-PART-UNLISTED` | Prompt *(+ Req. Note)* | `Item` (`1`) | `210000008230` | `7923` |
+| **4: Used Parts** | `Accessories & Misc` | `Used Part - Accessories & Misc` | `USED-ACCESSORIES-MISC` | Prompt *(+ Opt. Note)* | `Item` (`1`) | `210000008229` | `7922` |
+| **5: New Parts** | `Unlisted / No-Barcode Item` | `New Part - Unlisted / Barcode Issue` | `NEW-PART-UNLISTED` | Prompt *(+ Req. Note)* | `Item` (`1`) | `210000008230` | `7923` |
 
 ### Active Discount Rules (9 Rules)
 
@@ -209,13 +209,13 @@ What `./tests/run_tests.sh` executes:
 
 | UI Label | Lightspeed Description | Custom SKU | Price | Tax Class | System ID |
 | :--- | :--- | :--- | :-: | :-: | :--- |
-| `New Tube 26x1.95-2.125 Schrader` | `Tube Sunlt 26x1.95-2.125` | `Tube 26 SV` | \$5.98 | `Item` (`1`) | `210000000183` |
-| `New Tube 700x35-40 Schrader` | `Tubes Sunlt Utilit 700x35-40` | `Tube 700 SV` | \$5.98 | `Item` (`1`) | `210000005101` |
+| `Tube 26x1.95-2.125 Schrader` | `Tube Sunlt 26x1.95-2.125` | `Tube 26 SV` | \$5.98 | `Item` (`1`) | `210000000183` |
+| `Tube 700x35-40 Schrader` | `Tubes Sunlt Utilit 700x35-40` | `Tube 700 SV` | \$5.98 | `Item` (`1`) | `210000005101` |
 | `Park VP-1 Vulcanized Patch Kit` | `Tire Part Park Vp-1` | `VP-1` | \$4.00 | `Item` (`1`) | `210000000799` |
 | `Sunlite Standard U-Lock 4x7.75` | `Lock Sunlt U Std` | `U-Lock` | \$25.00 | `Item` (`1`) | `210000000108` |
 | `Lights Front/Rear Pair` | `Lights Front/Rear Pair` | `Retail Lights` | \$10.00 | `Item` (`1`) | `210000000736` |
 | `Shift Cable (Standard)` | `Shift Cable` | `Shift Cable` | \$3.75 | `Item` (`1`) | `210000000013` |
-| `Brake Housing (per ft)` | `Brake Housing /Ft` | `Brake Housing` | \$3.00 | `Item` (`1`) | `210000000745` |
+| `Brake Housing (per ft)` | `Brake Housing /Ft` | `Brake Housing` | \$4.00 | `Item` (`1`) | `210000000745` |
 
 ### Quick-Picker Customer Profiles (`Anonymous ZIP` ID `12` & `Internal Fleet` ID `13`)
 

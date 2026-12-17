@@ -18,7 +18,7 @@
   const namespace = (root.BiciWarpSpeed = root.BiciWarpSpeed || {});
 
   const CONFIG = {
-    version: "1.3.9",
+    version: "1.3.10",
 
     branding: {
       badgeLabel: "MOVE Warp-Speed v1.3",
@@ -62,6 +62,7 @@
       customPriceExpiryMs: 8000,
       customPriceRetryDelaysMs: [50, 150, 300, 500, 800, 1200],
       discountInFlightResetMs: 2500,
+      orphanDiscountResyncDelayMs: 120,
       postSaveSanitizeDelayMs: 200,
       maxCustomPriceDollars: 25000,
       zeroDollarEpsilon: 0.001,
@@ -99,7 +100,17 @@
         "Remove DIY Stand Time or Donations from this Internal Fleet ticket to continue.",
       alreadyAttachedCustomerError:
         "A customer is already attached to this sale (click 'Remove' next to the customer name first if you want to change it).",
-      missingItemInputError: "Could not locate Lightspeed Item input box on this screen."
+      missingItemInputError: "Could not locate Lightspeed Item input box on this screen.",
+      cartRowToggleTooltip: "Click to expand or collapse item details",
+      backToRegisterTooltip: "Back to Register",
+      backToTileHomeTooltip: "Back to Tile Home",
+      expandHeaderBarTooltip: "Click anywhere on this bar to expand the MOVE Warp-Speed Panel",
+      expandButtonTooltip: "Expand MOVE Warp-Speed Panel",
+      collapseButtonTooltip: "Collapse MOVE Warp-Speed Panel (Show Standard Lightspeed View)",
+      finishZeroFleetTooltip: "Finish $0.00 Internal Fleet ticket without using the Card reader.",
+      finishZeroCustomerTooltip: "Finish $0.00 sale without using the Card reader.",
+      safeModePillTooltip: "Safe Mode active — basic 5-tile menu only",
+      safeModeCustomerTooltip: "Attach Walk-In Customer ZIP or Internal Fleet"
     },
 
     // Short-lived sessionStorage keys & persistent chrome.storage.local operating mode key
@@ -241,7 +252,7 @@
       }
     },
 
-    // Ordered 5-Tile Register Catalog (15 Custom Non-Inventory SKUs + 7 Retail Staples = 22 Items).
+    // Ordered 5-Tile Register Catalog (17 Custom Non-Inventory SKUs + 7 Retail Staples = 24 Items).
     // `title` is shared by both the top-level Home Tile and the open Submenu Header.
     menuOrder: ["labor", "diy", "bikes", "usedParts", "newParts"],
 
@@ -424,7 +435,7 @@
         disallowInFleetCheckout: false,
         items: [
           {
-            name: "Used Wheels, Tires & Tubes",
+            name: "Wheels, Tires & Tubes",
             lsDescription: "Used Part - Wheels, Tires & Tubes",
             sku: "USED-WHEELS-TIRES",
             systemId: "210000008172",
@@ -437,7 +448,7 @@
             category: "Used Parts and Accessories"
           },
           {
-            name: "Used Drivetrain & Brakes",
+            name: "Drivetrain & Brakes",
             lsDescription: "Used Part - Drivetrain & Brakes",
             sku: "USED-DRIVETRAIN-BRAKES",
             systemId: "210000008173",
@@ -450,7 +461,7 @@
             category: "Used Parts and Accessories"
           },
           {
-            name: "Used Cockpit & Seating",
+            name: "Cockpit & Seating",
             lsDescription: "Used Part - Cockpit & Seating",
             sku: "USED-COCKPIT-SEATING",
             systemId: "210000008174",
@@ -463,7 +474,7 @@
             category: "Used Parts and Accessories"
           },
           {
-            name: "Used Frames & Forks",
+            name: "Frames & Forks",
             lsDescription: "Used Part - Frames & Forks",
             sku: "USED-FRAMES-FORKS",
             systemId: "210000008175",
@@ -489,7 +500,7 @@
             category: "Used Parts and Accessories"
           },
           {
-            name: "Used Accessories & Misc",
+            name: "Accessories & Misc",
             lsDescription: "Used Part - Accessories & Misc",
             sku: "USED-ACCESSORIES-MISC",
             systemId: "210000008229",
@@ -516,7 +527,7 @@
         disallowInFleetCheckout: false,
         items: [
           {
-            name: "New Tube 26x1.95-2.125 Schrader",
+            name: "Tube 26x1.95-2.125 Schrader",
             lsDescription: "Tube Sunlt 26x1.95-2.125",
             sku: "Tube 26 SV",
             systemId: "210000000183",
@@ -527,7 +538,7 @@
             category: "New Parts & Accessories"
           },
           {
-            name: "New Tube 700x35-40 Schrader",
+            name: "Tube 700x35-40 Schrader",
             lsDescription: "Tubes Sunlt Utilit 700x35-40",
             sku: "Tube 700 SV",
             systemId: "210000005101",
@@ -587,13 +598,13 @@
             sku: "Brake Housing",
             systemId: "210000000745",
             itemId: null,
-            unitPrice: 3.0,
+            unitPrice: 4.0,
             taxable: true,
             taxClassId: "1",
             category: "New Parts & Accessories"
           },
           {
-            name: "Unlisted / No-Barcode New Part",
+            name: "Unlisted / No-Barcode Item",
             lsDescription: "New Part - Unlisted / Barcode Issue",
             sku: "NEW-PART-UNLISTED",
             systemId: "210000008230",

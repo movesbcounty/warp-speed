@@ -176,15 +176,53 @@
     }
   }
 
+  function userPrefersReducedMotion() {
+    return (
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
+  function animateFlipFromRect(el, fromRect, durationMs, startOpacity) {
+    if (!el || typeof el.animate !== "function" || !fromRect || !(fromRect.width > 0)) return null;
+    const toRect = el.getBoundingClientRect();
+    if (!(toRect.width > 0 && toRect.height > 0)) return null;
+    const dx = fromRect.left - toRect.left;
+    const dy = fromRect.top - toRect.top;
+    const sx = fromRect.width / toRect.width;
+    const sy = fromRect.height / toRect.height;
+    return el.animate(
+      [
+        {
+          transformOrigin: "top left",
+          transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`,
+          opacity: startOpacity
+        },
+        {
+          transformOrigin: "top left",
+          transform: "translate(0px, 0px) scale(1, 1)",
+          opacity: 1
+        }
+      ],
+      {
+        duration: durationMs,
+        easing: "cubic-bezier(0.2, 0, 0, 1)"
+      }
+    );
+  }
+
   function captureBodyHeightForTransition(container) {
-    if (!container) return;
+    if (!container) return 0;
     const bodyEl = container.querySelector("#bici-qt-body");
-    if (!bodyEl) return;
+    if (!bodyEl) return 0;
     const h = bodyEl.getBoundingClientRect().height;
     cancelActiveHeightAnim(bodyEl);
     if (h > 0) {
       pendingHeightTransition = { fromHeight: h };
+      return h;
     }
+    return 0;
   }
 
   function applyPendingFlipTransition(container) {
@@ -195,10 +233,7 @@
     pendingFlipOpen = null;
     pendingFlipClose = null;
 
-    const prefersReducedMotion =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReducedMotion) return;
+    if (userPrefersReducedMotion()) return;
 
     if (heightInfo && typeof heightInfo.fromHeight === "number") {
       const bodyEl = container.querySelector("#bici-qt-body");
@@ -240,33 +275,7 @@
 
     if (openInfo && openInfo.rect && openInfo.rect.width > 0) {
       const subpane = container.querySelector(".bici-qt-subpane");
-      if (subpane && typeof subpane.animate === "function") {
-        const lastRect = subpane.getBoundingClientRect();
-        if (lastRect.width > 0 && lastRect.height > 0) {
-          const dx = openInfo.rect.left - lastRect.left;
-          const dy = openInfo.rect.top - lastRect.top;
-          const sx = openInfo.rect.width / lastRect.width;
-          const sy = openInfo.rect.height / lastRect.height;
-          subpane.animate(
-            [
-              {
-                transformOrigin: "top left",
-                transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`,
-                opacity: 0.75
-              },
-              {
-                transformOrigin: "top left",
-                transform: "translate(0px, 0px) scale(1, 1)",
-                opacity: 1
-              }
-            ],
-            {
-              duration: CONFIG.limitsAndTiming.flipOpenDurationMs,
-              easing: "cubic-bezier(0.2, 0, 0, 1)"
-            }
-          );
-        }
-      }
+      animateFlipFromRect(subpane, openInfo.rect, CONFIG.limitsAndTiming.flipOpenDurationMs, 0.75);
     } else if (closeInfo && closeInfo.rect && closeInfo.rect.width > 0) {
       const isPromptClose = Boolean(closeInfo.sku);
       const allTiles = Array.from(
@@ -277,47 +286,28 @@
         : closeInfo.menu
         ? container.querySelector(`.bici-qt-tile[data-menu="${closeInfo.menu}"]`)
         : null;
-      if (targetTile && typeof targetTile.animate === "function") {
-        const tileRect = targetTile.getBoundingClientRect();
-        if (tileRect.width > 0 && tileRect.height > 0) {
-          const dx = closeInfo.rect.left - tileRect.left;
-          const dy = closeInfo.rect.top - tileRect.top;
-          const sx = closeInfo.rect.width / tileRect.width;
-          const sy = closeInfo.rect.height / tileRect.height;
-          targetTile.style.zIndex = "2";
-          const anim = targetTile.animate(
-            [
-              {
-                transformOrigin: "top left",
-                transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`,
-                opacity: 0.92
-              },
-              {
-                transformOrigin: "top left",
-                transform: "translate(0px, 0px) scale(1, 1)",
-                opacity: 1
-              }
-            ],
-            {
-              duration: CONFIG.limitsAndTiming.flipCloseDurationMs,
-              easing: "cubic-bezier(0.2, 0, 0, 1)"
-            }
-          );
-          const clearZ = () => {
-            targetTile.style.zIndex = "";
-          };
-          anim.onfinish = clearZ;
-          anim.oncancel = clearZ;
+      const anim = animateFlipFromRect(
+        targetTile,
+        closeInfo.rect,
+        CONFIG.limitsAndTiming.flipCloseDurationMs,
+        0.92
+      );
+      if (anim && targetTile) {
+        targetTile.style.zIndex = "2";
+        const clearZ = () => {
+          targetTile.style.zIndex = "";
+        };
+        anim.onfinish = clearZ;
+        anim.oncancel = clearZ;
 
-          allTiles.forEach((tile) => {
-            if (tile !== targetTile && typeof tile.animate === "function") {
-              tile.animate(
-                [{ opacity: 0.4 }, { opacity: 1 }],
-                { duration: CONFIG.limitsAndTiming.flipSiblingFadeMs, easing: "ease-out" }
-              );
-            }
-          });
-        }
+        allTiles.forEach((tile) => {
+          if (tile !== targetTile && typeof tile.animate === "function") {
+            tile.animate(
+              [{ opacity: 0.4 }, { opacity: 1 }],
+              { duration: CONFIG.limitsAndTiming.flipSiblingFadeMs, easing: "ease-out" }
+            );
+          }
+        });
       }
     }
   }
@@ -374,7 +364,9 @@
               <div class="bici-qt-submenu-title">${Core.escapeHtml(CONFIG.messages.customerPickerTitle)}</div>
               <div class="bici-zip-gate-hint">${Core.escapeHtml(CONFIG.messages.customerPickerHint)}</div>
             </div>
-            <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" data-bici-tooltip="Back to Register" aria-label="Back to Register">
+            <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" data-bici-tooltip="${Core.escapeHtml(
+              CONFIG.messages.backToRegisterTooltip
+            )}" aria-label="${Core.escapeHtml(CONFIG.messages.backToRegisterTooltip)}">
               ${BACK_ICON_SVG}
             </button>
           </div>
@@ -428,15 +420,16 @@
       const noteRequired = Boolean(noteSpec && noteSpec.required);
 
       const fixedLabel = hasFixedSalePrice ? Core.formatCurrency(activePromptItem.fixedSalePrice) : "";
+      const promptItemLabel = `${menu.title}: ${activePromptItem.name}`;
       const promptHeading = hasFixedSalePrice
-        ? `${activePromptItem.name} (${fixedLabel} Co-Pay) — Select or Enter Original Tag Price`
+        ? `${promptItemLabel} (${fixedLabel} Co-Pay) — Select or Enter Original Tag Price`
         : noteRequired
-        ? `${activePromptItem.name} — Enter Item Description & Price`
+        ? `${promptItemLabel} — Enter Item Description & Price`
         : noteSpec
-        ? `${activePromptItem.name} — Enter Price & Optional Description`
+        ? `${promptItemLabel} — Enter Price & Optional Description`
         : hasPresets
-        ? `${activePromptItem.name} — Enter or Select Price`
-        : `${activePromptItem.name} — Enter Price`;
+        ? `${promptItemLabel} — Enter or Select Price`
+        : `${promptItemLabel} — Enter Price`;
       const submitBtnLabel = hasFixedSalePrice ? `Ring at ${fixedLabel} ↵` : "Add to Sale ↵";
       const inputPlaceholder = hasFixedSalePrice ? "Original tag $" : "0.00";
       const defaultErrorText = hasFixedSalePrice
@@ -555,7 +548,9 @@
       <div class="bici-qt-subpane ${Core.escapeHtml(menu.theme)}">
         <div class="bici-qt-submenu-header">
           <div class="bici-qt-submenu-title">${Core.escapeHtml(menu.title)}</div>
-          <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" data-bici-tooltip="Back to Tile Home" aria-label="Back to Tile Home">
+          <button type="button" class="bici-qt-btn-back" id="bici-qt-back-btn" data-bici-tooltip="${Core.escapeHtml(
+            CONFIG.messages.backToTileHomeTooltip
+          )}" aria-label="${Core.escapeHtml(CONFIG.messages.backToTileHomeTooltip)}">
             ${BACK_ICON_SVG}
           </button>
         </div>
@@ -579,7 +574,7 @@
 
     if (headerBar) {
       if (isCollapsed) {
-        headerBar.setAttribute("data-bici-tooltip", "Click anywhere on this bar to expand the MOVE Warp-Speed Panel");
+        headerBar.setAttribute("data-bici-tooltip", CONFIG.messages.expandHeaderBarTooltip);
       } else {
         headerBar.removeAttribute("data-bici-tooltip");
       }
@@ -596,8 +591,8 @@
     }
     if (toggleBtn) {
       const collapseTooltip = isCollapsed
-        ? "Expand MOVE Warp-Speed Panel"
-        : "Collapse MOVE Warp-Speed Panel (Show Standard Lightspeed View)";
+        ? CONFIG.messages.expandButtonTooltip
+        : CONFIG.messages.collapseButtonTooltip;
       toggleBtn.classList.toggle("is-collapsed", isCollapsed);
       toggleBtn.setAttribute("data-bici-tooltip", collapseTooltip);
       toggleBtn.setAttribute("aria-label", collapseTooltip);
@@ -685,11 +680,7 @@
     }, CONFIG.limitsAndTiming.discountInFlightResetMs);
 
     const bodyEl = container.querySelector("#bici-qt-body");
-    const prevHeight = bodyEl ? bodyEl.getBoundingClientRect().height : 0;
-    cancelActiveHeightAnim(bodyEl);
-    if (prevHeight > 0) {
-      pendingHeightTransition = { fromHeight: prevHeight };
-    }
+    const prevHeight = captureBodyHeightForTransition(container);
 
     activeZipGatePrompt = false;
     activePromptItem = null;
@@ -707,11 +698,8 @@
       }
     };
 
-    const prefersReducedMotion =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const willAnimateHeight =
-      !prefersReducedMotion &&
+      !userPrefersReducedMotion() &&
       prevHeight > 0 &&
       bodyEl &&
       typeof bodyEl.animate === "function";
@@ -780,14 +768,29 @@
     return true;
   }
 
+  function readCurrentCustomerState() {
+    const customerMissing = Adapter.isCustomerMissingFromSale();
+    const custInfo = customerMissing ? { zip: "", fleetName: "" } : Adapter.getAttachedCustomerInfo();
+    const buttonLabel = Core.formatSidebarCustomerButtonLabel(
+      customerMissing,
+      custInfo.zip,
+      custInfo.fleetName,
+      CONFIG.messages.customerButtonLabel
+    );
+    return {
+      customerMissing,
+      custInfo,
+      isFleetCustomer: Boolean(!customerMissing && custInfo.fleetName),
+      buttonLabel
+    };
+  }
+
   /**
    * Synchronizes the Fleet / $0-Sale / Conflict banner, the right-sidebar `Customer / ZIP` button,
    * and the `.bici-payment-locked` guard on native `Card` / `Other payments` controls.
    */
   function syncBannerAndPaymentGate() {
-    const customerMissing = Adapter.isCustomerMissingFromSale();
-    const custInfo = customerMissing ? { zip: "", fleetName: "" } : Adapter.getAttachedCustomerInfo();
-    const isFleetCustomer = Boolean(!customerMissing && custInfo.fleetName);
+    const { customerMissing, custInfo, isFleetCustomer, buttonLabel } = readCurrentCustomerState();
     Adapter.syncAttachedFleetSessionFlag(isFleetCustomer);
 
     const cart = Adapter.getCartSummary();
@@ -821,7 +824,7 @@
         setTimeout(() => {
           autoClearDiscountInFlight = false;
           syncAllRegisterEnhancements();
-        }, 120);
+        }, CONFIG.limitsAndTiming.orphanDiscountResyncDelayMs);
       });
     }
 
@@ -951,13 +954,7 @@
       const zipAnchor = wrap.querySelector("#bici-sidebar-zip-btn-anchor");
       const zipBtn = wrap.querySelector(`#${Adapter.SIDEBAR_ZIP_BTN_ID}`);
       if (zipBtn) {
-        const nextBtnLabel = Core.formatSidebarCustomerButtonLabel(
-          customerMissing,
-          custInfo.zip,
-          custInfo.fleetName,
-          CONFIG.messages.customerButtonLabel
-        );
-        if (zipBtn.textContent !== nextBtnLabel) zipBtn.textContent = nextBtnLabel;
+        if (zipBtn.textContent !== buttonLabel) zipBtn.textContent = buttonLabel;
         zipBtn.disabled = gate.disableCustomerBtn;
         zipBtn.classList.toggle("is-active", Boolean(!gate.disableCustomerBtn && activeZipGatePrompt));
         zipBtn.removeAttribute("title");
@@ -1040,8 +1037,8 @@
             zeroBtn.style.display = "none";
             const finishTip =
               gate.bannerMode === "fleetReadyZero"
-                ? "Finish $0.00 Internal Fleet ticket without using the Card reader."
-                : "Finish $0.00 sale without using the Card reader.";
+                ? CONFIG.messages.finishZeroFleetTooltip
+                : CONFIG.messages.finishZeroCustomerTooltip;
             finishAnchor.removeAttribute("data-bici-tooltip");
             finishBtn.setAttribute("data-bici-tooltip", finishTip);
             finishBtn.disabled = false;
@@ -1080,16 +1077,9 @@
   function syncSafeModeHeaderCustomerButton() {
     const safeZipBtn = document.getElementById("bici-qt-safe-zip-btn");
     if (!safeZipBtn) return;
-    const customerMissing = Adapter.isCustomerMissingFromSale();
-    const custInfo = customerMissing ? { zip: "", fleetName: "" } : Adapter.getAttachedCustomerInfo();
-    const label = Core.formatSidebarCustomerButtonLabel(
-      customerMissing,
-      custInfo.zip,
-      custInfo.fleetName,
-      CONFIG.messages.customerButtonLabel
-    );
-    if (safeZipBtn.textContent !== label) {
-      safeZipBtn.textContent = label;
+    const { customerMissing, buttonLabel } = readCurrentCustomerState();
+    if (safeZipBtn.textContent !== buttonLabel) {
+      safeZipBtn.textContent = buttonLabel;
     }
     safeZipBtn.classList.toggle("is-attached", !customerMissing);
   }
@@ -1553,7 +1543,9 @@
       <div class="bici-qt-header">
         <div class="bici-qt-brand">
           <span class="bici-qt-badge">${Core.escapeHtml(CONFIG.branding.badgeLabel)}</span>
-          <span class="bici-qt-safe-pill" id="bici-qt-safe-mode-pill" style="display:none;" data-bici-tooltip="Safe Mode active — basic 5-tile menu only">${Core.escapeHtml(
+          <span class="bici-qt-safe-pill" id="bici-qt-safe-mode-pill" style="display:none;" data-bici-tooltip="${Core.escapeHtml(
+            CONFIG.messages.safeModePillTooltip
+          )}">${Core.escapeHtml(
             CONFIG.branding.safeModeBadgeLabel || "SAFE MODE"
           )}</span>
           <div>
@@ -1565,7 +1557,9 @@
         </div>
         <div class="bici-qt-status-toast" id="bici-qt-toast"></div>
         <div class="bici-qt-controls">
-          <button type="button" class="bici-qt-header-zip-btn" id="bici-qt-safe-zip-btn" style="display:none;" data-bici-tooltip="Attach Walk-In Customer ZIP or Internal Fleet">${Core.escapeHtml(
+          <button type="button" class="bici-qt-header-zip-btn" id="bici-qt-safe-zip-btn" style="display:none;" data-bici-tooltip="${Core.escapeHtml(
+            CONFIG.messages.safeModeCustomerTooltip
+          )}">${Core.escapeHtml(
             CONFIG.messages.customerButtonLabel
           )}</button>
           <button type="button" class="bici-qt-btn-collapse" id="bici-qt-toggle-collapse">

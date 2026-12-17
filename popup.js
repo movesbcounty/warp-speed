@@ -17,105 +17,6 @@
   const STORAGE_KEY = CONFIG.storageKeys.operatingMode;
   let activeMode = CONFIG.operatingModes.defaultMode;
 
-  function hasBrowserStorage() {
-    return Boolean(
-      typeof browser !== "undefined" &&
-        browser &&
-        browser.storage &&
-        browser.storage.local &&
-        typeof browser.storage.local.get === "function" &&
-        typeof browser.storage.local.set === "function"
-    );
-  }
-
-  function hasChromeStorage() {
-    return Boolean(
-      typeof chrome !== "undefined" &&
-        chrome &&
-        chrome.storage &&
-        chrome.storage.local &&
-        typeof chrome.storage.local.get === "function" &&
-        typeof chrome.storage.local.set === "function"
-    );
-  }
-
-  function loadStoredMode(callback) {
-    if (hasBrowserStorage()) {
-      try {
-        const maybePromise = browser.storage.local.get([STORAGE_KEY]);
-        if (maybePromise && typeof maybePromise.then === "function") {
-          maybePromise.then(
-            (res) => {
-              const raw =
-                res && Object.prototype.hasOwnProperty.call(res, STORAGE_KEY) ? res[STORAGE_KEY] : null;
-              callback(Core.normalizeOperatingMode(raw));
-            },
-            () => {
-              callback(CONFIG.operatingModes.defaultMode);
-            }
-          );
-          return;
-        }
-      } catch (_err) {
-        // Fall through to chrome.storage / localStorage fallback
-      }
-    }
-    if (hasChromeStorage()) {
-      try {
-        chrome.storage.local.get([STORAGE_KEY], (res) => {
-          const raw = res && Object.prototype.hasOwnProperty.call(res, STORAGE_KEY) ? res[STORAGE_KEY] : null;
-          callback(Core.normalizeOperatingMode(raw));
-        });
-        return;
-      } catch (_err) {
-        // Fall through to localStorage fallback
-      }
-    }
-    try {
-      callback(Core.normalizeOperatingMode(localStorage.getItem(STORAGE_KEY)));
-    } catch (_err) {
-      callback(CONFIG.operatingModes.defaultMode);
-    }
-  }
-
-  function saveStoredMode(nextMode, callback) {
-    const normalized = Core.normalizeOperatingMode(nextMode);
-    if (hasBrowserStorage()) {
-      try {
-        const maybePromise = browser.storage.local.set({ [STORAGE_KEY]: normalized });
-        if (maybePromise && typeof maybePromise.then === "function") {
-          maybePromise.then(
-            () => {
-              if (typeof callback === "function") callback(normalized);
-            },
-            () => {
-              if (typeof callback === "function") callback(normalized);
-            }
-          );
-          return;
-        }
-      } catch (_err) {
-        // Fall through to chrome.storage / localStorage fallback
-      }
-    }
-    if (hasChromeStorage()) {
-      try {
-        chrome.storage.local.set({ [STORAGE_KEY]: normalized }, () => {
-          if (typeof callback === "function") callback(normalized);
-        });
-        return;
-      } catch (_err) {
-        // Fall through to localStorage fallback
-      }
-    }
-    try {
-      localStorage.setItem(STORAGE_KEY, normalized);
-    } catch (_err) {
-      // Ignore restricted storage errors
-    }
-    if (typeof callback === "function") callback(normalized);
-  }
-
   function renderModeCards() {
     const listEl = document.getElementById("bici-popup-modes-list");
     if (!listEl || typeof listEl.replaceChildren !== "function" || typeof document.createElement !== "function") {
@@ -195,13 +96,13 @@
         if (chosen === activeMode) return;
         activeMode = chosen;
         renderModeCards();
-        saveStoredMode(chosen, (saved) => {
+        Core.writeStoredOperatingMode(STORAGE_KEY, chosen, (saved) => {
           showSavedStatus(saved);
         });
       });
     }
 
-    loadStoredMode((stored) => {
+    Core.readStoredOperatingMode(STORAGE_KEY, CONFIG.operatingModes.defaultMode, (stored) => {
       activeMode = stored;
       renderModeCards();
     });

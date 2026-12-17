@@ -14,10 +14,8 @@ import json
 import shutil
 import subprocess
 import sys
-import zipfile
-from pathlib import Path
 
-from build_cws_package import DIST_DIR, REPO_ROOT, collect_runtime_files
+from build_cws_package import DIST_DIR, REPO_ROOT, collect_runtime_files, write_deterministic_zip
 
 FIREFOX_ADDON_ID = "warp-speed@movesbcounty.org"
 FIREFOX_MIN_VERSION = "142.0"
@@ -43,7 +41,6 @@ def main() -> None:
     version, files = collect_runtime_files()
     firefox_manifest_bytes = build_firefox_manifest_bytes()
 
-    DIST_DIR.mkdir(parents=True, exist_ok=True)
     out_zip = DIST_DIR / f"move-warp-speed-firefox-v{version}.zip"
     unpacked_dir = DIST_DIR / "firefox"
 
@@ -51,26 +48,23 @@ def main() -> None:
         shutil.rmtree(unpacked_dir)
     unpacked_dir.mkdir(parents=True, exist_ok=True)
 
-    with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-        for path in files:
-            rel_posix = path.relative_to(REPO_ROOT).as_posix()
-            payload = firefox_manifest_bytes if rel_posix == "manifest.json" else path.read_bytes()
+    entries: list[tuple[str, bytes]] = []
+    for path in files:
+        rel_posix = path.relative_to(REPO_ROOT).as_posix()
+        payload = firefox_manifest_bytes if rel_posix == "manifest.json" else path.read_bytes()
+        entries.append((rel_posix, payload))
+        target_file = unpacked_dir / rel_posix
+        target_file.parent.mkdir(parents=True, exist_ok=True)
+        target_file.write_bytes(payload)
 
-            info = zipfile.ZipInfo(rel_posix, date_time=(2026, 12, 9, 0, 0, 0))
-            info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o644 << 16
-            zf.writestr(info, payload)
-
-            target_file = unpacked_dir / rel_posix
-            target_file.parent.mkdir(parents=True, exist_ok=True)
-            target_file.write_bytes(payload)
+    write_deterministic_zip(out_zip, entries)
 
     print(
         f"[PASS] Built Firefox AMO bundle: {out_zip} ({out_zip.stat().st_size:,} bytes, {len(files)} files)"
     )
     print(f"[PASS] Staged unpacked Firefox debug folder: {unpacked_dir}")
-    for path in files:
-        print(f"   - {path.relative_to(REPO_ROOT).as_posix()}")
+    for rel_posix, _ in entries:
+        print(f"   - {rel_posix}")
 
 
 if __name__ == "__main__":
