@@ -1,7 +1,7 @@
-# MOVE Warp-Speed (`v1.3.8`) — Manual QA & Pilot Readiness Test Suite
+# MOVE Warp-Speed (`v1.3.9`) — Manual QA & Pilot Readiness Test Suite
 
 **Target System:** Lightspeed Retail (R-Series) Register (`https://us.merchantos.com/register.php`) in **Google Chrome** or **Mozilla Firefox (142+)**  
-**Extension Build:** `MOVE Warp-Speed v1.3.8`  
+**Extension Build:** `MOVE Warp-Speed v1.3.9`  
 **Estimated Run Time:** ~12–15 minutes
 
 ---
@@ -14,7 +14,7 @@
    * **Bici Centro SBCC:** Open Mon–Thu `10:00 AM – 2:00 PM` during school semesters *(Closed Fri–Sun and after 2:00 PM)*
    * **Tip:** If testing while Santa Barbara and Santa Maria are open (e.g., Thu after `2:00 PM` or Fri afternoon), switch your Lightspeed session to **`Bici Centro SBCC -> Register 1`** first.
 2. **End Every Test With `Cancel Sale` (Zero QBO / Shogo Footprint):** Tests **1–12** verify every UI flow, discount, and guardrail **without** clicking `Finish Sale`, leaving zero test receipts in Lightspeed or QuickBooks. Only run optional **Test 13** if you specifically want to verify final receipt completion on a \$0 ticket.
-3. **Reload Extension Before Starting:** In Chrome (`chrome://extensions`) or Firefox (`about:addons` / `about:debugging#/runtime/this-firefox`), confirm **MOVE Warp-Speed Register** shows version **`1.3.8`** (reload if testing a local unpacked build), refresh `register.php`, confirm the toolbar icon is set to **`Full Mode`**, and confirm the cart is empty (`NO CUSTOMER SELECTED`, **\$0.00** Total).
+3. **Reload Extension Before Starting:** In Chrome (`chrome://extensions`) or Firefox (`about:addons` / `about:debugging#/runtime/this-firefox`), confirm **MOVE Warp-Speed Register** shows version **`1.3.9`** (reload if testing a local unpacked build), refresh `register.php`, confirm the toolbar icon is set to **`Full Mode`**, and confirm the cart is empty (`NO CUSTOMER SELECTED`, **\$0.00** Total).
 
 ---
 

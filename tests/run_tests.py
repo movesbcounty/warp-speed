@@ -373,6 +373,12 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
             "Shared wrapper kept Price visible while hiding Employee",
         )
         check(data["descLinkCollapsedRow"] is True, "Clicking description link collapsed row")
+        check(
+            data["expandedTitleHasTooltip"] is True
+            and data["expandedTitleBlockedItemDetailsNav"] is True
+            and data["expandedTitleCollapsedNestedRow"] is True,
+            "Clicking expanded item title inside nested edit_row table blocks Item Details navigation and collapses row",
+        )
     elif mode == "fleet_and_unpriced_guards":
         check(data["cwaFleetSidebarLabel"] == "✓ Fleet: CWA Trishaws", "CWA Trishaws Fleet attached via Customer / ZIP")
         check(data["fleetDonationConflict"] is True, "Fleet ticket + Cash Donation triggers conflict & hides 100% discount")

@@ -517,15 +517,132 @@
   function findCartRowSaveButton(scope) {
     if (!scope) return null;
     return (
-      scope.querySelector('button[onclick*="submitInlineEditLine"]') ||
+      scope.querySelector('[onclick*="submitInlineEditLine"]') ||
       Array.from(
-        scope.querySelectorAll("button, input[type='submit'], input[type='button'], a.button")
+        scope.querySelectorAll("button, input[type='submit'], input[type='button'], a.button, a[onclick]")
       ).find((b) => {
         const t = (b.textContent || b.value || "").trim().toLowerCase();
         return t === "save" || t === "done" || t === "ok";
       }) ||
       null
     );
+  }
+
+  function isCartItemTitleLink(a) {
+    if (!a) return false;
+    const text = (a.textContent || "").trim();
+    if (text.length <= 2) return false;
+    const lower = text.toLowerCase();
+    if (lower === "cancel" || lower === "delete" || lower === "remove" || lower === "save" || lower === "edit") {
+      return false;
+    }
+    const auto = (a.getAttribute("data-automation") || "").toLowerCase();
+    if (auto.includes("trash") || auto.includes("delete") || auto.includes("remove") || auto.includes("cancel")) {
+      return false;
+    }
+    const onclick = (a.getAttribute("onclick") || "").toLowerCase();
+    if (onclick.includes("removeline") || onclick.includes("cancelinlineedit") || onclick.includes("deleteline")) {
+      return false;
+    }
+    return true;
+  }
+
+  function findOutermostCartRow(el, boundaryTable) {
+    let cur = el ? el.closest("tr") : null;
+    while (cur && cur.parentElement) {
+      const parentTr = cur.parentElement.closest("tr");
+      if (!parentTr || (boundaryTable && !boundaryTable.contains(parentTr))) {
+        break;
+      }
+      cur = parentTr;
+    }
+    return cur;
+  }
+
+  /**
+   * Wires item title links in both collapsed (`tr.popdisplay_line`) and expanded (`tr.edit_row`,
+   * including nested `<table id="transaction_line_...">` headers whose native `href` points to
+   * BackOffice `item.views.item`) cart rows so clicking an expanded item's title always blocks
+   * navigation to Item Details and saves/collapses the row.
+   */
+  function wireCartRowCollapseLinks(table, onCollapseClickResetPending) {
+    if (!table) return;
+    table.querySelectorAll("a").forEach((descLink) => {
+      if (descLink.dataset.biciCollapseWired) return;
+      if (!isCartItemTitleLink(descLink)) return;
+
+      descLink.dataset.biciCollapseWired = "1";
+      descLink.title = "Click to expand or collapse item details";
+      descLink.addEventListener(
+        "click",
+        (e) => {
+          if (typeof onCollapseClickResetPending === "function") {
+            onCollapseClickResetPending();
+          }
+
+          const topRow = findOutermostCartRow(descLink);
+          const enclosingEditRow =
+            descLink.closest("tr.edit_row") ||
+            (descLink.closest(".line-edit") ? descLink.closest(".line-edit").closest("tr") : null) ||
+            (topRow &&
+            (topRow.classList.contains("edit_row") ||
+              Boolean(
+                topRow.querySelector(
+                  ".line-edit, [onclick*='submitInlineEditLine'], input[name*='edit_item'], select[name*='employee']"
+                )
+              ))
+              ? topRow
+              : null);
+
+          const isItemDetailsHref = /item\.views\.item/i.test(descLink.getAttribute("href") || "");
+
+          if (enclosingEditRow || isItemDetailsHref) {
+            e.preventDefault();
+            e.stopPropagation();
+            const scope = enclosingEditRow || topRow;
+            const saveBtn = findCartRowSaveButton(scope);
+            if (saveBtn) {
+              saveBtn.click();
+              return;
+            }
+            const firstInput = scope ? scope.querySelector(`input:not(.${HIDDEN_FIELD_CLASS})`) : null;
+            if (firstInput) {
+              dispatchEnterKeySequence(firstInput);
+            }
+            return;
+          }
+
+          const ownerRow = topRow || descLink.closest("tr");
+          const nextRow = ownerRow ? ownerRow.nextElementSibling : null;
+          const siblingEditScope =
+            nextRow &&
+            (nextRow.classList.contains("edit_row") ||
+              (nextRow.textContent || "").toLowerCase().includes("employee") ||
+              Boolean(nextRow.querySelector(".line-edit, [onclick*='InlineEditLine']")))
+              ? nextRow
+              : ownerRow;
+
+          if (!siblingEditScope) return;
+          const saveBtn = findCartRowSaveButton(siblingEditScope);
+          const hasExpandedControls =
+            siblingEditScope.querySelectorAll("select").length > 0 || Boolean(saveBtn);
+
+          if (hasExpandedControls && saveBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            saveBtn.click();
+          } else if (hasExpandedControls) {
+            const firstInput = siblingEditScope.querySelector(`input:not(.${HIDDEN_FIELD_CLASS})`);
+            if (firstInput) {
+              e.preventDefault();
+              e.stopPropagation();
+              dispatchEnterKeySequence(firstInput);
+            }
+          }
+        },
+        true
+      );
+    });
   }
 
   /**
@@ -640,6 +757,8 @@
         }
       });
 
+      wireCartRowCollapseLinks(table, onCollapseClickResetPending);
+
       const rows = Array.from(table.querySelectorAll("tr"));
       const pairedEditRows = new Set();
       for (let i = 0; i < rows.length; i++) {
@@ -657,49 +776,6 @@
               ".line-edit, [onclick*='InlineEditLine'], select[name*='employee'], select[id*='employee'], input[name*='edit_item']"
             )
           );
-
-        // Wire description link toggle-to-collapse once per link
-        const descLinks = Array.from(row.querySelectorAll("a")).filter(
-          (a) => (a.textContent || "").trim().length > 2
-        );
-        descLinks.forEach((descLink) => {
-          if (!descLink.dataset.biciCollapseWired) {
-            descLink.dataset.biciCollapseWired = "1";
-            descLink.title = "Click to expand or collapse item details";
-            descLink.addEventListener(
-              "click",
-              (e) => {
-                if (typeof onCollapseClickResetPending === "function") {
-                  onCollapseClickResetPending();
-                }
-                const nextRow = row.nextElementSibling;
-                const searchScope =
-                  nextRow &&
-                  (nextRow.classList.contains("edit_row") ||
-                    (nextRow.textContent || "").toLowerCase().includes("employee") ||
-                    Boolean(nextRow.querySelector(".line-edit, [onclick*='InlineEditLine']")))
-                    ? nextRow
-                    : row;
-                const saveBtn = findCartRowSaveButton(searchScope);
-                const hasExpandedControls =
-                  searchScope.querySelectorAll("select").length > 0 || Boolean(saveBtn);
-                if (hasExpandedControls && saveBtn) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  saveBtn.click();
-                } else if (hasExpandedControls) {
-                  const firstInput = searchScope.querySelector(`input:not(.${HIDDEN_FIELD_CLASS})`);
-                  if (firstInput) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    dispatchEnterKeySequence(firstInput);
-                  }
-                }
-              },
-              true
-            );
-          }
-        });
 
         if (!hideTax && !timedSpec && !isExpandedEditRow) {
           continue;

@@ -910,6 +910,26 @@
             </div>
             <button type="button" id="shared-save-btn" onclick="window.merchantos.register.submitInlineEditLine(this,'transaction_line',99,99,'5555'); return false;">Save</button>
           </td>
+        </tr>
+        <tr id="line_100_3" class="popdisplay_line" style="display:none;">
+          <td><a data-automation="saleLineItemDescriptionLink" href="#">Scanned Retail Helmet</a></td>
+          <td>$25.00</td><td>1</td><td>Yes</td><td class="popdisplay_subtotal">$25.00</td>
+        </tr>
+        <tr id="line_100_edit" class="edit_row">
+          <td colspan="5" class="line-edit">
+            <table id="transaction_line_100">
+              <tbody>
+                <tr>
+                  <td><a id="expanded-edit-title-link" href="#?name=item.views.item&amp;id=6666">Scanned Retail Helmet</a></td>
+                  <td><input type="text" name="edit_item_price" id="edit_item_price_100" value="25.00" /></td>
+                </tr>
+                <tr>
+                  <td><select name="employee_id"><option value="7">Staff</option></select></td>
+                  <td><button type="button" onclick="window.merchantos.register.submitInlineEditLine(this,'transaction_line',100,100,'6666'); return false;">Save</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </td>
         </tr>`
       );
 
@@ -918,10 +938,21 @@
         telemetry.sharedPriceStayedVisible = window.getComputedStyle(document.getElementById("edit_item_price_99")).display !== "none";
         telemetry.sharedEmpHidden = window.getComputedStyle(document.getElementById("shared-emp-sel")).display === "none";
 
-        // Click description link -> triggers Save & collapses edit_row
+        // Click description link on popdisplay_line -> triggers Save & collapses edit_row 99
         document.getElementById("shared-desc-link").click();
+
+        // Click expanded title link INSIDE nested table of edit_row 100 -> blocks href navigation & saves/collapses edit_row 100!
+        const expandedTitleLink = document.getElementById("expanded-edit-title-link");
+        telemetry.expandedTitleHasTooltip =
+          Boolean(expandedTitleLink) && expandedTitleLink.title === "Click to expand or collapse item details";
+        const clickEv = new MouseEvent("click", { bubbles: true, cancelable: true });
+        expandedTitleLink.dispatchEvent(clickEv);
+
         setTimeout(() => {
           telemetry.descLinkCollapsedRow = document.getElementById("line_99_edit") === null;
+          telemetry.expandedTitleBlockedItemDetailsNav =
+            clickEv.defaultPrevented === true && !window.location.hash.includes("item.views.item");
+          telemetry.expandedTitleCollapsedNestedRow = document.getElementById("line_100_edit") === null;
           finishTelemetry();
         }, 80);
       }, 80);
