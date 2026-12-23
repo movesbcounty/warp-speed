@@ -287,20 +287,26 @@
             statusLabel = q.toUpperCase() + " INTERNAL FLEET";
           }
           document.getElementById("mock-cust-status").textContent = statusLabel;
-          const oldBadge = document.getElementById("mock-attached-badge");
-          if (oldBadge) oldBadge.remove();
-          const badge = document.createElement("span");
-          badge.id = "mock-attached-badge";
-          badge.textContent = "Attached";
-          document.getElementById("customerInfo").appendChild(badge);
+          const custInfoEl = document.getElementById("customerInfo");
+          const oldControls = document.getElementById("mock-attached-customer-controls");
+          if (oldControls) oldControls.remove();
+          const controlsWrap = document.createElement("span");
+          controlsWrap.id = "mock-attached-customer-controls";
+          controlsWrap.innerHTML =
+            '<span id="mock-attached-badge">Attached</span>' +
+            '<button type="button" id="customerEditButton">Edit</button>' +
+            '<button type="button" id="customerRemoveButton">Remove</button>' +
+            '<button type="button" id="customerNoteButton">Note</button>' +
+            '<button type="button" id="customerShipButton">Ship</button>';
+          custInfoEl.appendChild(controlsWrap);
         });
       }
 
       window.resetMockCustomer = function () {
         const inp = document.getElementById("find_customer_text");
         const btn = document.getElementById("searchCustomerButton");
-        const badge = document.getElementById("mock-attached-badge");
-        if (badge) badge.remove();
+        const oldControls = document.getElementById("mock-attached-customer-controls");
+        if (oldControls) oldControls.remove();
         document.getElementById("mock-cust-status").textContent = "NO CUSTOMER SELECTED";
         if (inp) {
           inp.value = "";
@@ -637,6 +643,21 @@
                       telemetry.returnedToHomePaneOnZipPick = document.querySelector(".bici-qt-grid-home") !== null;
                       telemetry.selectZipDisabledAfterPick = zipBtnAfter.disabled;
                       telemetry.selectZipLabelAfterPick = zipBtnAfter.textContent;
+                      const editZipBtn = document.getElementById("customerEditButton");
+                      const noteZipBtn = document.getElementById("customerNoteButton");
+                      const shipZipBtn = document.getElementById("customerShipButton");
+                      const remZipBtn = document.getElementById("customerRemoveButton");
+                      telemetry.sharedZipEditButtonsHidden = Boolean(
+                        editZipBtn &&
+                          noteZipBtn &&
+                          shipZipBtn &&
+                          remZipBtn &&
+                          [editZipBtn, noteZipBtn, shipZipBtn].every(
+                            (b) => b.style.display === "none" && b.disabled === true
+                          ) &&
+                          remZipBtn.style.display !== "none" &&
+                          remZipBtn.disabled === false
+                      );
                       zipAnchorAfter.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
                       const tipAfterZip = document.getElementById("bici-custom-tooltip");
                       telemetry.attachedZipTooltipText =
@@ -672,6 +693,21 @@
         const finishAnchor = document.getElementById("bici-sidebar-finish-btn-anchor");
         const finishBtn = document.getElementById("bici-bench-finish-btn");
         telemetry.fleetAttachedLabel = zipBtn.textContent;
+        const editFleetBtn = document.getElementById("customerEditButton");
+        const noteFleetBtn = document.getElementById("customerNoteButton");
+        const shipFleetBtn = document.getElementById("customerShipButton");
+        const remFleetBtn = document.getElementById("customerRemoveButton");
+        telemetry.sharedFleetEditButtonsHidden = Boolean(
+          editFleetBtn &&
+            noteFleetBtn &&
+            shipFleetBtn &&
+            remFleetBtn &&
+            [editFleetBtn, noteFleetBtn, shipFleetBtn].every(
+              (b) => b.style.display === "none" && b.disabled === true
+            ) &&
+            remFleetBtn.style.display !== "none" &&
+            remFleetBtn.disabled === false
+        );
         telemetry.emptyFleetCardLocked = cardBtn.classList.contains("bici-payment-locked");
         telemetry.emptyFleetFinishBtnDisabled = Boolean(
           finishAnchor &&
@@ -761,6 +797,19 @@
         telemetry.zipGateAutoClosed = document.getElementById("bici-zip-gate-box") === null;
         telemetry.selectZipDisabled = zipBtn.disabled;
         telemetry.selectZipLabelAfterNative = zipBtn.textContent;
+        const editNamedBtn = document.getElementById("customerEditButton");
+        const noteNamedBtn = document.getElementById("customerNoteButton");
+        const shipNamedBtn = document.getElementById("customerShipButton");
+        const remNamedBtn = document.getElementById("customerRemoveButton");
+        telemetry.namedCustomerEditButtonsVisible = Boolean(
+          editNamedBtn &&
+            noteNamedBtn &&
+            shipNamedBtn &&
+            remNamedBtn &&
+            [editNamedBtn, noteNamedBtn, shipNamedBtn, remNamedBtn].every(
+              (b) => b.style.display !== "none" && b.disabled === false
+            )
+        );
         telemetry.cardLocked = document.getElementById("cardPaymentButton").classList.contains("bici-payment-locked");
         finishTelemetry();
       }, 100);

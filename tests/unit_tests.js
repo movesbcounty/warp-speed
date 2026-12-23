@@ -111,6 +111,20 @@
   assertEqual(DERIVED.zipToCustomerId["93103"], "8829", "93103 mapped to Customer ID 8829");
   assertEqual(DERIVED.zipToCustomerId["00000"], "8845", "00000 mapped to Customer ID 8845");
   assertEqual(
+    CONFIG.legacyButtons.sharedCustomerProtectedButtonIds,
+    ["customerEditButton", "customerNoteButton", "customerShipButton"],
+    "Shared customer guard protects Edit, Note, and Ship buttons"
+  );
+  assert(
+    !CONFIG.legacyButtons.sharedCustomerProtectedButtonIds.includes("customerRemoveButton"),
+    "Shared customer guard never disables Remove button"
+  );
+  assertEqual(DERIVED.sharedCustomerIds.length, 21, "21 shared system customer IDs (18 Walk-In ZIPs + 3 Internal Fleets)");
+  assert(
+    ["8828", "8845", "8850", "8851", "8856"].every((id) => DERIVED.sharedCustomerIds.includes(id)),
+    "sharedCustomerIds includes representative Walk-In ZIP and Internal Fleet IDs"
+  );
+  assertEqual(
     DERIVED.fleetByKey.shopFloor,
     {
       key: "shopFloor",

@@ -273,6 +273,10 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["heightTransitionCount"] >= 1, "Animated #bici-qt-body height when pane heights differ")
         check(data["selectZipLabelAfterPick"] == "✓ ZIP 93101", "Sidebar button displays ✓ ZIP 93101 once attached")
         check(
+            data["sharedZipEditButtonsHidden"] is True,
+            "Edit, Note, and Ship buttons hidden/disabled on shared Walk-In ZIP while Remove stays active",
+        )
+        check(
             data["attachedZipTooltipText"] == "ZIP 93101 attached to sale.",
             "Disabled ✓ ZIP 93101 wrapper renders dark hover tooltip",
         )
@@ -280,6 +284,10 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["editRowOpenCountAfterAll"] == 0, "Zero edit rows left open")
     elif mode == "zero_gate":
         check(data["fleetAttachedLabel"] == "✓ Fleet: Education", "Education Fleet attached via Customer / ZIP")
+        check(
+            data["sharedFleetEditButtonsHidden"] is True,
+            "Edit, Note, and Ship buttons hidden/disabled on shared Internal Fleet while Remove stays active",
+        )
         check(data["emptyFleetCardLocked"] is True, "Empty Internal Fleet ticket keeps Card locked")
         check(
             data["emptyFleetFinishBtnDisabled"] is True and data["disabledFleetFinishBlockedWithToast"] is True,
@@ -314,6 +322,10 @@ def verify_scenario_telemetry(mode: str, data: dict) -> None:
         check(data["zipGateOpened"] and data["zipGateAutoClosed"], "Native customer attach auto-closed Customer / ZIP pane")
         check(data["selectZipDisabled"] is True and data["cardLocked"] is False, "Customer / ZIP disabled & Card unlocked")
         check(data["selectZipLabelAfterNative"] == "✓ Customer Set", "Sidebar button displays ✓ Customer Set for named customer")
+        check(
+            data["namedCustomerEditButtonsVisible"] is True,
+            "Edit, Note, Ship, and Remove remain visible and enabled for named customers",
+        )
     elif mode == "location_sm":
         check(data["firstZipInSantaMaria"] == "93427", "Santa Maria sorts North County group first (starting with ascending 93427)")
         check(

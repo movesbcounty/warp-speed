@@ -1091,6 +1091,7 @@
       return;
     }
     Adapter.safeRun("legacyButtons", () => Adapter.syncLegacyButtonsVisibility(isCollapsed));
+    Adapter.safeRun("sharedCustomerEditGuard", () => Adapter.syncSharedCustomerEditGuard(isCollapsed));
     Adapter.safeRun("sanitizeCart", () => Adapter.sanitizeCartAndLineEditors(clearPendingCustomPrice));
     Adapter.safeRun("bannerAndPaymentGate", () => syncBannerAndPaymentGate());
     Adapter.safeRun("taxDiscounts", () => Adapter.filterLocationSpecificTaxDiscounts(isCollapsed));

@@ -286,6 +286,42 @@
     }
   }
 
+  /**
+   * Protects shared singleton `Anonymous ZIP` (`Walk-In ZIP *`) and `Internal Fleet` (`Fleet - *`)
+   * customer records from accidental edits at the register by hiding/disabling `Edit`, `Note`, and `Ship`
+   * while keeping `Remove` active and leaving real named customers fully editable.
+   * Restores all native buttons when Warp-Speed is collapsed.
+   */
+  function syncSharedCustomerEditGuard(isCollapsed) {
+    const customerMissing = isCustomerMissingFromSale();
+    const custInfo = customerMissing ? { zip: "", fleetName: "" } : getAttachedCustomerInfo();
+    const custEl = document.getElementById("customerInfo");
+    const attachedId = custEl ? String(custEl.getAttribute("data-customer-id") || "").trim() : "";
+    const isSharedSystemCustomer = Boolean(
+      !customerMissing &&
+        (custInfo.zip ||
+          custInfo.fleetName ||
+          (attachedId &&
+            Array.isArray(DERIVED.sharedCustomerIds) &&
+            DERIVED.sharedCustomerIds.includes(attachedId)))
+    );
+    const shouldHide = Boolean(!isCollapsed && isSharedSystemCustomer);
+    const protectedIds =
+      (CONFIG.legacyButtons && CONFIG.legacyButtons.sharedCustomerProtectedButtonIds) || [];
+
+    protectedIds.forEach((id) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.style.display = shouldHide ? "none" : "";
+      btn.disabled = shouldHide;
+      if (shouldHide) {
+        btn.setAttribute("aria-hidden", "true");
+      } else {
+        btn.removeAttribute("aria-hidden");
+      }
+    });
+  }
+
   function normalizeControlText(el) {
     if (!el) return "";
     return (el.textContent || el.value || "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -1464,6 +1500,7 @@
     repairAjaxFormActions,
     filterLocationSpecificTaxDiscounts,
     syncLegacyButtonsVisibility,
+    syncSharedCustomerEditGuard,
     findOverlayMountTarget,
     isCustomerMissingFromSale,
     getAttachedCustomerInfo,

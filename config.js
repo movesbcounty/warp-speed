@@ -18,7 +18,7 @@
   const namespace = (root.BiciWarpSpeed = root.BiciWarpSpeed || {});
 
   const CONFIG = {
-    version: "1.3.11",
+    version: "1.3.12",
 
     branding: {
       badgeLabel: "MOVE Warp-Speed v1.3",
@@ -143,7 +143,8 @@
     // Native Lightspeed custom menu buttons hidden while Warp-Speed is expanded (restored when collapsed)
     legacyButtons: {
       elementIds: ["miscButton", "laborButton"],
-      customButtonLabels: ["stand time"]
+      customButtonLabels: ["stand time"],
+      sharedCustomerProtectedButtonIds: ["customerEditButton", "customerNoteButton", "customerShipButton"]
     },
 
     // Universal Customer / ZIP & Internal Fleet Quick Picker
@@ -898,6 +899,15 @@
       allowedWalkInZips,
       zipToCustomerId,
       fleetByKey,
+      sharedCustomerIds: Array.from(
+        new Set(
+          Object.values(zipToCustomerId).concat(
+            Object.values(fleetByKey)
+              .map((fl) => fl.customerId)
+              .filter(Boolean)
+          )
+        )
+      ),
       legacyCustomButtonLabels,
       discountRankById,
       discountRankByName,
